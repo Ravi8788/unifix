@@ -215,3 +215,12 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Dark → Light on `RZCY717AXGB` | **PASS** — app remained on Profile with an active process; Light appearance rendered and the selected mode persisted. |
 | Light → Dark on `RZCY717AXGB` | **PASS** — app remained on Profile with an active process; Dark appearance rendered. No new fatal AndroidRuntime exception was found. |
 | Fresh authenticated navigation | **PASS** — clearing only the Activity task returned through Splash to the authenticated student Home destination using the included role graph. |
+
+## Android bottom-tab reselect — latest verification
+
+| Check | Result |
+| --- | --- |
+| Home-tab failure reproduction | **CONFIRMED** — from Report a Problem, Home remained the selected tab; tapping it invoked an empty reselect listener and left the form open. |
+| Reselect behavior | **PASS** — reselecting a tab now pops to that tab's root destination, with normal tab navigation as a fallback if the root is not on the back stack. |
+| Physical-device smoke test | **PASS** — on `RZCY717AXGB`, opened Report a Problem, reselected Home, and returned to the student Home screen without a crash. |
+| Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed with JDK 17. |

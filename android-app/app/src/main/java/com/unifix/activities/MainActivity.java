@@ -53,7 +53,15 @@ public final class MainActivity extends AppCompatActivity {
             }
             return navigated;
         });
-        binding.bottomNavigation.setOnItemReselectedListener(ignored -> { });
+        binding.bottomNavigation.setOnItemReselectedListener(item -> {
+            NavDestination current = navController.getCurrentDestination();
+            if (current == null || current.getId() == item.getItemId()) {
+                return;
+            }
+            if (!navController.popBackStack(item.getItemId(), false)) {
+                NavigationUI.onNavDestinationSelected(item, navController);
+            }
+        });
         navController.addOnDestinationChangedListener(
                 (controller, destination, arguments) -> updateBottomNavigation(
                         controller,
