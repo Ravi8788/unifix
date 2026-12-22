@@ -203,3 +203,15 @@ The confirmed local causes are distinct: legacy catalog records without `created
 | Light-theme visual check | **NOT RUN** — the device remained in its existing dark appearance during this smoke test. |
 
 The Lost & Found shared section fragment now handles destinations without a Bundle and validates required detail identifiers. The report-success graph declares the `reference` argument passed by the report form. The complaint form now uses Material exposed-dropdown end icons for category, location, and priority controls. An existing location displayed as `1 · 2 ND FLOOR · 55`; it was left unchanged.
+
+## Android theme-change crash — latest verification
+
+| Check | Result |
+| --- | --- |
+| Crash reproduction | **CONFIRMED** — switching from Dark to Light recreated `MainActivity`; Navigation then failed to restore `nav_graph_student` because authentication had replaced the root graph at runtime. |
+| Navigation fix | **PASS** — student, admin, and staff graphs are now included under the stable root graph; role changes navigate to those child graphs instead of replacing the root. Bottom navigation resolves the active child graph. |
+| Theme application | **PASS** — theme mode is applied consistently through `AppCompatDelegate.setDefaultNightMode`; the selection dialog is dismissed before the recreation starts. |
+| Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed with JDK 17. |
+| Dark → Light on `RZCY717AXGB` | **PASS** — app remained on Profile with an active process; Light appearance rendered and the selected mode persisted. |
+| Light → Dark on `RZCY717AXGB` | **PASS** — app remained on Profile with an active process; Dark appearance rendered. No new fatal AndroidRuntime exception was found. |
+| Fresh authenticated navigation | **PASS** — clearing only the Activity task returned through Splash to the authenticated student Home destination using the included role graph. |

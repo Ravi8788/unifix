@@ -84,11 +84,8 @@ public final class ProfileFragment extends Fragment {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.theme_preference_title)
                 .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {
-                    if (binding != null) {
-                        binding.themeButton.setText(themeLabel(modes[which]));
-                    }
-                    ThemePreferences.setMode(requireContext(), modes[which]);
                     dialog.dismiss();
+                    ThemePreferences.setMode(requireContext(), modes[which]);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

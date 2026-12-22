@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
 public final class ThemePreferences {
@@ -33,12 +32,7 @@ public final class ThemePreferences {
             throw new IllegalArgumentException("Unsupported theme mode: " + mode);
         }
         preferences(context).edit().putString(THEME_KEY, mode).apply();
-        int nightMode = toNightMode(mode);
-        if (context instanceof AppCompatActivity activity) {
-            activity.getDelegate().setLocalNightMode(nightMode);
-        } else {
-            AppCompatDelegate.setDefaultNightMode(nightMode);
-        }
+        AppCompatDelegate.setDefaultNightMode(toNightMode(mode));
     }
 
     @NonNull

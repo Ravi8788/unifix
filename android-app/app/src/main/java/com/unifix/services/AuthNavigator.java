@@ -5,6 +5,7 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -20,18 +21,21 @@ public final class AuthNavigator {
         int graphId;
         switch (user.getRole()) {
             case User.ROLE_STUDENT:
-                graphId = R.navigation.nav_graph_student;
+                graphId = R.id.nav_graph_student;
                 break;
             case User.ROLE_ADMIN:
-                graphId = R.navigation.nav_graph_admin;
+                graphId = R.id.nav_graph_admin;
                 break;
             case User.ROLE_STAFF:
-                graphId = R.navigation.nav_graph_staff;
+                graphId = R.id.nav_graph_staff;
                 break;
             default:
                 throw new IllegalArgumentException("Unsupported account role.");
         }
-        NavHostFragment.findNavController(fragment).setGraph(graphId);
+        NavOptions options = new NavOptions.Builder()
+                .setPopUpTo(R.id.splashFragment, true)
+                .build();
+        NavHostFragment.findNavController(fragment).navigate(graphId, null, options);
     }
 
     public static void openLogin(@NonNull Fragment fragment, String message) {
@@ -40,7 +44,9 @@ public final class AuthNavigator {
         if (message != null) {
             arguments.putString("feedback", message);
         }
-        if (controller.getGraph().getId() != R.id.nav_graph) {
+        NavDestination destination = controller.getCurrentDestination();
+        NavDestination parent = destination == null ? null : destination.getParent();
+        if (parent != null && isRoleGraph(parent.getId())) {
             controller.setGraph(R.navigation.nav_graph, arguments);
             return;
         }
@@ -48,6 +54,12 @@ public final class AuthNavigator {
                 .setPopUpTo(R.id.splashFragment, true)
                 .build();
         controller.navigate(R.id.loginFragment, arguments, options);
+    }
+
+    private static boolean isRoleGraph(int graphId) {
+        return graphId == R.id.nav_graph_student
+                || graphId == R.id.nav_graph_admin
+                || graphId == R.id.nav_graph_staff;
     }
 
     public static void openCompleteProfile(@NonNull Fragment fragment, Bundle arguments) {

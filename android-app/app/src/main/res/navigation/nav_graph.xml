@@ -75,4 +75,8 @@
         <argument android:name="rollNumber" android:defaultValue="" app:argType="string" />
         <argument android:name="academicYear" android:defaultValue="" app:argType="string" />
     </fragment>
+
+    <include app:graph="@navigation/nav_graph_student" />
+    <include app:graph="@navigation/nav_graph_admin" />
+    <include app:graph="@navigation/nav_graph_staff" />
 </navigation>

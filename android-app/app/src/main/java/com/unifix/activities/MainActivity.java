@@ -83,7 +83,7 @@ public final class MainActivity extends AppCompatActivity {
             NavController controller,
             NavDestination destination
     ) {
-        int graphId = controller.getGraph().getId();
+        int graphId = graphForDestination(destination);
         int menuId = menuForGraph(graphId);
         if (menuId == 0) {
             bottomNavigationAvailable = false;
@@ -132,6 +132,17 @@ public final class MainActivity extends AppCompatActivity {
             return R.menu.menu_staff_bottom;
         }
         return 0;
+    }
+
+    private static int graphForDestination(NavDestination destination) {
+        NavDestination parent = destination.getParent();
+        while (parent != null) {
+            if (menuForGraph(parent.getId()) != 0) {
+                return parent.getId();
+            }
+            parent = parent.getParent();
+        }
+        return View.NO_ID;
     }
 
     private static int startDestinationForGraph(int graphId) {
