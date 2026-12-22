@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph_admin"
+    app:startDestination="@id/adminDashboard">
+    <fragment
+        android:id="@+id/adminDashboard"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_dashboard">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_dashboard" app:argType="string" />
+        <action
+            android:id="@+id/action_adminDashboard_to_adminProfile"
+            app:destination="@id/adminProfile" />
+        <action
+            android:id="@+id/action_adminDashboard_to_staffManagement"
+            app:destination="@id/staffManagement" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminComplaints"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_complaints">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_complaints" app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminManagement"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_management">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_management" app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminProfile"
+        android:name="com.unifix.fragments.ProfileFragment"
+        android:label="@string/nav_profile">
+    </fragment>
+    <fragment
+        android:id="@+id/staffManagement"
+        android:name="com.unifix.fragments.StaffManagementFragment"
+        android:label="@string/staff_management_title" />
+</navigation>

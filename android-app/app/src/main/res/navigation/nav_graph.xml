@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/splashFragment">
+
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.unifix.fragments.SplashFragment"
+        android:label="@string/app_name"
+        tools:layout="@layout/fragment_splash">
+        <argument
+            android:name="feedback"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <action
+            android:id="@+id/action_splash_to_login"
+            app:destination="@id/loginFragment" />
+        <action
+            android:id="@+id/action_splash_to_complete_profile"
+            app:destination="@id/completeProfileFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.unifix.fragments.LoginFragment"
+        android:label="@string/login_title"
+        tools:layout="@layout/fragment_login">
+        <argument
+            android:name="feedback"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <action
+            android:id="@+id/action_login_to_register"
+            app:destination="@id/registerFragment" />
+        <action
+            android:id="@+id/action_login_to_forgot_password"
+            app:destination="@id/forgotPasswordFragment" />
+        <action
+            android:id="@+id/action_login_to_complete_profile"
+            app:destination="@id/completeProfileFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.unifix.fragments.RegisterFragment"
+        android:label="@string/register_title"
+        tools:layout="@layout/fragment_register">
+        <action
+            android:id="@+id/action_register_to_login"
+            app:destination="@id/loginFragment" />
+        <action
+            android:id="@+id/action_register_to_complete_profile"
+            app:destination="@id/completeProfileFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/forgotPasswordFragment"
+        android:name="com.unifix.fragments.ForgotPasswordFragment"
+        android:label="@string/forgot_title"
+        tools:layout="@layout/fragment_forgot_password" />
+
+    <fragment
+        android:id="@+id/completeProfileFragment"
+        android:name="com.unifix.fragments.CompleteProfileFragment"
+        android:label="@string/complete_profile_title"
+        tools:layout="@layout/fragment_complete_profile">
+        <argument android:name="feedback" android:defaultValue="@null" app:argType="string" app:nullable="true" />
+        <argument android:name="name" android:defaultValue="" app:argType="string" />
+        <argument android:name="phone" android:defaultValue="" app:argType="string" />
+        <argument android:name="department" android:defaultValue="" app:argType="string" />
+        <argument android:name="rollNumber" android:defaultValue="" app:argType="string" />
+        <argument android:name="academicYear" android:defaultValue="" app:argType="string" />
+    </fragment>
+</navigation>

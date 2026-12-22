@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textview.MaterialTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/status_badge"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_status_badge"
+    android:gravity="center"
+    android:minHeight="@dimen/status_badge_height"
+    android:paddingStart="@dimen/space_3"
+    android:paddingEnd="@dimen/space_3"
+    android:paddingTop="@dimen/space_1"
+    android:paddingBottom="@dimen/space_1"
+    android:text="@string/status_submitted"
+    android:textColor="@color/primary"
+    android:textSize="@dimen/text_caption"
+    android:textStyle="bold" />

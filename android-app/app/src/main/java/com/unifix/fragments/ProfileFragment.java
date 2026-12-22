@@ -1,0 +1,184 @@
+package com.unifix.fragments;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.ValueEventListener;
+import com.unifix.R;
+import com.unifix.databinding.FragmentProfileBinding;
+import com.unifix.models.User;
+import com.unifix.repositories.UserRepository;
+import com.unifix.services.AuthErrorMessages;
+import com.unifix.services.AuthNavigator;
+import com.unifix.services.FirebaseServices;
+import com.unifix.services.RealtimeListenerRegistry;
+import com.unifix.services.UserSession;
+import com.unifix.validation.AuthValidation;
+
+public final class ProfileFragment extends Fragment {
+    private FragmentProfileBinding binding;
+    private final UserRepository userRepository = new UserRepository();
+    private String uid;
+    private boolean requestInProgress;
+    private ValueEventListener profileListener;
+
+    public ProfileFragment() {
+        super(R.layout.fragment_profile);
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState
+    ) {
+        binding = FragmentProfileBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        FirebaseUser firebaseUser = FirebaseServices.auth().getCurrentUser();
+        if (firebaseUser == null) {
+            AuthNavigator.openLogin(this, getString(R.string.session_expired));
+            return;
+        }
+        uid = firebaseUser.getUid();
+        binding.profileEmail.setText(firebaseUser.getEmail());
+        binding.saveProfileButton.setOnClickListener(ignored -> saveProfile());
+        binding.logoutButton.setOnClickListener(ignored -> logout());
+        attachProfileListener();
+    }
+
+    private void attachProfileListener() {
+        profileListener = userRepository.observeProfile(uid, new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                User user = snapshot.getValue(User.class);
+                if (user == null || !user.getIsActive()) {
+                    logout(getString(user == null
+                            ? R.string.profile_invalid
+                            : R.string.account_inactive));
+                    return;
+                }
+                UserSession.setCurrentUser(user);
+                binding.profileName.setText(user.getName());
+                binding.profileRole.setText(user.getRole());
+                binding.nameInput.getEditText().setText(user.getName());
+                binding.phoneInput.getEditText().setText(user.getPhone());
+                binding.departmentInput.getEditText().setText(user.getDepartment());
+                binding.profileProgress.setVisibility(View.GONE);
+                binding.profileForm.setVisibility(View.VISIBLE);
+                binding.statusMessage.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                binding.profileProgress.setVisibility(View.GONE);
+                showMessage(AuthErrorMessages.fromDatabase(error));
+                if (error.getCode() == DatabaseError.PERMISSION_DENIED) {
+                    logout(getString(R.string.inactive_or_expired));
+                }
+            }
+        });
+    }
+
+    private void saveProfile() {
+        if (requestInProgress || binding == null || uid == null) {
+            return;
+        }
+        String name = text(binding.nameInput.getEditText()).trim();
+        String phone = text(binding.phoneInput.getEditText()).trim();
+        String department = text(binding.departmentInput.getEditText()).trim();
+        binding.nameInput.setError(AuthValidation.validateName(name));
+        binding.phoneInput.setError(AuthValidation.validateOptionalPhone(phone));
+        binding.departmentInput.setError(AuthValidation.validateOptional(department, "department", 100));
+        if (binding.nameInput.getError() != null
+                || binding.phoneInput.getError() != null
+                || binding.departmentInput.getError() != null) {
+            showMessage(getString(R.string.validation_review));
+            return;
+        }
+        setLoading(true);
+        FirebaseServices.awaitDatabaseConnection()
+                .addOnCompleteListener(requireActivity(), connectionTask -> {
+                    if (!isAdded() || binding == null) {
+                        return;
+                    }
+                    if (!connectionTask.isSuccessful()
+                            || !Boolean.TRUE.equals(connectionTask.getResult())) {
+                        setLoading(false);
+                        showMessage(getString(R.string.offline_submission_blocked));
+                        return;
+                    }
+                    userRepository.updateEditableProfile(uid, name, phone, department)
+                            .addOnCompleteListener(requireActivity(), task -> {
+                                if (!isAdded() || binding == null) {
+                                    return;
+                                }
+                                setLoading(false);
+                                if (task.isSuccessful()) {
+                                    showMessage(getString(R.string.profile_saved));
+                                } else {
+                                    showMessage(AuthErrorMessages.fromDatabase(task.getException()));
+                                }
+                            });
+                });
+    }
+
+    private void logout() {
+        logout(null);
+    }
+
+    private void logout(@Nullable String message) {
+        RealtimeListenerRegistry.removeAll();
+        UserSession.clear();
+        FirebaseServices.database().purgeOutstandingWrites();
+        FirebaseServices.auth().signOut();
+        AuthNavigator.openLogin(this, message);
+    }
+
+    private void setLoading(boolean loading) {
+        requestInProgress = loading;
+        binding.saveProfileButton.setEnabled(!loading);
+        binding.profileProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        binding.saveProfileButton.setText(
+                loading ? R.string.profile_saving : R.string.profile_save_action);
+    }
+
+    private void showMessage(String message) {
+        binding.statusMessage.setText(message);
+        binding.statusMessage.setVisibility(View.VISIBLE);
+    }
+
+    private static String text(EditText field) {
+        return field == null || field.getText() == null ? "" : field.getText().toString();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (profileListener != null && uid != null) {
+            userRepository.stopObservingProfile(uid, profileListener);
+            profileListener = null;
+        }
+        super.onDestroyView();
+        binding = null;
+    }
+}

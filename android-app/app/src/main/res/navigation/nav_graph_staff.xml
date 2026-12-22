@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph_staff"
+    app:startDestination="@id/staffDashboard">
+    <fragment
+        android:id="@+id/staffDashboard"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_dashboard">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_dashboard" app:argType="string" />
+        <action
+            android:id="@+id/action_staffDashboard_to_staffProfile"
+            app:destination="@id/staffProfile" />
+    </fragment>
+    <fragment
+        android:id="@+id/staffAssignedWork"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_assigned_work">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_assigned_work" app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/staffHistory"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_history">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_history" app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/staffProfile"
+        android:name="com.unifix.fragments.ProfileFragment"
+        android:label="@string/nav_profile">
+    </fragment>
+</navigation>

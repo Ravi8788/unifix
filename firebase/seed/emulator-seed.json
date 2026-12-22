@@ -1,0 +1,113 @@
+{
+  "categories": {
+    "cat_electrical": {
+      "categoryId": "cat_electrical",
+      "name": "Electrical & Lighting",
+      "description": "Fans, tube lights, switches, sockets, and power faults",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_it_wifi": {
+      "categoryId": "cat_it_wifi",
+      "name": "IT, Computers & Wi-Fi",
+      "description": "Lab PCs, projectors, LAN ports, and campus Wi-Fi connectivity",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_furniture": {
+      "categoryId": "cat_furniture",
+      "name": "Furniture & Classroom",
+      "description": "Desks, benches, chairs, boards, doors, and windows",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_plumbing": {
+      "categoryId": "cat_plumbing",
+      "name": "Plumbing & Sanitation",
+      "description": "Water coolers, taps, leaks, and washroom maintenance",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_electronics": {
+      "categoryId": "cat_lf_electronics",
+      "name": "Personal Electronics",
+      "description": "Phones, earphones, chargers, calculators, and USB drives",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_documents": {
+      "categoryId": "cat_lf_documents",
+      "name": "ID Cards & Documents",
+      "description": "Student ID cards, hall tickets, notebooks, and folders",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_accessories": {
+      "categoryId": "cat_lf_accessories",
+      "name": "Wallets, Keys & Accessories",
+      "description": "Wallets, keys, watches, bottles, glasses, and bags",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    }
+  },
+  "locations": {
+    "loc_block_a_101": {
+      "locationId": "loc_block_a_101",
+      "building": "Academic Block A",
+      "floor": "1st Floor",
+      "description": "Lecture room near main stairwell",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "loc_block_a_lab2": {
+      "locationId": "loc_block_a_lab2",
+      "building": "Academic Block A",
+      "floor": "2nd Floor",
+      "description": "Software engineering & programming lab",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "loc_library_hall": {
+      "locationId": "loc_library_hall",
+      "building": "Library Block",
+      "floor": "Ground Floor",
+      "description": "Main study and reading hall",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "loc_canteen_main": {
+      "locationId": "loc_canteen_main",
+      "building": "Student Center",
+      "floor": "Ground Floor",
+      "description": "Main dining and seating area",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "loc_seminar_hall": {
+      "locationId": "loc_seminar_hall",
+      "building": "Academic Block B",
+      "floor": "1st Floor",
+      "description": "Auditorium with projector and PA system",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    }
+  },
+  "settings": {
+    "appConfig": {
+      "referencePrefix": "UNF",
+      "lostFoundMatchThreshold": 50
+    }
+  }
+}

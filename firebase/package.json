@@ -1,0 +1,12 @@
+{
+  "name": "unifix-firebase-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UniFix Realtime Database rules, emulator seed data, and security tests",
+  "scripts": {
+    "validate": "node tests/validate-config.mjs",
+    "test:rules": "node --test tests/rules.test.mjs tests/auth-emulator.test.mjs",
+    "emulators": "firebase emulators:start --only auth,database,hosting"
+  }
+}

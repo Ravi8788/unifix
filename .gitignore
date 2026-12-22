@@ -1,0 +1,58 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Secrets & Environment (NEVER commit)
+.env
+.env.*
+!.env.example
+.firebaserc
+*service-account*.json
+*serviceAccount*.json
+*adminsdk*.json
+*.pem
+*.p12
+*.jks
+*.keystore
+local.properties
+google-services.json
+firebase-debug.log
+database-debug.log
+ui-debug.log
+pubsub-debug.log
+emulator-data/
+
+# Android / Gradle
+.gradle/
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/captures/
+android-app/.cxx/
+android-app/.externalNativeBuild/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Web / Node
+admin-web/node_modules/
+admin-web/dist/
+admin-web/dist-ssr/
+admin-web/.vite/
+firebase/node_modules/
+node_modules/
+npm-debug.log*
+pnpm-debug.log*
+coverage/
+*.tsbuildinfo
+
+# Firebase Hosting cache
+.firebase/

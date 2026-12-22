@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/space_8">
+
+    <ImageView
+        android:layout_width="@dimen/icon_size_large"
+        android:layout_height="@dimen/icon_size_large"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_error_outline" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_3"
+        android:gravity="center"
+        android:text="@string/component_error_title"
+        android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_2"
+        android:gravity="center"
+        android:text="@string/component_error_description"
+        android:textAppearance="@style/TextAppearance.UniFix.Body"
+        android:textColor="@color/secondary_text" />
+
+    <include
+        android:id="@+id/retry_button"
+        layout="@layout/component_secondary_button"
+        android:text="@string/component_retry" />
+</LinearLayout>

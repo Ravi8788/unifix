@@ -1,0 +1,160 @@
+{
+  "project": "UniFix",
+  "databaseEngine": "firebase-realtime-database",
+  "referenceCodePrefix": "UNF",
+  "lostFoundMatchThreshold": 50,
+  "nodes": [
+    "users",
+    "categories",
+    "locations",
+    "complaints",
+    "complaintRefs",
+    "complaintCommits",
+    "complaintUpdates",
+    "studentComplaints",
+    "staffAssignments",
+    "notifications",
+    "feedback",
+    "lostItems",
+    "foundItems",
+    "itemMatches",
+    "userMatches",
+    "claims",
+    "claimWinners",
+    "auditLogs",
+    "settings"
+  ],
+  "privateNodes": [
+    "claims"
+  ],
+  "complaintFields": [
+    "complaintId",
+    "complaintReference",
+    "studentId",
+    "studentName",
+    "title",
+    "description",
+    "categoryId",
+    "locationId",
+    "priority",
+    "status",
+    "assignedStaffId",
+    "assignedStaffName",
+    "createdAt",
+    "updatedAt",
+    "reviewedAt",
+    "verifiedAt",
+    "verifiedBy",
+    "assignedAt",
+    "acceptedAt",
+    "resolvedAt",
+    "closedAt",
+    "rejectedAt",
+    "rejectedBy",
+    "rejectionReason",
+    "resolutionNotes"
+  ],
+  "complaintUpdateFields": [
+    "updateId",
+    "complaintId",
+    "updatedBy",
+    "previousStatus",
+    "newStatus",
+    "notes",
+    "createdAt"
+  ],
+  "userFields": [
+    "uid",
+    "name",
+    "email",
+    "phone",
+    "role",
+    "department",
+    "rollNumber",
+    "academicYear",
+    "specialization",
+    "isActive",
+    "createdAt",
+    "updatedAt"
+  ],
+  "roles": [
+    "student",
+    "admin",
+    "staff"
+  ],
+  "complaintStatuses": [
+    "submitted",
+    "under_review",
+    "assigned",
+    "in_progress",
+    "resolved",
+    "closed",
+    "rejected"
+  ],
+  "complaintTransitions": {
+    "submitted": ["under_review"],
+    "under_review": ["assigned", "rejected"],
+    "assigned": ["in_progress", "assigned"],
+    "in_progress": ["assigned", "resolved"],
+    "resolved": ["closed"],
+    "rejected": [],
+    "closed": []
+  },
+  "complaintPriorities": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "lostFoundStatuses": [
+    "open",
+    "matched",
+    "returned"
+  ],
+  "itemMatchStatuses": [
+    "possible",
+    "under_review",
+    "verified",
+    "rejected",
+    "returned"
+  ],
+  "itemMatchTransitions": {
+    "possible": ["under_review", "rejected"],
+    "under_review": ["verified", "rejected"],
+    "verified": ["returned", "rejected"],
+    "rejected": [],
+    "returned": []
+  },
+  "notificationTypes": [
+    "complaint_submitted",
+    "complaint_under_review",
+    "complaint_assigned",
+    "complaint_rejected",
+    "work_started",
+    "progress_update",
+    "complaint_resolved",
+    "complaint_closed"
+  ],
+  "auditEntityTypes": [
+    "complaint",
+    "user",
+    "category",
+    "location",
+    "lost_item",
+    "found_item",
+    "item_match",
+    "settings"
+  ],
+  "designTokens": {
+    "primary": "#2563EB",
+    "primaryDark": "#1D4ED8",
+    "darkNavy": "#0F172A",
+    "background": "#F8FAFC",
+    "surface": "#FFFFFF",
+    "textPrimary": "#0F172A",
+    "textSecondary": "#64748B",
+    "border": "#E2E8F0",
+    "success": "#16A34A",
+    "warning": "#D97706",
+    "error": "#DC2626"
+  }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_5">20dp</dimen>
+    <dimen name="space_6">24dp</dimen>
+    <dimen name="space_8">32dp</dimen>
+    <dimen name="screen_horizontal_padding">16dp</dimen>
+    <dimen name="toolbar_height">64dp</dimen>
+    <dimen name="bottom_navigation_height">80dp</dimen>
+    <dimen name="button_height">48dp</dimen>
+    <dimen name="touch_target_minimum">48dp</dimen>
+    <dimen name="status_badge_height">28dp</dimen>
+    <dimen name="card_corner_radius">16dp</dimen>
+    <dimen name="control_corner_radius">12dp</dimen>
+    <dimen name="dialog_corner_radius">24dp</dimen>
+    <dimen name="icon_size">24dp</dimen>
+    <dimen name="icon_size_large">32dp</dimen>
+    <dimen name="text_display">30sp</dimen>
+    <dimen name="text_title">22sp</dimen>
+    <dimen name="text_heading">18sp</dimen>
+    <dimen name="text_card_title">16sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_overline">11sp</dimen>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph_student"
+    app:startDestination="@id/studentHome">
+    <fragment
+        android:id="@+id/studentHome"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_home">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_home" app:argType="string" />
+        <action
+            android:id="@+id/action_studentHome_to_studentProfile"
+            app:destination="@id/studentProfile" />
+    </fragment>
+    <fragment
+        android:id="@+id/studentComplaints"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_my_complaints">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_my_complaints" app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/studentLostFound"
+        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:label="@string/nav_lost_found">
+        <argument android:name="screenTitle" android:defaultValue="@string/nav_lost_found" app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/studentProfile"
+        android:name="com.unifix.fragments.ProfileFragment"
+        android:label="@string/nav_profile">
+    </fragment>
+</navigation>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@id/staffDashboard" android:icon="@drawable/ic_dashboard" android:title="@string/nav_dashboard" />
+    <item android:id="@id/staffAssignedWork" android:icon="@drawable/ic_complaints" android:title="@string/nav_assigned_work" />
+    <item android:id="@id/staffHistory" android:icon="@drawable/ic_history" android:title="@string/nav_history" />
+    <item android:id="@id/staffProfile" android:icon="@drawable/ic_profile" android:title="@string/nav_profile" />
+</menu>
