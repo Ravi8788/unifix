@@ -28,7 +28,11 @@ synopsis final .pdf
 
 ### Android
 
-Use JDK 17 explicitly for all Gradle commands:
+Use JDK 17 for Android Studio's **Gradle JDK** and all Gradle commands. In Android Studio, open **File > Settings > Build, Execution, Deployment > Build Tools > Gradle** and select the installed JDK 17. For this development environment, the JDK is `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot`; verify it contains `bin\jlink.exe`. The checked-in `android-app/gradle/gradle-daemon-jvm.properties` also selects Java 17 for Gradle daemons.
+
+If Studio reports a missing `jlink.exe` under a VS Code extension runtime, replace the Gradle JDK selection with the installed JDK 17, then sync the project. No system-wide environment changes are required.
+
+For command-line builds, set JDK 17 explicitly:
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot'
