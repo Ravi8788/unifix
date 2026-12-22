@@ -24,6 +24,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 import com.unifix.R;
+import com.unifix.constants.LostFoundArguments;
 import com.unifix.databinding.FragmentLostFoundReportBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Location;
@@ -50,8 +51,6 @@ public final class LostFoundReportFragment extends Fragment {
     private static final String STATE_LOCATION_ID = "lost_found_report.location_id";
     private static final String STATE_ITEM_ID = "lost_found_report.item_id";
     private static final String STATE_REFERENCE = "lost_found_report.reference";
-    private static final String ARG_IS_FOUND = "isFound";
-
     private enum CatalogState {
         LOADING,
         READY,
@@ -92,7 +91,9 @@ public final class LostFoundReportFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        found = requireArguments().getBoolean(ARG_IS_FOUND, false);
+        Bundle arguments = getArguments();
+        found = arguments != null
+                && arguments.getBoolean(LostFoundArguments.IS_FOUND, false);
         photoController = new PhotoAttachmentController(this);
         if (savedInstanceState != null) {
             selectedDateUtc = savedInstanceState.getLong(STATE_DATE_UTC);
@@ -572,13 +573,13 @@ public final class LostFoundReportFragment extends Fragment {
             String locationName
     ) {
         Bundle arguments = new Bundle();
-        arguments.putString("itemId", itemId);
-        arguments.putString("reference", reference);
-        arguments.putString("itemKind", kind);
-        arguments.putString("itemName", name);
-        arguments.putString("categoryName", categoryName);
-        arguments.putString("locationName", locationName);
-        arguments.putString("status", "open");
+        arguments.putString(LostFoundArguments.ITEM_ID, itemId);
+        arguments.putString(LostFoundArguments.REFERENCE, reference);
+        arguments.putString(LostFoundArguments.ITEM_KIND, kind);
+        arguments.putString(LostFoundArguments.ITEM_NAME, name);
+        arguments.putString(LostFoundArguments.CATEGORY_NAME, categoryName);
+        arguments.putString(LostFoundArguments.LOCATION_NAME, locationName);
+        arguments.putString(LostFoundArguments.STATUS, "open");
         NavHostFragment.findNavController(this).navigate(
                 found
                         ? R.id.action_lostFoundReportFound_to_lostFoundReportSuccess

@@ -55,7 +55,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/complaint_category_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:endIconMode="dropdown_menu">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/category_dropdown"
@@ -73,7 +74,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/complaint_location_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:endIconMode="dropdown_menu">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/location_dropdown"
@@ -91,7 +93,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/complaint_priority_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:endIconMode="dropdown_menu">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/priority_dropdown"

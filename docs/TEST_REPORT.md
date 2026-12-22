@@ -188,3 +188,18 @@ The emulator process was stopped after the test run. The local rules remain deny
 | Production profile/rules comparison and deployment | **NOT RUN** — the administrator profile and deployed rules were not inspected, and no production data or rules were changed. A permission-denied dashboard observed on the pre-existing port-5173 server is not sufficient evidence to identify a production profile or rules defect. |
 
 The confirmed local causes are distinct: legacy catalog records without `createdAt` were rejected by the old parent validation on updates, and dashboard metrics attempted a forbidden root-level claims read. The local rule and client fixes address those cases; they do not establish the cause of any production authorization failure. Review the deployed profile and rules in Firebase Console with an authorized administrator before publication.
+
+## Android navigation and complaint catalogs — latest device check
+
+| Check | Result |
+| --- | --- |
+| Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — Gradle ran with JDK 17; build, lint, and unit-test tasks completed successfully. |
+| Physical-device install and launch | **PASS** — updated APK installed on `RZCY717AXGB`; `MainActivity` remained foreground and no fatal AndroidRuntime exception was captured. |
+| Lost & Found Possible Matches navigation | **PASS** — opened the no-argument destination on device and displayed its empty state without a crash. |
+| Lost & Found Verification Requests navigation | **PASS** — opened the no-argument destination on device and displayed its empty state without a crash. |
+| Complaint category dropdown | **PASS** — exposed dropdown displayed the existing Fan category and active complaint categories; a category selection was exercised without submitting a complaint. |
+| Complaint location dropdown | **PASS** — exposed dropdown displayed active campus locations, including the locations previously added through Admin Web. No report was submitted. |
+| Database writes or rules publication | **NOT RUN** — this was a read-only catalog/navigation check; no production records or Firebase rules were changed. |
+| Light-theme visual check | **NOT RUN** — the device remained in its existing dark appearance during this smoke test. |
+
+The Lost & Found shared section fragment now handles destinations without a Bundle and validates required detail identifiers. The report-success graph declares the `reference` argument passed by the report form. The complaint form now uses Material exposed-dropdown end icons for category, location, and priority controls. An existing location displayed as `1 · 2 ND FLOOR · 55`; it was left unchanged.

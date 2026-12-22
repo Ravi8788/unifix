@@ -98,6 +98,10 @@
             android:defaultValue=""
             app:argType="string" />
         <argument
+            android:name="reference"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
             android:name="itemName"
             android:defaultValue=""
             app:argType="string" />

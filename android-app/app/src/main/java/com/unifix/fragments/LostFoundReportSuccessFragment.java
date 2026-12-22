@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.unifix.R;
+import com.unifix.constants.LostFoundArguments;
 import com.unifix.databinding.FragmentLostFoundReportSuccessBinding;
 import com.unifix.repositories.LostFoundRepository;
 
@@ -40,25 +41,39 @@ public final class LostFoundReportSuccessFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        Bundle arguments = requireArguments();
+        Bundle arguments = getArguments();
+        String itemId = arguments == null
+                ? null : arguments.getString(LostFoundArguments.ITEM_ID);
+        String itemKind = arguments == null
+                ? null : arguments.getString(LostFoundArguments.ITEM_KIND);
         binding.toolbar.getRoot().setTitle(R.string.lost_found_report_success_title);
         binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
         binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
-        binding.successItemName.setText(arguments.getString("itemName", ""));
+        binding.backToLostFound.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_lostFoundReportSuccess_to_studentLostFound));
+        if (arguments == null || isBlank(itemId)
+                || (!"lostItems".equals(itemKind) && !"foundItems".equals(itemKind))) {
+            binding.successStatus.setText(R.string.lost_found_item_not_found);
+            binding.successStatus.setVisibility(View.VISIBLE);
+            binding.viewMyReport.setEnabled(false);
+            return;
+        }
+        binding.successItemName.setText(arguments.getString(LostFoundArguments.ITEM_NAME, ""));
         binding.successCategory.setText(getString(
                 R.string.lost_found_success_category,
-                arguments.getString("categoryName", "")));
+                arguments.getString(LostFoundArguments.CATEGORY_NAME, "")));
         binding.successLocation.setText(getString(
                 R.string.lost_found_success_location,
-                arguments.getString("locationName", "")));
-        String reference = arguments.getString("reference", "");
+                arguments.getString(LostFoundArguments.LOCATION_NAME, "")));
+        String reference = arguments.getString(LostFoundArguments.REFERENCE, "");
         binding.successReference.setVisibility(reference.trim().isEmpty() ? View.GONE : View.VISIBLE);
         if (!reference.trim().isEmpty()) {
             binding.successReference.setText(getString(R.string.lost_found_reference, reference));
         }
         binding.successStatus.setText(R.string.lost_found_status_open);
-        boolean found = "foundItems".equals(arguments.getString("itemKind"));
+        boolean found = "foundItems".equals(itemKind);
         binding.successHandoverNote.setVisibility(found ? View.VISIBLE : View.GONE);
         binding.successCustodyStatus.setVisibility(found ? View.VISIBLE : View.GONE);
         binding.successOfficeDetails.setVisibility(found ? View.VISIBLE : View.GONE);
@@ -68,10 +83,7 @@ public final class LostFoundReportSuccessFragment extends Fragment {
             binding.successOfficeDetails.setText(R.string.lost_found_office_details_fallback);
             loadOfficeDetails();
         }
-        binding.viewMyReport.setOnClickListener(ignored -> viewReport(arguments));
-        binding.backToLostFound.setOnClickListener(ignored ->
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.action_lostFoundReportSuccess_to_studentLostFound));
+        binding.viewMyReport.setOnClickListener(ignored -> viewReport(itemId, itemKind));
     }
 
     private void loadOfficeDetails() {
@@ -114,13 +126,17 @@ public final class LostFoundReportSuccessFragment extends Fragment {
         }
     }
 
-    private void viewReport(Bundle successArguments) {
+    private void viewReport(String itemId, String itemKind) {
         Bundle reportArguments = new Bundle();
-        reportArguments.putString("itemId", successArguments.getString("itemId", ""));
-        reportArguments.putString("itemKind", successArguments.getString("itemKind", ""));
+        reportArguments.putString(LostFoundArguments.ITEM_ID, itemId);
+        reportArguments.putString(LostFoundArguments.ITEM_KIND, itemKind);
         NavHostFragment.findNavController(this).navigate(
                 R.id.action_lostFoundReportSuccess_to_lostFoundReportDetails,
                 reportArguments);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     @Override

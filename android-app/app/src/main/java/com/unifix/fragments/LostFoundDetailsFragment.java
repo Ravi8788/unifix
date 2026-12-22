@@ -20,6 +20,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.database.DataSnapshot;
 import com.unifix.R;
+import com.unifix.constants.LostFoundArguments;
 import com.unifix.databinding.FragmentLostFoundDetailsBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Location;
@@ -40,10 +41,6 @@ import java.util.Set;
 
 public final class LostFoundDetailsFragment extends Fragment {
     private static final String TAG = "LostFoundDetails";
-    private static final String ARG_ITEM_ID = "itemId";
-    private static final String ARG_ITEM_KIND = "itemKind";
-    private static final String ARG_IS_REPORT = "isReport";
-
     private FragmentLostFoundDetailsBinding binding;
     private final LostFoundRepository repository = new LostFoundRepository();
     private final Map<String, String> categoryNames = new HashMap<>();
@@ -62,10 +59,11 @@ public final class LostFoundDetailsFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Bundle arguments = requireArguments();
-        itemId = arguments.getString(ARG_ITEM_ID, "");
-        itemKind = arguments.getString(ARG_ITEM_KIND, "");
-        reportDetails = arguments.getBoolean(ARG_IS_REPORT, false);
+        Bundle arguments = getArguments();
+        itemId = arguments == null ? null : arguments.getString(LostFoundArguments.ITEM_ID);
+        itemKind = arguments == null ? null : arguments.getString(LostFoundArguments.ITEM_KIND);
+        reportDetails = arguments != null
+                && arguments.getBoolean(LostFoundArguments.IS_REPORT, false);
     }
 
     @Nullable
@@ -90,7 +88,7 @@ public final class LostFoundDetailsFragment extends Fragment {
         binding.detailsRetry.setOnClickListener(ignored -> loadDetails());
         binding.detailsClaimAction.setOnClickListener(ignored -> {
             Bundle claimArguments = new Bundle();
-            claimArguments.putString("foundItemId", itemId);
+            claimArguments.putString(LostFoundArguments.FOUND_ITEM_ID, itemId);
             NavHostFragment.findNavController(this).navigate(
                     R.id.action_lostFoundItemDetails_to_lostFoundClaimForm,
                     claimArguments);

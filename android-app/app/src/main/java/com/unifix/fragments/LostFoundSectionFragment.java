@@ -25,6 +25,7 @@ import com.google.firebase.database.DataSnapshot;
 import com.unifix.R;
 import com.unifix.adapters.LostFoundSectionAdapter;
 import com.unifix.adapters.LostFoundSectionAdapter.SectionRow;
+import com.unifix.constants.LostFoundArguments;
 import com.unifix.databinding.FragmentLostFoundSectionBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Location;
@@ -65,6 +66,7 @@ public final class LostFoundSectionFragment extends Fragment {
     private String matchId;
     private String foundItemId;
     private String linkedLostItemId = "";
+    private String requesterUid;
     private String selectedLostItemId = "";
     private String currentClaimStatus;
     private int screen;
@@ -118,10 +120,13 @@ public final class LostFoundSectionFragment extends Fragment {
         binding.sectionRows.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new LostFoundSectionAdapter(this::openRow);
         binding.sectionRows.setAdapter(adapter);
-        Bundle arguments = requireArguments();
-        matchId = arguments.getString("matchId", "");
-        foundItemId = arguments.getString("foundItemId", "");
-        linkedLostItemId = arguments.getString("lostItemId", "");
+        Bundle arguments = getArguments();
+        if (arguments != null) {
+            matchId = arguments.getString(LostFoundArguments.MATCH_ID);
+            foundItemId = arguments.getString(LostFoundArguments.FOUND_ITEM_ID);
+            linkedLostItemId = arguments.getString(LostFoundArguments.LOST_ITEM_ID, "");
+            requesterUid = arguments.getString(LostFoundArguments.REQUESTER_UID);
+        }
         int destinationId = destination.getId();
         if (destinationId == R.id.lostFoundPossibleMatches) {
             screen = SCREEN_MATCHES;
@@ -133,6 +138,22 @@ public final class LostFoundSectionFragment extends Fragment {
             screen = SCREEN_REQUESTS;
         } else if (destinationId == R.id.lostFoundRequestDetails) {
             screen = SCREEN_REQUEST_DETAILS;
+        } else {
+            showError(getString(R.string.lost_found_section_unavailable), false);
+            return;
+        }
+        if (screen == SCREEN_MATCH_DETAILS && isBlank(matchId)) {
+            showError(getString(R.string.lost_found_match_not_available), false);
+            return;
+        }
+        if (screen == SCREEN_CLAIM && isBlank(foundItemId)) {
+            showError(getString(R.string.lost_found_claim_item_unavailable), false);
+            return;
+        }
+        if (screen == SCREEN_REQUEST_DETAILS
+                && (isBlank(foundItemId) || isBlank(requesterUid))) {
+            showError(getString(R.string.lost_found_request_not_available), false);
+            return;
         }
         loadCurrentScreen();
     }
@@ -278,9 +299,9 @@ public final class LostFoundSectionFragment extends Fragment {
     private void openClaimForm() {
         if (screen != SCREEN_MATCH_DETAILS || isBlank(matchId) || isBlank(foundItemId)) return;
         Bundle arguments = new Bundle();
-        arguments.putString("matchId", matchId);
-        arguments.putString("foundItemId", foundItemId);
-        arguments.putString("lostItemId", linkedLostItemId);
+        arguments.putString(LostFoundArguments.MATCH_ID, matchId);
+        arguments.putString(LostFoundArguments.FOUND_ITEM_ID, foundItemId);
+        arguments.putString(LostFoundArguments.LOST_ITEM_ID, linkedLostItemId);
         NavHostFragment.findNavController(this).navigate(
                 R.id.action_lostFoundMatchDetails_to_lostFoundClaimForm, arguments);
     }
@@ -521,8 +542,8 @@ public final class LostFoundSectionFragment extends Fragment {
 
     private void loadRequestDetails() {
         int requestGeneration = ++generation;
-        String requesterUid = requireArguments().getString("requesterUid", "");
-        if (isBlank(foundItemId) || !currentUid.equals(requesterUid)) {
+        if (isBlank(foundItemId) || isBlank(requesterUid)
+                || !currentUid.equals(requesterUid)) {
             showError(getString(R.string.lost_found_request_not_available), false);
             return;
         }
@@ -849,12 +870,12 @@ public final class LostFoundSectionFragment extends Fragment {
     private void openRow(SectionRow row) {
         Bundle arguments = new Bundle();
         if (screen == SCREEN_MATCHES) {
-            arguments.putString("matchId", row.id);
+            arguments.putString(LostFoundArguments.MATCH_ID, row.id);
             NavHostFragment.findNavController(this).navigate(
                     R.id.action_lostFoundPossibleMatches_to_lostFoundMatchDetails, arguments);
         } else if (screen == SCREEN_REQUESTS) {
-            arguments.putString("foundItemId", row.foundItemId);
-            arguments.putString("requesterUid", row.requesterUid);
+            arguments.putString(LostFoundArguments.FOUND_ITEM_ID, row.foundItemId);
+            arguments.putString(LostFoundArguments.REQUESTER_UID, row.requesterUid);
             NavHostFragment.findNavController(this).navigate(
                     R.id.action_lostFoundVerificationRequests_to_lostFoundRequestDetails,
                     arguments);

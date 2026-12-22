@@ -23,6 +23,7 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 import com.unifix.R;
 import com.unifix.adapters.LostFoundAdapter;
+import com.unifix.constants.LostFoundArguments;
 import com.unifix.databinding.FragmentLostFoundItemsBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Location;
@@ -43,8 +44,6 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class LostFoundItemsFragment extends Fragment {
-    private static final String ARG_MY_REPORTS = "isMyReports";
-
     private FragmentLostFoundItemsBinding binding;
     private final LostFoundRepository repository = new LostFoundRepository();
     private final Map<String, String> categoryNames = new HashMap<>();
@@ -81,7 +80,9 @@ public final class LostFoundItemsFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        myReports = requireArguments().getBoolean(ARG_MY_REPORTS, false);
+        Bundle arguments = getArguments();
+        myReports = arguments != null
+                && arguments.getBoolean(LostFoundArguments.IS_MY_REPORTS, false);
         if (savedInstanceState != null) {
             selectedTab = savedInstanceState.getInt("lost_found_items.tab");
             selectedCategoryId = savedInstanceState.getString(
@@ -594,9 +595,11 @@ public final class LostFoundItemsFragment extends Fragment {
 
     private void openItem(@NonNull LostFoundItem item) {
         Bundle arguments = new Bundle();
-        arguments.putString("itemId", item.getItemId());
-        arguments.putString("itemKind", item.getIsFound() ? "foundItems" : "lostItems");
-        arguments.putBoolean("isReport", myReports);
+        arguments.putString(LostFoundArguments.ITEM_ID, item.getItemId());
+        arguments.putString(
+                LostFoundArguments.ITEM_KIND,
+                item.getIsFound() ? "foundItems" : "lostItems");
+        arguments.putBoolean(LostFoundArguments.IS_REPORT, myReports);
         NavHostFragment.findNavController(this).navigate(
                 myReports
                         ? R.id.action_lostFoundMyReports_to_lostFoundReportDetails
