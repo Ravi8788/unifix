@@ -230,7 +230,8 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Check | Result |
 | --- | --- |
 | Sign-out failure reproduction | **CONFIRMED** — tapping Sign out emitted Firebase Auth sign-out events, but the app remained on Profile. The old handler toggled the RTDB connection and reset navigation to the same root graph; the active profile listener could also deliver a stale callback. |
-| Sign-out flow fix | **PASS** — stop the profile listener before auth sign-out, remove other registered realtime listeners, clear the in-memory session, and navigate from the active role graph to Login. The RTDB connection is no longer taken offline/online during logout. |
-| Stale profile callback guard | **PASS** — ignore profile snapshots once the authenticated Firebase user is absent or has changed. |
+| Sign-out flow fix | **IMPLEMENTED** — stop the profile listener before auth sign-out, remove other registered realtime listeners, clear the in-memory session, and navigate from the active role graph to Login. The RTDB connection is no longer taken offline/online during logout. |
+| Stale profile callback guard | **IMPLEMENTED** — ignore profile snapshots once the authenticated Firebase user is absent or has changed. |
 | Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed using JDK 17. |
-| Physical-device signed-out route | **PASS** — installed the updated APK on `RZCY717AXGB`; after the previously reproduced sign-out, a fresh app launch displayed Login and the process remained active. |
+| Physical-device signed-out route | **PASS** — installed the updated APK on `RZCY717AXGB`; following the earlier reproduced sign-out, a fresh app launch displayed Login and the process remained active. |
+| Authenticated post-fix button retest | **NOT RUN** — the reproduction signed out the available phone session; no credentials were used to sign back in. |
