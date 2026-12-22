@@ -14,6 +14,22 @@
 
 JDK 26 may be present on `PATH`. Do not use it for Android Gradle builds; set JDK 17 explicitly. No system-wide changes are required.
 
+### Android Studio Gradle JDK
+
+If Studio reports that `jlink.exe` is missing under a VS Code extension path such as
+`...\redhat.java-...\jre\25...\bin`, Gradle is configured to use that incomplete extension
+runtime. Select the installed JDK 17 for the project instead:
+
+1. Open **File > Settings > Build, Execution, Deployment > Build Tools > Gradle**.
+2. Set **Gradle JDK** to **Add JDK** / **Download JDK** > **Add JDK** (wording depends on Studio version).
+3. Select `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot`.
+4. Click **Apply**, **OK**, and sync the project.
+
+Verify that this file exists:
+`C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\jlink.exe`.
+Do not select the VS Code extension's JRE or JDK 26 for Android Gradle. This setting is
+per-IDE/project and does not require changing system-wide environment variables.
+
 ## Android
 
 The existing Gradle configuration uses Groovy, AGP `9.5.3`, Gradle `9.6.0`, compile/target SDK 37, and minimum SDK 24. Android Gradle uses JDK 17:
