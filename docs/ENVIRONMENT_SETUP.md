@@ -56,6 +56,8 @@ The repository-root `netlify.toml` builds from `admin-web/`, publishes `dist/`, 
 
 After Netlify assigns the site hostname, add that hostname under Firebase Authentication's authorized domains. No Firebase Hosting deployment is configured or triggered.
 
+Firebase web configuration is public client configuration and is embedded in the browser bundle. `netlify.toml` omits only those six `VITE_FIREBASE_*` config-variable names from Netlify's secret-value scan; secret scanning remains enabled for all other values. Do not mark passwords, service-account credentials, or private keys as public or add them to this allowlist.
+
 ## Firebase
 
 The Firebase project `unifix-da87c` and Android app registration already exist. Email/Password Authentication is enabled per user confirmation. Android and web use the same project and Realtime Database; do not create another project/app or add Firestore.
