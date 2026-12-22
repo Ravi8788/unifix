@@ -5,28 +5,305 @@
     app:startDestination="@id/studentHome">
     <fragment
         android:id="@+id/studentHome"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.HomeFragment"
         android:label="@string/nav_home">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_home" app:argType="string" />
         <action
             android:id="@+id/action_studentHome_to_studentProfile"
             app:destination="@id/studentProfile" />
+        <action
+            android:id="@+id/action_studentHome_to_reportProblem"
+            app:destination="@id/reportProblem" />
+        <action
+            android:id="@+id/action_studentHome_to_studentComplaints"
+            app:destination="@id/studentComplaints" />
+        <action
+            android:id="@+id/action_studentHome_to_studentLostFound"
+            app:destination="@id/studentLostFound" />
+        <action
+            android:id="@+id/action_studentHome_to_studentNotifications"
+            app:destination="@id/studentNotifications" />
     </fragment>
     <fragment
         android:id="@+id/studentComplaints"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.StudentComplaintsFragment"
         android:label="@string/nav_my_complaints">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_my_complaints" app:argType="string" />
+        <action
+            android:id="@+id/action_studentComplaints_to_complaintDetail"
+            app:destination="@id/complaintDetail" />
     </fragment>
     <fragment
         android:id="@+id/studentLostFound"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.LostFoundDashboardFragment"
         android:label="@string/nav_lost_found">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_lost_found" app:argType="string" />
+        <action
+            android:id="@+id/action_studentLostFound_to_lostFoundReportLost"
+            app:destination="@id/lostFoundReportLost" />
+        <action
+            android:id="@+id/action_studentLostFound_to_lostFoundReportFound"
+            app:destination="@id/lostFoundReportFound" />
+        <action
+            android:id="@+id/action_studentLostFound_to_lostFoundBrowse"
+            app:destination="@id/lostFoundBrowse" />
+        <action
+            android:id="@+id/action_studentLostFound_to_lostFoundMyReports"
+            app:destination="@id/lostFoundMyReports" />
+        <action
+            android:id="@+id/action_studentLostFound_to_lostFoundPossibleMatches"
+            app:destination="@id/lostFoundPossibleMatches" />
+        <action
+            android:id="@+id/action_studentLostFound_to_lostFoundVerificationRequests"
+            app:destination="@id/lostFoundVerificationRequests" />
+        <action
+            android:id="@+id/action_studentLostFound_to_studentNotifications"
+            app:destination="@id/studentNotifications" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundReportLost"
+        android:name="com.unifix.fragments.LostFoundReportFragment"
+        android:label="@string/lost_found_report_lost_title">
+        <argument
+            android:name="isFound"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_lostFoundReportLost_to_lostFoundReportSuccess"
+            app:destination="@id/lostFoundReportSuccess"
+            app:popUpTo="@id/studentLostFound"
+            app:popUpToInclusive="false" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundReportFound"
+        android:name="com.unifix.fragments.LostFoundReportFragment"
+        android:label="@string/lost_found_report_found_title">
+        <argument
+            android:name="isFound"
+            android:defaultValue="true"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_lostFoundReportFound_to_lostFoundReportSuccess"
+            app:destination="@id/lostFoundReportSuccess"
+            app:popUpTo="@id/studentLostFound"
+            app:popUpToInclusive="false" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundReportSuccess"
+        android:name="com.unifix.fragments.LostFoundReportSuccessFragment"
+        android:label="@string/lost_found_report_success_title">
+        <argument
+            android:name="itemId"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="itemKind"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="itemName"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="categoryName"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="locationName"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="status"
+            android:defaultValue="open"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_lostFoundReportSuccess_to_lostFoundReportDetails"
+            app:destination="@id/lostFoundReportDetails"
+            app:popUpTo="@id/studentLostFound"
+            app:popUpToInclusive="false" />
+        <action
+            android:id="@+id/action_lostFoundReportSuccess_to_lostFoundMyReports"
+            app:destination="@id/lostFoundMyReports" />
+        <action
+            android:id="@+id/action_lostFoundReportSuccess_to_studentLostFound"
+            app:destination="@id/studentLostFound"
+            app:popUpTo="@id/studentLostFound"
+            app:popUpToInclusive="false" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundBrowse"
+        android:name="com.unifix.fragments.LostFoundItemsFragment"
+        android:label="@string/lost_found_browse_title">
+        <argument
+            android:name="isMyReports"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_lostFoundBrowse_to_lostFoundItemDetails"
+            app:destination="@id/lostFoundItemDetails" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundItemDetails"
+        android:name="com.unifix.fragments.LostFoundDetailsFragment"
+        android:label="@string/lost_found_item_details_title">
+        <argument
+            android:name="itemId"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="itemKind"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="isReport"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_lostFoundItemDetails_to_lostFoundClaimForm"
+            app:destination="@id/lostFoundClaimForm" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundMyReports"
+        android:name="com.unifix.fragments.LostFoundItemsFragment"
+        android:label="@string/lost_found_my_reports_title">
+        <argument
+            android:name="isMyReports"
+            android:defaultValue="true"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_lostFoundMyReports_to_lostFoundReportDetails"
+            app:destination="@id/lostFoundReportDetails" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundReportDetails"
+        android:name="com.unifix.fragments.LostFoundDetailsFragment"
+        android:label="@string/lost_found_report_details_title">
+        <argument
+            android:name="itemId"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="itemKind"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="isReport"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundPossibleMatches"
+        android:name="com.unifix.fragments.LostFoundSectionFragment"
+        android:label="@string/lost_found_possible_matches_title">
+        <action
+            android:id="@+id/action_lostFoundPossibleMatches_to_lostFoundMatchDetails"
+            app:destination="@id/lostFoundMatchDetails" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundMatchDetails"
+        android:name="com.unifix.fragments.LostFoundSectionFragment"
+        android:label="@string/lost_found_match_details_title">
+        <argument
+            android:name="matchId"
+            android:defaultValue=""
+            app:argType="string" />
+        <action
+            android:id="@+id/action_lostFoundMatchDetails_to_lostFoundClaimForm"
+            app:destination="@id/lostFoundClaimForm" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundClaimForm"
+        android:name="com.unifix.fragments.LostFoundSectionFragment"
+        android:label="@string/lost_found_claim_form_title">
+        <argument
+            android:name="foundItemId"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="matchId"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="lostItemId"
+            android:defaultValue=""
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundVerificationRequests"
+        android:name="com.unifix.fragments.LostFoundSectionFragment"
+        android:label="@string/lost_found_verification_requests_title">
+        <action
+            android:id="@+id/action_lostFoundVerificationRequests_to_lostFoundRequestDetails"
+            app:destination="@id/lostFoundRequestDetails" />
+    </fragment>
+    <fragment
+        android:id="@+id/lostFoundRequestDetails"
+        android:name="com.unifix.fragments.LostFoundSectionFragment"
+        android:label="@string/lost_found_request_details_title">
+        <argument
+            android:name="foundItemId"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="requesterUid"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="matchId"
+            android:defaultValue=""
+            app:argType="string" />
     </fragment>
     <fragment
         android:id="@+id/studentProfile"
         android:name="com.unifix.fragments.ProfileFragment"
         android:label="@string/nav_profile">
+    </fragment>
+    <fragment
+        android:id="@+id/reportProblem"
+        android:name="com.unifix.fragments.ReportProblemFragment"
+        android:label="@string/report_problem_title">
+        <action
+            android:id="@+id/action_reportProblem_to_complaintSubmitted"
+            app:destination="@id/complaintSubmitted" />
+    </fragment>
+    <fragment
+        android:id="@+id/complaintSubmitted"
+        android:name="com.unifix.fragments.ComplaintSubmittedFragment"
+        android:label="@string/complaint_success_title">
+        <argument
+            android:name="complaintId"
+            app:argType="string" />
+        <argument
+            android:name="complaintReference"
+            app:argType="string" />
+        <argument
+            android:name="complaintTitle"
+            android:defaultValue=""
+            app:argType="string" />
+        <argument
+            android:name="complaintStatus"
+            android:defaultValue="submitted"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_complaintSubmitted_to_complaintDetail"
+            app:destination="@id/complaintDetail" />
+        <action
+            android:id="@+id/action_complaintSubmitted_to_studentHome"
+            app:destination="@id/studentHome"
+            app:popUpTo="@id/studentHome"
+            app:popUpToInclusive="false" />
+    </fragment>
+    <fragment
+        android:id="@+id/complaintDetail"
+        android:name="com.unifix.fragments.ComplaintDetailFragment"
+        android:label="@string/complaint_details_title">
+        <argument
+            android:name="complaintId"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/studentNotifications"
+        android:name="com.unifix.fragments.NotificationsFragment"
+        android:label="@string/nav_notifications">
+        <action
+            android:id="@+id/action_studentNotifications_to_studentLostFound"
+            app:destination="@id/studentLostFound" />
     </fragment>
 </navigation>

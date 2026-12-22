@@ -22,6 +22,23 @@
             android:text="@string/profile_title"
             android:textAppearance="@style/TextAppearance.UniFix.Title" />
 
+        <FrameLayout
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/space_4"
+            android:background="@drawable/bg_profile_avatar">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/profile_initials"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.UniFix.Title"
+                android:textColor="@color/primary_tinted_text"
+                android:textStyle="bold" />
+        </FrameLayout>
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/profile_name"
             android:layout_width="match_parent"
@@ -43,6 +60,28 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_4"
             android:textAppearance="@style/TextAppearance.UniFix.Body" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/profile_academic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:textAppearance="@style/TextAppearance.UniFix.Caption"
+            android:textColor="@color/secondary_text" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:text="@string/theme_preference_title"
+            android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/theme_button"
+            style="@style/Widget.UniFix.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/name_input"

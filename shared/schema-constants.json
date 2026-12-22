@@ -1,13 +1,16 @@
 {
   "project": "UniFix",
   "databaseEngine": "firebase-realtime-database",
-  "referenceCodePrefix": "UNF",
+  "referenceCodePrefix": "UF",
   "lostFoundMatchThreshold": 50,
   "nodes": [
     "users",
     "categories",
+    "itemCategories",
     "locations",
     "complaints",
+    "images",
+    "imageThumbs",
     "complaintRefs",
     "complaintCommits",
     "complaintUpdates",
@@ -25,7 +28,9 @@
     "settings"
   ],
   "privateNodes": [
-    "claims"
+    "claims",
+    "images",
+    "imageThumbs"
   ],
   "complaintFields": [
     "complaintId",

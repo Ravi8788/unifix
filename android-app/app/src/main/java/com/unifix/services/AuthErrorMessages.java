@@ -1,9 +1,13 @@
 package com.unifix.services;
 
+import android.util.Log;
+
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.database.DatabaseError;
 
 public final class AuthErrorMessages {
+    private static final String TAG = "AuthErrorMessages";
+
     private AuthErrorMessages() {
     }
 
@@ -26,6 +30,10 @@ public final class AuthErrorMessages {
                     return "The email or password is incorrect.";
                 case "ERROR_USER_DISABLED":
                     return "This account is inactive. Contact your campus administrator.";
+                case "ERROR_USER_TOKEN_EXPIRED":
+                case "ERROR_INVALID_USER_TOKEN":
+                case "ERROR_TOKEN_EXPIRED":
+                    return "Your session has expired. Please sign in again.";
                 case "ERROR_TOO_MANY_REQUESTS":
                     return "Too many attempts. Please wait a while and try again.";
                 case "ERROR_NETWORK_REQUEST_FAILED":
@@ -40,40 +48,44 @@ public final class AuthErrorMessages {
     }
 
     public static String fromDatabase(DatabaseError error) {
+        return fromDatabase(error, "unknown");
+    }
+
+    public static String fromDatabase(DatabaseError error, String path) {
         if (error == null) {
-            return "We couldn't load your account. Please try again.";
+            Log.e(TAG, "RTDB request failed path=" + path + " error=unknown");
+            return "We couldn't load this information. Please try again.";
         }
+        Log.e(TAG, "RTDB request failed path=" + path
+                + " code=" + error.getCode()
+                + " details=" + error.getMessage(), error.toException());
         switch (error.getCode()) {
             case DatabaseError.PERMISSION_DENIED:
-                return "This account is inactive or its session has expired. Sign in again or contact your campus administrator.";
+                return "You don't have permission to access this information. Contact your campus administrator if you think this is wrong.";
             case DatabaseError.NETWORK_ERROR:
             case DatabaseError.DISCONNECTED:
                 return "Check your internet connection and try again.";
             default:
-                return "We couldn't load your account. Please try again.";
+                return "We couldn't load this information. Please try again.";
         }
     }
 
     public static String fromDatabase(Exception exception) {
+        return fromDatabase(exception, "unknown");
+    }
+
+    public static String fromDatabase(Exception exception, String path) {
         DatabaseError databaseError = exception == null
                 ? null
                 : DatabaseError.fromException(exception);
         if (databaseError != null) {
-            if (databaseError.getCode() == DatabaseError.PERMISSION_DENIED) {
-                return fromDatabase(databaseError);
-            }
-            if (databaseError.getCode() == DatabaseError.NETWORK_ERROR
-                    || databaseError.getCode() == DatabaseError.DISCONNECTED) {
-                return fromDatabase(databaseError);
-            }
+            return fromDatabase(databaseError, path);
         }
-        String name = exception == null ? "" : exception.getClass().getSimpleName();
-        if (name.contains("Network")) {
-            return "Check your internet connection and try again.";
+        if (exception == null) {
+            Log.e(TAG, "RTDB request failed path=" + path + " error=unknown");
+            return "We couldn't complete this request. Please try again.";
         }
-        if (name.contains("Permission")) {
-            return "Your account doesn't have permission to do that.";
-        }
-        return "We couldn't save your account details. Please try again.";
+        Log.e(TAG, "RTDB request failed path=" + path, exception);
+        return "We couldn't complete this request. Please try again.";
     }
 }

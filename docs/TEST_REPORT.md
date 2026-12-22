@@ -1,39 +1,190 @@
 # UniFix Test and Verification Report
 
-**Scope:** Phase 4 authentication implementation and the Phase 3 Spark-only Firebase/RTDB foundation.
-
-## Current verification
-
-Checks below were run after the Phase 4 changes.
+## Campus-wide Lost & Found — Batch 1
 
 | Check | Result |
 | --- | --- |
-| Firebase static schema/config validation | **PASS** — 13 checks, 0 failures; confirms no Storage/Firestore dependencies or image upload paths |
-| Auth/RTDB emulator security tests | **PASS** — 8 tests, 0 failures using demo project `demo-unifix-campus`; student signup and provisioned student/admin/staff sign-in/profile access covered |
-| Android `assembleDebug` (JDK 17) | **PASS** — Gradle 9.6.0, Temurin JDK 17.0.21 |
-| Android `lintDebug` | **PASS** — task succeeded with 103 non-blocking findings (98 unused resources, 3 overdraw, 1 hardcoded text, 1 monochrome launcher icon) |
-| Android `testDebugUnitTest` | **PASS** — unit-test task succeeded |
-| Web typecheck | **PASS** — `tsc --noEmit` |
-| Web ESLint | **PASS** — `eslint .` |
-| Web production build | **PASS** — Vite output generated at `admin-web/dist`; Vite reports a non-blocking >500 kB chunk advisory |
-| Live Android login for all roles / same-admin web login | **BLOCKED** — no campus test credentials supplied and no Android device attached |
-| Live RTDB connectivity/rules | **NOT RUN** — no production request or deployment made |
+| Android `assembleDebug` | **PASS** — Gradle build completed with JDK 17. |
+| Firebase static configuration validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/Realtime Database emulator suite | **PASS** — 15 tests, 0 failures on demo project `demo-unifix-campus`; includes active-student browse/settings reads, inactive-user denial, Found photo/custody requirements, and reference validation. |
+| Physical device install and launch | **PASS** — installed with `adb install -r` on `RZCY717AXGB`; process remained alive and no fatal exception was found in the captured Logcat lines. |
+| Visual/interactive Lost & Found review | **NOT RUN** — successful launch does not confirm the changed screens were manually exercised. |
+| Android lint and unit tests | **NOT RUN** — this batch requested the Android compile and install only. |
+| Rules publication/live data/web tests | **NOT RUN** — rules are local changes only; no live data or deployment was performed. |
 
-## Security and deployment boundaries
+The local changes add campus-wide realtime paging to Browse while keeping My Reports owner-scoped, add `LF-YYYY-XXXXXX` references and initial Found custody state, retain returned records while hiding them by default, and show handover plus configured office details after Found reports. Review and publish [database.rules.json](../firebase/database.rules.json) manually in Firebase Console.
 
-Email/Password Authentication is enabled per user confirmation. Emulator sign-in and active RTDB profile access passed for student, manually provisioned admin, and manually provisioned staff roles. This does not verify Android navigation or the same-admin web login against live accounts. The existing project is `unifix-da87c`; the Android registered package is `com.unifix`. The downloaded `google-services.json` is preserved, including its Firebase-generated bucket metadata; the app does not initialize or depend on Storage.
+## Previous student-module verification (before no-match claim changes)
 
-The emulator suite uses a `demo-` project. No live database, security rules, Hosting site, billing plan, or Firebase project was changed. The deployed RTDB access mode and production rules remain unverified. Live Authentication sign-in was not attempted because no test credentials were supplied.
+| Check | Result |
+| --- | --- |
+| Android `clean assembleDebug lintDebug testDebugUnitTest` | **PASS** — Gradle 9.6.0 with JDK 17. `assembleDebug`, lint, and unit tests completed successfully; lint reported 81 warnings and no build-blocking errors. |
+| Android unit tests | **PASS** — 5 tests, 0 failures. |
+| Firebase static configuration validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/Realtime Database emulator suite | **PASS** — 14 tests, 0 failures on demo project `demo-unifix-campus`; the earlier rules required a matching record for claim creation. |
+| Physical device install and launch | **PASS** — `adb install -r` and launch on `RZCY717AXGB`; process remained alive and no fatal exception was present in the captured app Logcat. |
+| On-screen visual/interaction review | **NOT RUN** — successful launch does not verify individual screen appearance or navigation. |
+| Camera/gallery/cancel, rotated/large images, offline retry, catalog admin interactions, private-photo UI, match and claim UI flows | **NOT RUN** — require interactive device use and suitable authorized test accounts. |
+| Live Firebase data or rule publication | **NOT RUN** — no live data was submitted and no rules were deployed. |
+| Web typecheck, lint, production build | **NOT RUN for that student-module verification** — earlier project results are historical and were not repeated there. |
 
-Android Gradle validation explicitly used JDK 17. The Firebase emulator CLI required a newer runtime; JDK 26 was used only in the emulator command because JDK 21 is not installed. This did not change the Android build toolchain.
+## Campus-wide Lost & Found — Batch 2: claims and tracking
 
-## Earlier baseline
+| Check | Result |
+| --- | --- |
+| Android `assembleDebug` | **PASS** — built once with JDK 17. |
+| Android lint and unit tests | **NOT RUN** — this batch requested one compile and device install; earlier full-suite results are historical. |
+| Firebase static configuration validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/Realtime Database emulator suite | **PASS** — 15 tests, 0 failures on demo project `demo-unifix-campus`; exercises no-match claims, claimant-owned Lost report links, cross-owner link denial, multiple claimants, duplicate/inactive-user denial, private reads, and `more_evidence`-only replies. |
+| Physical device install and launch | **PASS** — `adb install -r` on `RZCY717AXGB`; process remained alive and no fatal exception appeared in captured Logcat. |
+| Claim/request visual and interaction review | **NOT RUN** — installation and launch do not confirm individual screen behavior. |
+| Live Firebase data or rule publication | **NOT RUN** — rules remain local; no production data was submitted. |
+| Web typecheck, lint, production build | **NOT RUN** — this is the Android student claims batch. |
 
-Before the Spark-only cleanup, Phase 1/2 Android build/lint/unit-test and web typecheck/lint/build passed. Responsive web previews were checked at 360, 768, 1024, and 1440 CSS pixels. Those results are historical; the final table above will report the current change's verification.
+## Campus-wide Lost & Found — Batch 3: Android admin
 
-## Manual actions and blockers
+| Check | Result |
+| --- | --- |
+| Android `assembleDebug` | **PASS** — final build completed with JDK 17. |
+| Firebase static configuration validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/Realtime Database emulator suite | **PASS** — 15 tests, 0 failures on demo project `demo-unifix-campus`; covers the custody receipt, duplicate receipt denial, private custody reads, atomic claim approval/winner, competing claimant denial, linked Lost report/match return, and duplicate return denial paths. |
+| Physical device install and launch | **PASS** — final APK installed with `adb install -r` on `RZCY717AXGB`; `MainActivity` remained foreground with an active PID and no fatal error matched in process-scoped Logcat. An earlier interactive log contained nonfatal FirebaseDatabase “View does not exist but we have a tag” warnings; not attributed. |
+| Visual/interactive Android admin review | **NOT RUN** — install/launch does not confirm the management screens or dialogs were exercised. |
+| Android lint and unit tests | **NOT RUN** — not included in this batch's compile/install gate. |
+| Web admin checks | **NOT RUN** — web admin is the next batch. |
+| Live Firebase/rules publication | **NOT RUN** — rules are local changes only; no live data or deployment was performed. |
 
-- Do not deploy RTDB rules or Hosting without explicit approval.
-- Do not enable billing or Blaze. Firebase Storage and photograph uploads are out of scope.
-- Manually provision test admin/staff accounts as documented in `ENVIRONMENT_SETUP.md`, then perform UI smoke tests using authorized test accounts; do not share passwords in chat.
-- `npm ci` emitted a non-blocking `allow-scripts` warning for `@firebase/util`; web typecheck, lint, and build still passed. No global npm script-approval setting was changed.
+## Campus-wide Lost & Found — Batch 4: web admin
+
+| Check | Result |
+| --- | --- |
+| Web strict TypeScript check | **PASS** — `npm run typecheck` completed. |
+| Web ESLint | **PASS** — `npm run lint` completed. |
+| Web production build | **PASS** — `npm run build` completed and wrote `admin-web/dist`; Vite reported only a bundle-size advisory. |
+| Firebase static configuration validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/Realtime Database emulator suite | **PASS** — 15 emulator tests passed on `demo-unifix-campus` with the emulator process temporarily using JDK 26; no live project or Android JDK selection changed. |
+| Interactive web admin review | **NOT RUN** — no browser session or authorized admin account was used. |
+| Live Firebase/rules publication | **NOT RUN** — no live project data, rules, or Hosting deployment was performed. |
+
+The Batch 4 web page implements the existing admin guard and Lost & Found Found Items, Matching, Claims, and Office Settings workflows. Evidence requests are limited to pending claims, and repeat fixed-ID notification writes are not attempted while a claim is `more_evidence`. Receipt, match, claim decision, winner, and return actions are server-confirmed atomic RTDB updates. Emulator and browser interactions remain manual or blocked until an emulator-compatible Java runtime is available.
+
+## Security checks and deployment boundary
+
+The local rule suite uses Auth and Realtime Database emulators only. The RTDB root remains deny-by-default. Students may create one claim against any open Found item they did not report, without requiring an `itemMatches` record; the claim and their `myClaims` index must be written atomically. Multiple students may claim one item, but duplicate claims by one student are denied. While a claim is `more_evidence`, its claimant may update only `additionalEvidence`. Claims remain unreadable at the parent node and private evidence is readable only by its claimant and active admins. Students cannot create matches, decide claims, or write return/winner outcomes.
+
+The updated rules are in [`../firebase/database.rules.json`](../firebase/database.rules.json). Review and publish them manually in Firebase Console only when authorized. No Firebase CLI command targeted the live project; the emulator used `demo-unifix-campus`.
+
+## Manual verification still needed
+
+- On a physical test account, exercise Browse, My Reports, details, back navigation, match empty state, claim submission, duplicate claim handling, and request details.
+- Test light/dark appearance, large text, small screens, offline/retry, photo picker cancellation, camera/gallery, and private-category photo access using test data and authorized accounts.
+- Run web validation separately if web files change.
+
+## Final verification — post Batch 4
+
+| Check | Result |
+| --- | --- |
+| Android `clean assembleDebug lintDebug testDebugUnitTest` | **PASS** — Gradle build with JDK 17 completed successfully. |
+| Android lint | **PASS** — lint completed with warnings only; no build-blocking lint errors. |
+| Android unit tests | **PASS** — 5 tests, 0 failures, 0 errors. |
+| Web typecheck, lint, and production build | **PASS** — strict TypeScript, ESLint, and Vite build completed. |
+| Firebase static validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/RTDB emulator suite | **PASS** — 15 tests, 0 failures on `demo-unifix-campus`. |
+| Connected-phone install | **PASS** — `adb -s RZCY717AXGB install -r` succeeded on the physical phone. |
+| App launch/Logcat | **PASS** — `MainActivity` launched on `RZCY717AXGB`; no `com.unifix`, `AndroidRuntime`, or `FATAL` process message was found in the captured sample. |
+| Interactive screen smoke test | **NOT RUN** — launch confirmation does not prove camera, claims, admin actions, navigation, or visual behavior. |
+| Live Firebase/rules publication | **NOT RUN** — no live data or deployment was performed. |
+
+## Critical administrator authorization fix
+
+| Check | Result |
+| --- | --- |
+| Web authorization preflight | **PASS** — active role/UID/Boolean checks added before catalog, user, complaint, profile, Lost & Found, and settings writes. |
+| Android catalog authorization preflight | **PASS** — category, item-category, and location mutations verify live active admin profile before update. |
+| Atomic catalog rules | **PASS** — emulator test passed for category/item-category activation audit writes. |
+| Emulator suite | **PASS** — 16 tests, 0 failures on `demo-unifix-campus`. |
+| Web production build | **PASS** — strict typecheck, ESLint, and Vite build completed. |
+| Android clean build/lint/unit suite | **PASS** — JDK 17, lint with warnings only, 5/5 unit tests. |
+| Physical-device install/launch | **PASS** — `adb install -r` succeeded on `RZCY717AXGB`; no fatal launch log captured. |
+| Live Firebase rule publication | **NOT RUN** — manual Firebase Console action required. |
+| Live admin write smoke test | **NOT RUN** — authorized live account/data was not used. |
+
+Canonical live-profile procedure:
+- Authentication UID must equal `users/{uid}/uid`.
+- `role` must be the String `admin` (lowercase).
+- `isActive` must be Boolean `true`.
+- Email at `users/{uid}/email` should match the authenticated account email.
+- Do not set `active`, use custom roles, or promote accounts automatically.
+- Compare local and deployed rules; only publish after Console review.
+
+Manual Firebase Console check:
+1. Open Realtime Database Rules for project `unifix-da87c`.
+2. Confirm `users/{signed-in-admin-uid}/role` is the String `admin`, `isActive` is Boolean `true`, and `uid` is the exact authentication UID.
+3. Publish the reviewed [database.rules.json](../firebase/database.rules.json).
+4. Use one authorized admin account to retry deactivation and confirm the exact returned server result.
+
+## Complete admin pass
+
+| Check | Result |
+| --- | --- |
+| Web Batch 1–3 targeted typecheck | **PASS** — strict TypeScript completed after auth, catalog, student, and reassignment changes. |
+| Web lint and production build | **PASS** — ESLint and Vite production build completed. |
+| Android Batch 1–6 build/lint/unit suite | **PASS** — JDK 17 clean build, lint, and 5 unit tests passed. |
+| Physical-device install/launch | **PASS** — `adb install -r` succeeded on `RZCY717AXGB`; `MainActivity` launched. |
+| Local emulator rules suite | **PASS** — 15/15 tests passed on `demo-unifix-campus`. |
+| Live role-account and visual smoke tests | **NOT RUN** — authorized live accounts and browser/device interaction were not supplied. |
+| Firebase Console rule publication / Hosting deployment | **NOT RUN** — no live CLI, deployment, or live data action was performed. |
+
+## Admin catalogs and complaint workflow — latest verification
+
+| Check | Result |
+| --- | --- |
+| Fan category deactivation reproduction | **PASS** — emulator fixture used an existing-style Fan category missing `createdAt`; pre-fix atomic admin update was denied by parent validation. |
+| Legacy catalog rule fix | **PASS** — new categories/item categories/locations still require numeric `createdAt`; existing values are immutable; records already missing `createdAt` can be updated and deactivated. |
+| Fan deactivation/reactivation | **PASS** — active state and `updatedAt` changed with the matching audit record; historical complaint category reference stayed intact; inactive category was rejected for new complaint creation and accepted again after reactivation. Student/inactive-admin writes were denied. |
+| Item-category and location operations | **PASS** — emulator exercised create, edit, deactivate, student reads, audit writes, timestamp preservation, and unauthorized-write denial. |
+| Complaint workflow rules | **PASS** — existing emulator cases covered review, assignment, reassignment/index movement, staff acceptance/progress/resolution, rejection reason, history, notification, stale/unauthorized writes, and closure constraints. |
+| Firebase static validation | **PASS** — 13/13 checks. |
+| Firebase Auth/RTDB emulator suite | **PASS** — 18/18 on demo project `demo-unifix-campus`. |
+| Android | **PASS** — `clean assembleDebug lintDebug testDebugUnitTest` with JDK 17; 5/5 unit tests and no lint findings. Install `-r` and launch confirmed on physical device `RZCY717AXGB` with an active process and no AndroidRuntime fatal output. |
+| Web | **PASS** — strict typecheck, ESLint, and production build. Vite emitted only its bundle-size advisory. |
+| Live Firebase rules/data | **NOT RUN** — local changes were not compared against or published to production; no live records were read or changed. |
+| Interactive UI verification | **NOT RUN** — install/launch does not constitute exercising the category or complaint screens. |
+
+The local rule diff must be reviewed before manual publication. In Firebase Console, open project `unifix-da87c` → Realtime Database → Rules, compare the deployed rules with `firebase/database.rules.json`, and publish only after approval. Do not use the live Firebase CLI or modify live administrator/category data as part of this verification.
+
+## Admin/student/Lost & Found batch — final re-verification
+
+| Check | Result |
+| --- | --- |
+| Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — Gradle completed successfully using JDK 17. |
+| Android unit tests | **PASS** — 5 tests, 0 failures, 0 errors. |
+| Android lint | **PASS** — `lintDebug` completed successfully. |
+| Android theme preference | **PASS** — Light/Dark/System selector compiles and persists through the Android appearance preference; visual interaction was not manually exercised. |
+| Web typecheck, lint, and production build | **PASS** — all completed; Vite reported the existing large-chunk advisory. |
+| Firebase static validation | **PASS** — 13 checks, 0 failures. |
+| Firebase Auth/RTDB emulator suite | **PASS** — 19 tests, 0 failures on demo project `demo-unifix-campus`; includes category activation, student activation authorization, Lost & Found custody/claims, simultaneous competing approvals with one winner, valid return, and duplicate-return denial. |
+| Android/web interactive smoke tests | **NOT RUN** — latest APK build was not installed for a new screen interaction pass; no browser session or authorized live account was used. |
+| Live rules comparison/publication, live data, or Hosting deployment | **NOT RUN** — production remains untouched; deployment requires explicit approval. |
+
+The emulator process was stopped after the test run. The local rules remain deny-by-default; review and publish them manually in Firebase Console only after comparing them with the deployed rules and obtaining approval.
+
+## Latest admin integration verification
+
+| Check | Result |
+| --- | --- |
+| JDK and Gradle | **PASS** — JDK/Javac 17.0.21; Gradle 9.6.0 launched with JDK 17. |
+| Android build, lint, and unit tests | **PASS** — `assembleDebug lintDebug testDebugUnitTest`; 5/5 unit tests. |
+| Android APK install | **PASS** — latest debug APK installed with `adb install -r` on `RZCY717AXGB`; app was not launched. |
+| Android light-theme change | **BUILD PASS / DEVICE CHECK NOT RUN** — selecting an appearance now applies the selected AppCompat night mode directly to the current activity; visual device confirmation is still required. |
+| Web typecheck and lint | **PASS** — `npm run typecheck` and `npm run lint`. |
+| Web production build | **PASS** — `admin-web/dist` generated; Vite reported the existing >500 kB JavaScript chunk advisory. |
+| Firebase static validation | **PASS** — 13/13 checks. |
+| Auth and Realtime Database emulator suite | **PASS** — 20/20 tests on `demo-unifix-campus`, including admin/staff session preservation, admin-only writes, category activation/history, notifications, settings, complaints, and Lost & Found privacy/concurrency. |
+| Web emulator browser checks | **PASS** — all 12 admin routes rendered without console errors; category create/deactivate/reactivate, settings save/audit, mark-all-read, and light/dark toggle were exercised against emulator data. |
+| Dashboard claim metrics | **PASS** — both clients now read claim branches per Found item instead of requesting the intentionally denied `claims` root. |
+| Android/web live cross-client synchronization | **NOT RUN** — no Android session was connected to the emulator; automatic RTDB listeners compile but were not verified across clients in one live session. |
+| Physical-device app launch and admin workflows | **NOT RUN** — the installed APK uses the existing production Firebase configuration; it was intentionally not launched to avoid production reads or writes. |
+| Production profile/rules comparison and deployment | **NOT RUN** — the administrator profile and deployed rules were not inspected, and no production data or rules were changed. A permission-denied dashboard observed on the pre-existing port-5173 server is not sufficient evidence to identify a production profile or rules defect. |
+
+The confirmed local causes are distinct: legacy catalog records without `createdAt` were rejected by the old parent validation on updates, and dashboard metrics attempted a forbidden root-level claims read. The local rule and client fixes address those cases; they do not establish the cause of any production authorization failure. Review the deployed profile and rules in Firebase Console with an authorized administrator before publication.

@@ -43,5 +43,15 @@
             android:textAppearance="@style/TextAppearance.UniFix.Caption" />
 
         <include layout="@layout/component_priority_indicator" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/resolution_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:textAppearance="@style/TextAppearance.UniFix.Caption"
+            android:visibility="gone" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

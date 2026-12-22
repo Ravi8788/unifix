@@ -57,6 +57,80 @@
       "updatedAt": 1766320000000
     }
   },
+  "itemCategories": {
+    "cat_lf_documents": {
+      "categoryId": "cat_lf_documents",
+      "name": "Identity Cards",
+      "description": "Identity Cards",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_books_notebooks": {
+      "categoryId": "cat_lf_books_notebooks",
+      "name": "Books and Notebooks",
+      "description": "Books and Notebooks",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_electronics": {
+      "categoryId": "cat_lf_electronics",
+      "name": "Electronics",
+      "description": "Electronics",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_bags": {
+      "categoryId": "cat_lf_bags",
+      "name": "Bags",
+      "description": "Bags",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_keys": {
+      "categoryId": "cat_lf_keys",
+      "name": "Keys",
+      "description": "Keys",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_wallets": {
+      "categoryId": "cat_lf_wallets",
+      "name": "Wallets",
+      "description": "Wallets",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_clothing": {
+      "categoryId": "cat_lf_clothing",
+      "name": "Clothing",
+      "description": "Clothing",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_stationery": {
+      "categoryId": "cat_lf_stationery",
+      "name": "Stationery",
+      "description": "Stationery",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    },
+    "cat_lf_other": {
+      "categoryId": "cat_lf_other",
+      "name": "Other",
+      "description": "Other",
+      "isActive": true,
+      "createdAt": 1766320000000,
+      "updatedAt": 1766320000000
+    }
+  },
   "locations": {
     "loc_block_a_101": {
       "locationId": "loc_block_a_101",
@@ -106,7 +180,7 @@
   },
   "settings": {
     "appConfig": {
-      "referencePrefix": "UNF",
+      "referencePrefix": "UF",
       "lostFoundMatchThreshold": 50
     }
   }

@@ -54,6 +54,7 @@ public final class SplashFragment extends Fragment {
         if (binding == null) {
             return;
         }
+        UserSession.setState(UserSession.State.LOADING);
         binding.retryButton.setVisibility(View.GONE);
         binding.splashProgress.setVisibility(View.VISIBLE);
         binding.statusMessage.setText(R.string.splash_checking);
@@ -62,10 +63,12 @@ public final class SplashFragment extends Fragment {
         try {
             firebaseUser = FirebaseServices.auth().getCurrentUser();
         } catch (IllegalStateException exception) {
+            UserSession.setState(UserSession.State.ERROR);
             showRetry(getString(R.string.firebase_initialization_error));
             return;
         }
         if (firebaseUser == null) {
+            UserSession.setState(UserSession.State.SIGNED_OUT_OR_EXPIRED);
             showLogin(pendingFeedback);
             return;
         }
@@ -78,34 +81,39 @@ public final class SplashFragment extends Fragment {
                     binding.splashProgress.setVisibility(View.GONE);
                     if (!task.isSuccessful()) {
                         DatabaseError databaseError = DatabaseError.fromException(task.getException());
-                        if (databaseError.getCode() == DatabaseError.PERMISSION_DENIED) {
-                            FirebaseServices.auth().signOut();
-                            UserSession.clear();
-                            showLogin(getString(R.string.inactive_or_expired));
-                        } else {
-                            showRetry(AuthErrorMessages.fromDatabase(databaseError));
-                        }
+                        UserSession.recordDatabaseError(databaseError);
+                        showRetry(AuthErrorMessages.fromDatabase(
+                                databaseError, "users/" + firebaseUser.getUid()));
                         return;
                     }
                     DataSnapshot snapshot = task.getResult();
-                    User user = snapshot == null ? null : snapshot.getValue(User.class);
-                    if (user == null) {
+                    UserSession.State state = UserSession.resolveProfile(
+                            firebaseUser.getUid(), snapshot);
+                    if (state == UserSession.State.MISSING_PROFILE) {
                         Bundle profile = new Bundle();
                         profile.putString("feedback", getString(R.string.complete_profile_prompt));
                         AuthNavigator.openCompleteProfile(this, profile);
                         return;
                     }
-                    if (!user.getIsActive()) {
+                    if (state == UserSession.State.INACTIVE) {
                         FirebaseServices.auth().signOut();
-                        UserSession.clear();
+                        UserSession.setState(UserSession.State.INACTIVE);
                         showLogin(getString(R.string.account_inactive));
                         return;
                     }
-                    if (!firebaseUser.getUid().equals(user.getUid())
-                            || !isSupportedRole(user.getRole())) {
+                    if (state == UserSession.State.INCORRECT_ROLE) {
                         FirebaseServices.auth().signOut();
-                        UserSession.clear();
-                        showLogin(getString(R.string.profile_invalid));
+                        showLogin("This account has an unrecognized role. Contact the campus administrator.");
+                        return;
+                    }
+                    if (state != UserSession.State.ACTIVE) {
+                        showRetry(getString(R.string.profile_invalid));
+                        return;
+                    }
+                    User user = UserSession.getCurrentUser();
+                    if (user == null) {
+                        UserSession.setState(UserSession.State.INVALID_PROFILE);
+                        showRetry(getString(R.string.profile_invalid));
                         return;
                     }
                     AuthNavigator.openRoleDashboard(this, user);
@@ -136,12 +144,6 @@ public final class SplashFragment extends Fragment {
             arguments.putString("feedback", message);
         }
         return arguments;
-    }
-
-    private static boolean isSupportedRole(String role) {
-        return User.ROLE_STUDENT.equals(role)
-                || User.ROLE_ADMIN.equals(role)
-                || User.ROLE_STAFF.equals(role);
     }
 
     @Override

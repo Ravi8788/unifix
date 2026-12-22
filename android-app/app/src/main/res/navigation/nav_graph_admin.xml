@@ -5,27 +5,60 @@
     app:startDestination="@id/adminDashboard">
     <fragment
         android:id="@+id/adminDashboard"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.AdminDashboardFragment"
         android:label="@string/nav_dashboard">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_dashboard" app:argType="string" />
         <action
             android:id="@+id/action_adminDashboard_to_adminProfile"
             app:destination="@id/adminProfile" />
         <action
             android:id="@+id/action_adminDashboard_to_staffManagement"
             app:destination="@id/staffManagement" />
+        <action
+            android:id="@+id/action_adminDashboard_to_adminComplaints"
+            app:destination="@id/adminComplaints" />
+        <action
+            android:id="@+id/action_adminDashboard_to_adminManagement"
+            app:destination="@id/adminManagement" />
+        <action
+            android:id="@+id/action_adminDashboard_to_adminNotifications"
+            app:destination="@id/adminNotifications" />
     </fragment>
     <fragment
         android:id="@+id/adminComplaints"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.AdminComplaintListFragment"
         android:label="@string/nav_complaints">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_complaints" app:argType="string" />
+        <action
+            android:id="@+id/action_adminComplaints_to_complaintDetail"
+            app:destination="@id/complaintDetail" />
     </fragment>
     <fragment
         android:id="@+id/adminManagement"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.AdminManagementFragment"
         android:label="@string/nav_management">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_management" app:argType="string" />
+        <action
+            android:id="@+id/action_adminManagement_to_staffManagement"
+            app:destination="@id/staffManagement" />
+        <action
+            android:id="@+id/action_adminManagement_to_studentManagement"
+            app:destination="@id/studentManagement" />
+        <action
+            android:id="@+id/action_adminManagement_to_adminCategories"
+            app:destination="@id/adminCategories" />
+        <action
+            android:id="@+id/action_adminManagement_to_adminItemCategories"
+            app:destination="@id/adminItemCategories" />
+        <action
+            android:id="@+id/action_adminManagement_to_adminLocations"
+            app:destination="@id/adminLocations" />
+        <action
+            android:id="@+id/action_adminManagement_to_adminReports"
+            app:destination="@id/adminReports" />
+        <action
+            android:id="@+id/action_adminManagement_to_adminFeedback"
+            app:destination="@id/adminFeedback" />
+        <action
+            android:id="@+id/action_adminManagement_to_adminLostFound"
+            app:destination="@id/adminLostFound" />
     </fragment>
     <fragment
         android:id="@+id/adminProfile"
@@ -36,4 +69,59 @@
         android:id="@+id/staffManagement"
         android:name="com.unifix.fragments.StaffManagementFragment"
         android:label="@string/staff_management_title" />
+    <fragment
+        android:id="@+id/studentManagement"
+        android:name="com.unifix.fragments.StudentManagementFragment"
+        android:label="@string/student_management_title" />
+    <fragment
+        android:id="@+id/adminCategories"
+        android:name="com.unifix.fragments.CatalogManagementFragment"
+        android:label="@string/manage_categories">
+        <argument
+            android:name="catalogType"
+            android:defaultValue="categories"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminItemCategories"
+        android:name="com.unifix.fragments.CatalogManagementFragment"
+        android:label="@string/manage_item_categories">
+        <argument
+            android:name="catalogType"
+            android:defaultValue="itemCategories"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminLocations"
+        android:name="com.unifix.fragments.CatalogManagementFragment"
+        android:label="@string/manage_locations">
+        <argument
+            android:name="catalogType"
+            android:defaultValue="locations"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminReports"
+        android:name="com.unifix.fragments.ReportsFragment"
+        android:label="@string/reports_title" />
+    <fragment
+        android:id="@+id/adminFeedback"
+        android:name="com.unifix.fragments.AdminFeedbackFragment"
+        android:label="@string/admin_feedback_title" />
+    <fragment
+        android:id="@+id/adminLostFound"
+        android:name="com.unifix.fragments.AdminLostFoundFragment"
+        android:label="@string/admin_lost_found_title" />
+    <fragment
+        android:id="@+id/complaintDetail"
+        android:name="com.unifix.fragments.ComplaintDetailFragment"
+        android:label="@string/complaint_details_title">
+        <argument
+            android:name="complaintId"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/adminNotifications"
+        android:name="com.unifix.fragments.NotificationsFragment"
+        android:label="@string/nav_notifications" />
 </navigation>

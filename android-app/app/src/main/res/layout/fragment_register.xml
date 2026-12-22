@@ -228,7 +228,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/login_link"
-            android:textColor="@color/primary"
+            android:textColor="@color/primary_link"
             android:textStyle="bold" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

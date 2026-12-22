@@ -11,6 +11,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
+import com.google.firebase.database.DataSnapshot;
 import com.unifix.R;
 
 public final class FirebaseServices {
@@ -68,5 +69,45 @@ public final class FirebaseServices {
         connectionReference.addValueEventListener(listenerHolder[0]);
         handler.postDelayed(timeout, 8000);
         return completion.getTask();
+    }
+
+    public static Task<Void> ensureActiveAdminProfile() {
+        FirebaseAuth auth = auth();
+        if (auth.getCurrentUser() == null) {
+            TaskCompletionSource<Void> result = new TaskCompletionSource<>();
+            result.setException(new IllegalStateException(
+                    "Signed out or expired administrator session."));
+            return result.getTask();
+        }
+        String uid = auth.getCurrentUser().getUid();
+        return database().getReference("users").child(uid).get()
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) throw task.getException();
+                    DataSnapshot snapshot = task.getResult();
+                    if (snapshot == null || !snapshot.exists()) {
+                        throw new IllegalStateException(
+                                "Missing profile at users/" + uid + ".");
+                    }
+                    Object storedUid = snapshot.child("uid").getValue();
+                    Object role = snapshot.child("role").getValue();
+                    Object active = snapshot.child("isActive").getValue();
+                    if (!(storedUid instanceof String) || !uid.equals(storedUid)) {
+                        throw new IllegalStateException(
+                                "Invalid users/" + uid + "/uid; expected the authenticated UID.");
+                    }
+                    if (!(active instanceof Boolean)) {
+                        throw new IllegalStateException(
+                                "Invalid users/" + uid + "/isActive; expected Boolean true.");
+                    }
+                    if (!Boolean.TRUE.equals(active)) {
+                        throw new IllegalStateException(
+                                "Inactive profile at users/" + uid + "/isActive.");
+                    }
+                    if (!"admin".equals(role)) {
+                        throw new IllegalStateException(
+                                "Invalid users/" + uid + "/role; expected \"admin\".");
+                    }
+                    return com.google.android.gms.tasks.Tasks.forResult(null);
+                });
     }
 }

@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseOptions } from "@firebase/app";
-import { getAuth } from "@firebase/auth";
-import { getDatabase } from "@firebase/database";
+import { connectAuthEmulator, getAuth } from "@firebase/auth";
+import { connectDatabaseEmulator, getDatabase } from "@firebase/database";
 
 function requiredConfig(name: string, value: string | undefined): string {
   const normalized = value?.trim();
@@ -30,3 +30,8 @@ export const database = getDatabase(
   app,
   requiredConfig("VITE_FIREBASE_DATABASE_URL", import.meta.env.VITE_FIREBASE_DATABASE_URL),
 );
+
+if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === "true") {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectDatabaseEmulator(database, "127.0.0.1", 9000);
+}

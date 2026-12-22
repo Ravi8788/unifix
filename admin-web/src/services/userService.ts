@@ -11,15 +11,20 @@ import {
 import {
   equalTo,
   get,
+  limitToLast,
+  onValue,
   orderByChild,
+  push,
   query,
   ref,
   serverTimestamp,
-  set,
-  update,
+  update as updateDatabase,
+  type DataSnapshot,
+  type Unsubscribe,
 } from "@firebase/database";
 import { app, auth, database } from "../config/firebase";
 import type { User, UserRole } from "../types/user";
+import { ensureActiveAdmin } from "./adminAuthorization";
 
 const roles: UserRole[] = ["student", "admin", "staff"];
 
@@ -66,6 +71,20 @@ export async function getUserProfile(uid: string): Promise<User | null> {
   return parseUserProfile(snapshot.val());
 }
 
+export type UserProfileResult =
+  | { exists: false; profile: null; invalid: false }
+  | { exists: true; profile: User; invalid: false }
+  | { exists: true; profile: null; invalid: true };
+
+export async function getUserProfileResult(uid: string): Promise<UserProfileResult> {
+  const snapshot = await get(ref(database, `users/${uid}`));
+  if (!snapshot.exists()) return { exists: false, profile: null, invalid: false };
+  const profile = parseUserProfile(snapshot.val());
+  return profile
+    ? { exists: true, profile, invalid: false }
+    : { exists: true, profile: null, invalid: true };
+}
+
 export type StaffCreationInput = {
   name: string;
   email: string;
@@ -102,6 +121,7 @@ async function ensureDatabaseConnected(): Promise<void> {
 export async function createStaffAccount(
   input: StaffCreationInput,
 ): Promise<StaffCreationResult> {
+  await ensureActiveAdmin();
   if (!auth.currentUser) {
     throw new StaffCreationError("database/permission-denied");
   }
@@ -109,6 +129,11 @@ export async function createStaffAccount(
 
   const secondaryApp = initializeApp(app.options, `unifix-staff-${crypto.randomUUID()}`);
   const secondaryAuth = getAuth(secondaryApp);
+  const auditId = push(ref(database, "auditLogs")).key;
+  if (!auditId) {
+    await deleteApp(secondaryApp);
+    throw new StaffCreationError("database/unavailable");
+  }
   try {
     await setPersistence(secondaryAuth, inMemoryPersistence);
     const credential = await createUserWithEmailAndPassword(
@@ -118,19 +143,32 @@ export async function createStaffAccount(
     );
     try {
       await ensureDatabaseConnected();
-      await set(ref(database, `users/${credential.user.uid}`), {
-        uid: credential.user.uid,
-        name: input.name.trim(),
-        email: credential.user.email ?? input.email.trim(),
-        phone: input.phone.trim(),
-        role: "staff",
-        department: input.department.trim(),
-        rollNumber: "",
-        academicYear: "",
-        specialization: input.specialization.trim(),
-        isActive: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+      const timestamp = serverTimestamp();
+      await updateDatabase(ref(database), {
+        [`users/${credential.user.uid}`]: {
+          uid: credential.user.uid,
+          name: input.name.trim(),
+          email: credential.user.email ?? input.email.trim(),
+          phone: input.phone.trim(),
+          role: "staff",
+          department: input.department.trim(),
+          rollNumber: "",
+          academicYear: "",
+          specialization: input.specialization.trim(),
+          isActive: true,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        },
+        [`auditLogs/${auditId}`]: {
+          logId: auditId,
+          actorId: auth.currentUser.uid,
+          actorRole: "admin",
+          action: "staff_created",
+          entityType: "user",
+          entityId: credential.user.uid,
+          summary: "Staff account created",
+          createdAt: timestamp,
+        },
       });
     } catch (writeError) {
       try {
@@ -173,13 +211,171 @@ export async function getStaffProfiles(): Promise<User[]> {
   return profiles.sort((left, right) => left.name.localeCompare(right.name));
 }
 
+export async function getStudentProfiles(): Promise<User[]> {
+  const snapshot = await get(
+    query(ref(database, "users"), orderByChild("role"), equalTo("student")),
+  );
+  const profiles: User[] = [];
+  snapshot.forEach((child) => {
+    const profile = parseUserProfile(child.val());
+    if (profile?.role === "student") profiles.push(profile);
+  });
+  return profiles.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export function observeStudentProfiles(
+  onChange: (profiles: User[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const studentsQuery = query(
+    ref(database, "users"),
+    orderByChild("role"),
+    equalTo("student"),
+  );
+  return onValue(studentsQuery, (snapshot) => {
+    try {
+      const profiles: User[] = [];
+      snapshot.forEach((child) => {
+        const profile = parseUserProfile(child.val());
+        if (!profile || profile.role !== "student" || profile.uid !== child.key) {
+          throw new Error(`Invalid student profile at users/${child.key ?? "unknown"}.`);
+        }
+        profiles.push(profile);
+      });
+      onChange(profiles.sort((left, right) => left.name.localeCompare(right.name)));
+    } catch (error) {
+      onError(error instanceof Error ? error : new Error("Invalid student profile data."));
+    }
+  }, onError);
+}
+
+export type StudentHistoryEntry = {
+  id: string;
+  title: string;
+  status: string;
+  createdAt: number;
+  reference?: string;
+};
+
+export type StudentHistory = {
+  complaints: StudentHistoryEntry[];
+  lostItems: StudentHistoryEntry[];
+  foundItems: StudentHistoryEntry[];
+};
+
+function readStudentHistory(
+  snapshot: DataSnapshot,
+  path: string,
+  titleField: "title" | "name",
+): StudentHistoryEntry[] {
+  const entries: StudentHistoryEntry[] = [];
+  snapshot.forEach((child) => {
+    const record: unknown = child.val();
+    if (!isRecord(record)
+      || typeof record.status !== "string"
+      || typeof record.createdAt !== "number"
+      || typeof record[titleField] !== "string") {
+      throw new Error(`Invalid student history record at ${path}/${child.key ?? "unknown"}.`);
+    }
+    entries.push({
+      id: child.key ?? "",
+      title: record[titleField],
+      status: record.status,
+      createdAt: record.createdAt,
+      ...(typeof record.complaintReference === "string"
+        ? { reference: record.complaintReference }
+        : typeof record.reference === "string" ? { reference: record.reference } : {}),
+    });
+  });
+  return entries.sort((left, right) => right.createdAt - left.createdAt);
+}
+
+export async function getStudentHistory(uid: string): Promise<StudentHistory> {
+  const [complaints, lostItems, foundItems] = await Promise.all([
+    get(query(
+      ref(database, "complaints"),
+      orderByChild("studentId"),
+      equalTo(uid),
+      limitToLast(100),
+    )),
+    get(query(
+      ref(database, "lostItems"),
+      orderByChild("reporterId"),
+      equalTo(uid),
+      limitToLast(100),
+    )),
+    get(query(
+      ref(database, "foundItems"),
+      orderByChild("reporterId"),
+      equalTo(uid),
+      limitToLast(100),
+    )),
+  ]);
+  return {
+    complaints: readStudentHistory(complaints, "complaints", "title"),
+    lostItems: readStudentHistory(lostItems, "lostItems", "name"),
+    foundItems: readStudentHistory(foundItems, "foundItems", "name"),
+  };
+}
+
+export async function setStudentActive(uid: string, isActive: boolean): Promise<void> {
+  if (!auth.currentUser) throw new StaffCreationError("database/permission-denied");
+  await ensureDatabaseConnected();
+  await updateStaff(uid, {
+    isActive,
+    action: isActive ? "student_activated" : "student_deactivated",
+  });
+}
+
 export async function deactivateStaff(uid: string): Promise<void> {
+  await ensureActiveAdmin();
   if (!auth.currentUser) {
     throw new StaffCreationError("database/permission-denied");
   }
   await ensureDatabaseConnected();
-  await update(ref(database, `users/${uid}`), {
-    isActive: false,
-    updatedAt: serverTimestamp(),
-  });
+  await updateStaff(uid, { isActive: false, action: "staff_deactivated" });
+}
+
+export async function activateStaff(uid: string): Promise<void> {
+  await ensureActiveAdmin();
+  await updateStaff(uid, { isActive: true, action: "staff_activated" });
+}
+
+export async function updateStaffProfile(
+  uid: string,
+  fields: Pick<User, "name" | "phone" | "department" | "specialization">,
+): Promise<void> {
+  await ensureActiveAdmin();
+  await updateStaff(uid, { ...fields, action: "staff_profile_updated" });
+}
+
+async function updateStaff(
+  uid: string,
+  change: Partial<Pick<User, "name" | "phone" | "department" | "specialization" | "isActive">>
+    & { action: string },
+): Promise<void> {
+  await ensureActiveAdmin();
+  if (!auth.currentUser) throw new StaffCreationError("database/permission-denied");
+  await ensureDatabaseConnected();
+  const auditId = push(ref(database, "auditLogs")).key;
+  if (!auditId) throw new StaffCreationError("database/unavailable");
+  const { action, ...fields } = change;
+  const timestamp = serverTimestamp();
+  const updates: Record<string, unknown> = {
+    [`users/${uid}/updatedAt`]: timestamp,
+    [`auditLogs/${auditId}`]: {
+      logId: auditId,
+      actorId: auth.currentUser.uid,
+      actorRole: "admin",
+      action,
+      entityType: "user",
+      entityId: uid,
+      summary: action.replaceAll("_", " "),
+      createdAt: timestamp,
+    },
+  };
+  for (const [field, value] of Object.entries(fields)) {
+    updates[`users/${uid}/${field}`] = value;
+  }
+  await updateDatabase(ref(database), updates);
 }

@@ -6,9 +6,15 @@
 | --- | --- | --- |
 | Phase 1 | Environment, monorepo, launchable client shells, documentation, baseline builds | Completed |
 | Phase 2 | Android and web design foundations and responsive previews | Completed |
-| Phase 3 | Firebase Auth/RTDB configuration, text-only models/rules, emulator tests, and docs | Completed |
-| Phase 4 | Android authentication/profile flows and web active-admin access | Implemented; live-account UI smoke test pending |
-| Phases 5–12 | Student/admin/staff workflows, Lost & Found, reporting, integration, and deployment | Not started |
+| Phase 3 | Firebase Auth/RTDB configuration, models/rules, emulator tests, and docs | Completed |
+| Phase 4 | Android authentication/profile flows and web active-admin access | Implemented; live role-account verification pending |
+| Phase 5 | Student dashboard, complaint reporting, tracking, and profile | Implemented; UI smoke test pending |
+| Phase 6 | Android admin dashboard, complaint operations, catalogs, and staff management | Implemented; UI smoke test pending |
+| Phase 7 | Maintenance staff assigned-work dashboard, work flow, and history | Implemented; automated gates pass, interactive UI smoke pending |
+| Phase 8 | Web admin dashboard, complaint table/details/workflow, management, and profile | Implemented; responsive build gates pass, live UI smoke pending |
+| Phase 9 | Lost & Found reporting, browse, matches, claims, and requests | Android student flows and Android Lost & Found admin workflow implemented; emulator gates pass; device interaction remains unverified |
+| Phase 10 | Notifications, closure, feedback, and reports | Implemented; automated notification/feedback tests pending final gate |
+| Phases 11–12 | Integration, final verification, and deployment | Not started; current local catalog/photo verification completed |
 
 ## Phase 3 decisions
 
@@ -16,20 +22,28 @@
 - The existing Groovy Gradle configuration is retained, with Google Services plugin `4.6.0`, Firebase BoM `35.3.0`, and Auth/Realtime Database dependencies.
 - Email/Password Authentication is enabled per user confirmation. No credentials were provided for a real sign-in test.
 - Android and web target the existing project `unifix-da87c`; the downloaded `google-services.json` is preserved.
-- Firebase Storage and image/photo upload functionality are removed; no paid services or alternative storage are introduced.
+- Firebase Storage remains excluded. Approved report photos are compressed Base64 values in dedicated RTDB image paths; no paid services or alternate storage are introduced.
 - The complaint schema uses the approved fields, priorities `low|medium|high`, existing status lifecycle, and text-only history.
-- Lost & Found reporting and ownership verification are text-only; verification evidence has its own private RTDB path.
+- Lost & Found reports may include photos (required for Found, optional for Lost); ownership evidence remains private text in its own RTDB path.
 - Firebase rules and emulator tests are local preparations only; no production rules or Hosting deployment was performed.
 
 ## Completed Phase 3 foundation
 
-- [x] Removed Firebase Storage/Firestore/Analytics dependencies, imports, emulator configuration, rules, upload UI, strings, and settings.
+- [x] Kept Firebase Storage/Firestore/Analytics dependencies and services excluded; report photos use local camera/gallery pickers and protected RTDB image paths.
 - [x] Confirmed `com.unifix` matches the existing Android Firebase registration.
 - [x] Added matching exact-field Android and TypeScript complaint/history models and aligned the RTDB rules.
 - [x] Added private, text-only Lost & Found ownership evidence and active-account/role/ownership checks.
 - [x] Added Auth + RTDB emulator integration/security tests; all 8 passed.
 - [x] Ran Firebase static validation (13 checks), Android build/lint/unit-test tasks with JDK 17, and web typecheck/lint/build.
 - [x] Updated requirements, architecture, schema, design, progress, test, environment, and README documentation.
+
+## Catalog and photo update
+
+- [x] Added admin management of complaint categories, Lost & Found item categories, and campus locations; defaults only insert missing records.
+- [x] Added required complaint and Found photos, optional Lost photos, JPEG rotation/cropping/compression, atomic RTDB image writes, detail previews, and protected-category privacy.
+- [x] Added RTDB rules and emulator coverage for catalog roles, photo ownership, atomic creation, private-category reads, and payload limits.
+- [x] Final clean Android build, lint, unit tests, RTDB emulator tests, and connected-phone install/launch check completed; see `TEST_REPORT.md`.
+- [ ] Publish the updated RTDB rules manually in Firebase Console after reviewing the diff; no production rules have been deployed.
 
 ## Phase 4 implementation
 
@@ -39,7 +53,157 @@
 - [x] Added friendly authentication/database errors and emulator coverage for student, provisioned admin, and provisioned staff profile access.
 - [x] Android `assembleDebug`, `lintDebug`, and `testDebugUnitTest` passed with JDK 17; web typecheck, ESLint, and production build passed.
 - [x] Firebase static validation passed 13/13 checks; Auth/RTDB emulator tests passed 8/8.
-- [ ] Live Android and web sign-in with provisioned campus accounts remains unverified: no test credentials were supplied and no Android device is attached.
+- [ ] Live role-based Android sign-in and same-admin web sign-in remain unverified. An Android emulator is attached, but no role-by-role production account test was performed.
+
+## Phase 5 student module
+
+- [x] Student dashboard with data-driven complaint counts, recent complaints, report shortcut, Lost & Found shortcut, and notifications entry.
+- [x] Complaint reporting with validation, stable retry key, unique reference reservation, and atomic complaint/history/index/notification write.
+- [x] Student complaint list uses the student index with search and status/priority filters; details show live data and history timeline.
+- [x] Student profile remains role-aware and edits only approved profile fields.
+- [ ] Emulator screenshot shows bottom-navigation icons but not their labels; resolve this and run interactive submission, offline/retry, search, and cross-student-denial checks.
+
+## Phase 6 Android admin
+
+- [x] Admin dashboard and complaint queues share one complaints listener for counts and lists; this full-collection read is a scale limit.
+- [x] Complaint search/details and review, verification, rejection, assignment/reassignment, resolution, and closure actions follow the approved transition rules.
+- [x] Category/location management and staff listing, editing, workload, activation, and deactivation are implemented; the existing Add Staff flow is retained.
+- [x] Admin actions write client-side audit logs; these logs are not tamper-proof against privileged admins.
+- [ ] Run interactive UI smoke tests for concurrent assignment, invalid transitions, and role denial.
+
+## Phase 7 maintenance staff
+
+- [x] Staff dashboard counts newly assigned, accepted, in-progress, and resolved work; recent and high-priority cards use `staffAssignments/{uid}` only.
+- [x] Assigned-work and history lists support reference/title search plus status and priority filters; history shows resolution dates and notes.
+- [x] Staff-only complaint details omit student identity/academic fields and show assignment data, status, resolution notes, and append-only timeline entries.
+- [x] Accept-once timestamps, start work, 10–500 character progress notes, and 20–1,000 character resolution notes use server-confirmed online writes with duplicate-submit protection.
+- [x] Rules enforce assignment ownership, acceptance-once, note bounds, valid transitions, atomic status updates, and access removal after reassignment.
+- [x] Android build, lint, and unit tests pass; Firebase static validation and Auth/RTDB emulator tests pass.
+- [ ] Manual Android staff workflow and on-screen student/admin live-sync smoke tests remain unverified; no authorized test staff account was supplied.
+
+## Phase 8 web admin panel
+
+- [x] Protected responsive admin shell includes sidebar/mobile navigation, header profile menu, breadcrumbs, notifications, logout, and protected routes.
+- [x] Live dashboard and complaint table use the same RTDB counts/status definitions as Android, with attention metrics, status/category charts, filters, pagination, cards, and loading/error/empty states.
+- [x] Shared web complaint service performs the same review, verify, reject, assign/reassign, and close multi-location writes and audit-log records as Android.
+- [x] Categories, locations, staff workload/details/edit/activate/deactivate, settings, and profile pages reuse existing rules and profile fields.
+- [x] Lost & Found, feedback, reports, and settings placeholders except for built Settings/Profile/complaint/staff/catalog pages do not create fake records or statistics.
+- [ ] Manual browser login and the full Android-to-web live workflow need authorized production accounts; emulator and local browser checks do not replace them.
+
+## Phase 9 Lost & Found
+
+- [x] Android Lost and Found reporting requires a photo for Found and accepts one for Lost; compressed image data and thumbnails are stored separately and atomically with the report.
+- [x] Android student screens provide separate Lost/Found forms, report success, bounded Browse and My Reports, filters, public details, on-demand full photos, and category/location labels.
+- [x] Matches are read only from `userMatches/{uid}` and referenced `itemMatches`; students do not create or decide matches. A genuine empty state is shown when matching data is absent.
+- [x] A student can claim any open Found item not reported by them without a match; private claim plus `myClaims` index is written atomically, and duplicate claims are blocked.
+- [x] The claim form can optionally link a claimant-owned Lost report; match-origin claims are linked to their matching Lost report, so its timeline can show the related verification stage.
+- [x] Verification Requests merges the claimant's private index with legacy match records, shows status/rejection reason/admin request, and permits only `additionalEvidence` replies while status is `more_evidence`.
+- Admin match creation is added in the Android Lost & Found admin batch below; students still only consume authorized match records.
+- [x] Private claim evidence remains separate and readable only by claimants/admins; student screens never write claim decisions, return state, or claim winners.
+- [x] RTDB rules enforce public text fields, future-date denial, student-owned lost/found reports, and admin-only match/claim outcome control.
+- [x] Final Android clean build, lint, unit tests, Firebase static validation, and local Auth/RTDB emulator tests passed; the app installed and launched on the connected phone without a fatal launch log.
+- [ ] Camera/gallery interaction, offline/retry behavior, private-photo denial, and match/claim UI flows still require interactive test accounts and manual device testing; no production data was submitted.
+
+## Campus-wide Lost & Found expansion — Batch 1
+
+- [x] Browse uses active-user, bounded realtime pages across campus Lost and Found reports; My Reports remains owner-scoped, returned reports are hidden by default, and the Returned filter can reveal them.
+- [x] New reports store `LF-YYYY-XXXXXX` references; Found reports start with `custodyStatus: pending_handover`. Legacy reports remain readable without either added field.
+- [x] Found cards/details distinguish Awaiting Handover from Received by Admin; Found-report success reads `settings/lostFound` and gives the configured handover location or campus-administrator fallback.
+- [x] RTDB rules and emulator coverage allow active-student public item reads and settings reads, require valid new references/initial Found custody state, and keep settings writes admin-only. Rules were not published.
+- [x] Android `assembleDebug` passed with JDK 17; Firebase static validation passed 13/13 and local Auth/RTDB emulator tests passed 15/15. The app installed and remained running on `RZCY717AXGB`.
+- [ ] Visual/interactive checks of Browse paging, filters, settings display, report success, and claim/request UI remain unverified. Android/web admin workflows are not started.
+
+## Campus-wide Lost & Found expansion — Batch 2
+
+- [x] Claims no longer require a match; active students may claim another user's open Found item, with one claim per claimant and multiple claimants per item.
+- [x] Claim creation and the claimant's `myClaims` index are atomic; claim evidence remains private, and students can update only `additionalEvidence` while `more_evidence` is active.
+- [x] Verification Requests include no-match claims and legacy match-derived requests, show request/rejection details, and expose an additional-evidence reply only when requested.
+- [x] Lost Report timelines use real report, match, and claim timestamps only; the next action reflects the latest linked claim without fabricating admin-only receipt/return times.
+- [x] Firebase static validation passed 13/13; Auth/RTDB emulator tests passed 15/15, including no-match/multiple claims, inactive-user denial, parent-read denial, and additional-evidence limits.
+- [x] Android `assembleDebug` passed using JDK 17; the APK installed with `adb install -r` and launched on `RZCY717AXGB` with no fatal exception in captured Logcat.
+- [ ] Visual claim, request, duplicate, offline/retry, and back-navigation interactions remain unverified; rules remain unpublished.
+
+## Campus-wide Lost & Found expansion — Batch 3: Android admin
+
+- [x] Added admin Found-item lookup/details with reporter profile, custody status/history, receipt confirmation, and office-setting editing.
+- [x] Added explainable matching candidates using category, normalized name, location, date ordering, a 14-day window, and shared name keywords; confirmation writes both reporter indexes.
+- [x] Added private claim review with claimant/evidence/linked-report/other-claim context; reject requires a reason, evidence requests require text, and approval atomically reserves one winner only after receipt.
+- [x] Added an atomic return workflow for the Found item, verified claimant, linked Lost report/match when present, custody record/history, and fixed-ID notifications.
+- [x] Rules remain deny-by-default; active admins alone can write custody/history, match indexes, claim decisions/winner, returns, and office settings. Students cannot read custody/history or other claim evidence.
+- [x] Firebase static validation passed 13/13; Auth/Realtime Database emulator suite passed 15/15 with receipt, duplicate receipt, private custody read, approval/winner, competing claimant denial, and return coverage.
+- [x] Android `assembleDebug` passed using JDK 17; the final APK installed with `adb install -r` and `MainActivity` remained running on `RZCY717AXGB` with no fatal Logcat entries. An earlier interactive log contained nonfatal FirebaseDatabase view/tag warnings; their source was not identified.
+- [ ] Admin screens/actions were not visually exercised; Android lint/unit tests were not part of this batch.
+- [ ] Firebase rules remain unpublished. Web admin implementation is Batch 4 and has not started.
+
+## Campus-wide Lost & Found expansion — Batch 4: web admin
+
+- [x] Replaced the placeholder Lost & Found web surface with Found Items, Matching, Claims, and Office Settings administration using the existing React layout and admin guard.
+- [x] Added bounded RTDB readers, per-Found claim listeners, catalog/location labels, custody/reporter details, matching candidates, office settings, and atomic receipt/match/claim/return writes.
+- [x] The web matching flow requires the same category, normalized name, location, and 14-day found-after-lost constraints as Android. Approval reserves one claim winner only after physical receipt and does not mark the item returned.
+- [x] Evidence requests are available only while a claim is pending, preventing repeated fixed-ID notification writes after a claim has entered `more_evidence`.
+- [x] Web strict typecheck, ESLint, and production build pass. Firebase static validation passes 13/13. No live project, rule publication, deployment, or emulator suite is claimed until the local emulator runtime is available.
+
+## Phase 10 notifications, closure, feedback, and reports
+
+- [x] Android notifications support mark-all-read and authorize record opening through the existing role-aware notification route.
+- [x] Closed complaint screens show one-time 1–5 feedback for the owning student, with optional 500-character comments.
+- [x] Admin Android/web feedback and report surfaces show raw counts, status/priority totals, feedback summaries, and Lost & Found totals.
+- [x] Web notifications show unread badges and mark-all-read; protected notification recipients remain scoped to account ownership.
+- [x] Rules cap feedback comments at 500 characters and deny forged standalone notifications; notification writes require a matching complaint commit and active authorized sender.
+- [ ] Full notification and feedback live smoke tests remain pending authorized account data.
+
+## Final verification — post Batch 4
+
+- [x] Android `clean assembleDebug lintDebug testDebugUnitTest` passed with JDK 17.
+- [x] Android unit tests passed 5/5; Android lint reported warnings only and no build-blocking error.
+- [x] Web strict typecheck, ESLint, and production build passed.
+- [x] Firebase static validation passed 13/13 and the local Auth/RTDB emulator suite passed 15/15.
+
+## Admin authorization and Student/Lost & Found completion — current batch
+
+- [x] Corrected the RTDB user rule so active admins can activate/deactivate student profiles while preserving immutable UID, email, role, and creation time; student self-edits still cannot change role or activation.
+- [x] Added realtime student directories, search/status filters, profile details, and complaint/Lost & Found history to Admin Web and Android. Student status changes include an audit record and are reflected through RTDB listeners.
+- [x] Added student activation rule coverage, retained inactive-account protections, and added a bounded authenticated history query using the existing indexed paths.
+- [x] Added Lost Reports tabs in both admin clients; Android now supports reviewing existing possible matches and starting review, verifying, or dismissing them.
+- [x] Tightened match creation so reports must still be open; fixed Android's repeated evidence-request action for claims already awaiting more evidence.
+- [x] Added realtime Lost/Found/match listeners to Android Admin and collection-office instructions to the approved-claim details shown to students.
+- [x] Emulator tests cover competing simultaneous claim approvals, exactly one winner, valid item return, and duplicate-return denial.
+- [x] Added persistent light/dark selection to Admin Web and a persistent Light/Dark/Follow device setting in the Android Profile screen.
+- [x] Changed web staff provisioning to atomically save the profile and creation audit entry without replacing the administrator's primary Auth session.
+- [x] Final verification: Android `assembleDebug lintDebug testDebugUnitTest` passed under JDK 17 (5 unit tests); Web typecheck, lint, and production build passed; Firebase static validation passed 13/13 and Auth/RTDB emulator tests passed 19/19.
+- [x] The final APK installed with `-r` on physical device `RZCY717AXGB` and `MainActivity` launched.
+- [ ] Interactive Android/web UI behavior, live-account role checks, rule publication, and Hosting deployment remain manual and are not claimed; the latest APK build was not installed during this verification pass.
+
+## Critical administrator authorization fix
+
+- [x] Confirmed Android and web use the same `unifix-da87c` project and `unifix-da87c-default-rtdb` URL.
+- [x] Added exact live `users/{uid}` preflight checks for active admin role and matching UID on web and Android catalog mutations.
+- [x] Permission-denied messages no longer claim the account is inactive as an assumption; they identify the profile path, field, or rule mismatch.
+- [x] Fixed item-category audit-log validation to allow `itemCategory` in atomic catalog activation/deactivation writes.
+- [x] Added emulator coverage for atomic category and item-category activation with active-admin, inactive-admin, and student denial cases.
+- [ ] The live Firebase Console rules must be published manually. No live project, rule deployment, or data write was performed.
+
+## Complete admin portal pass
+
+- [x] Web and Android share `unifix-da87c` and the same Realtime Database URL; active users require a Boolean `isActive` and `role=admin` for web access.
+- [x] Web admin shell has grouped navigation, sidebar collapse, mobile drawer, protected routes, and distinct signed-out/profile/loading/inactive/denied/offline states.
+- [x] Android admin bottom navigation includes Dashboard, Complaints, Lost & Found, Management, and Profile.
+- [x] Complaint categories, Lost & Found item categories, and locations use live RTDB records; inactive records remain attached to existing reports.
+- [x] Student and staff directories, catalog search, staff account creation, and student activation controls are connected to RTDB-backed profiles.
+- [x] Complaint review, verification, rejection, assignment, reassignment reason, and closure workflows remain atomic with history, audit, notification, and staff-index updates.
+- [x] Lost & Found web/Android custody, matching, claim, winner, and return workflows remain connected to the existing deny-by-default rules.
+- [ ] Live account UI smoke tests, multi-admin competition tests, category/location live data checks, and visual checks at all requested widths remain manual.
+
+## Admin catalog and complaint workflow verification
+
+- [x] Reproduced the Fan deactivation failure on an emulator fixture with legacy catalog data missing `createdAt`. The failure came from a parent validation rule that required `createdAt` on every child update, not from an inactive admin profile.
+- [x] Updated category, item-category, and location validation: newly created records still require numeric `createdAt`; existing timestamps cannot be changed; legacy records missing `createdAt` can be updated and deactivated.
+- [x] Verified Fan deactivation/reactivation atomically updates `isActive`, `updatedAt`, and the admin audit record; historical complaint category IDs remain unchanged, inactive categories cannot be used for new complaints, and reactivated categories can.
+- [x] Verified item-category and location create/edit/deactivate payloads, active-admin-only writes, student reads, audit records, and creation timestamp preservation in the RTDB emulator.
+- [x] Added active/inactive catalog filters to both admin clients; Android admin catalog pages and complaint catalog filters now receive realtime catalog changes. Android student complaint selectors also stay synchronized and keep inactive entries out of new reports.
+- [x] Kept complaint review, verification, rejection, assign/reassign, staff-index changes, timeline, notifications, audit, resolution, and closure on the existing atomic RTDB workflow; corrected web permission errors so `PERMISSION_DENIED` is not mislabeled as a stale record.
+- [x] Firebase static checks passed 13/13; Auth/RTDB emulator suite passed 18/18; web typecheck, lint, production build, and Android JDK 17 clean build/lint/unit suite passed (5/5 unit tests, no lint findings).
+- [ ] Live Firebase rules comparison/publication and authorized account/UI smoke tests remain unverified; no production rules or data were changed.
 
 ## Phase 1 and 2 foundations
 
@@ -48,6 +212,4 @@
 - The original synopsis PDF is preserved.
 - The design system and responsive web shell are documented in `DESIGN_SYSTEM.md`.
 
-Do not start Phase 5 or deploy without approval. Complete the live-account UI smoke test when suitable test accounts and an Android device are available.
-
-Future photograph uploads require a separate explicit architecture decision and must not be reintroduced by later phase work by default.
+Complete role-based and visual UI smoke tests with authorized test accounts before relying on live account behavior. Do not deploy rules or Hosting without explicit approval. Photos are stored as compressed Base64 values in protected Realtime Database paths; do not move them to Firebase Storage.

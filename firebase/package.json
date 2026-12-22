@@ -6,7 +6,7 @@
   "description": "UniFix Realtime Database rules, emulator seed data, and security tests",
   "scripts": {
     "validate": "node tests/validate-config.mjs",
-    "test:rules": "node --test tests/rules.test.mjs tests/auth-emulator.test.mjs",
+    "test:rules": "node --test --test-concurrency=1 tests/rules.test.mjs tests/auth-emulator.test.mjs",
     "emulators": "firebase emulators:start --only auth,database,hosting"
   }
 }

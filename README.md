@@ -8,7 +8,7 @@ UniFix is a campus issue reporting and resolution project based on the original 
 - Admin web client: React, Vite, strict TypeScript, Tailwind CSS v4, and React Router.
 - Firebase services: Authentication, Realtime Database, Hosting, and local emulators only.
 - Firebase Spark plan: **no Firebase Storage, Cloud Firestore, paid services, Cloud Functions, or alternate file provider**.
-- Complaint and Lost & Found records use text descriptions. Photograph upload is future scope and is not part of this implementation.
+- Complaint and Lost & Found photos use approved compressed Base64 RTDB image paths; Firebase Storage is not used.
 - Firebase Hosting serves `admin-web/dist`.
 
 The existing Android registration and web configuration target the same project `unifix-da87c` and Realtime Database URL. The downloaded `google-services.json` is preserved; never commit it or ignored local environment files. Phase 4 uses Email/Password authentication, student-only public registration, and active-admin web access. Privileged profiles are provisioned manually; see [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md). No live Firebase rules or Hosting deployment was performed.
@@ -74,4 +74,4 @@ JDK 26 is only for the installed Firebase CLI emulator runtime; Android Gradle b
 - [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
 - [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md)
 
-Phases 1–3 are complete. Phase 4 authentication, profile/session handling, role routing, and active-admin web access are implemented and pass local builds and emulator checks. Live Android role-flow and same-admin web sign-in remain unverified without provisioned test credentials and an attached Android device. Complaint and Lost & Found workflows remain deferred to later approved phases.
+Student, staff, administrator, complaint, and Lost & Found workflows are implemented across Android and web. Authorized live account UI smoke tests, Firebase Console rule publication, Hosting deployment, and staff-app work remain manual or out of scope.

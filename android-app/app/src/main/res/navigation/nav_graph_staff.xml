@@ -5,24 +5,42 @@
     app:startDestination="@id/staffDashboard">
     <fragment
         android:id="@+id/staffDashboard"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.StaffDashboardFragment"
         android:label="@string/nav_dashboard">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_dashboard" app:argType="string" />
         <action
             android:id="@+id/action_staffDashboard_to_staffProfile"
             app:destination="@id/staffProfile" />
     </fragment>
     <fragment
         android:id="@+id/staffAssignedWork"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.StaffWorkListFragment"
         android:label="@string/nav_assigned_work">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_assigned_work" app:argType="string" />
+        <argument
+            android:name="staffListMode"
+            android:defaultValue="assigned"
+            app:argType="string" />
     </fragment>
     <fragment
         android:id="@+id/staffHistory"
-        android:name="com.unifix.fragments.FeaturePlaceholderFragment"
+        android:name="com.unifix.fragments.StaffWorkListFragment"
         android:label="@string/nav_history">
-        <argument android:name="screenTitle" android:defaultValue="@string/nav_history" app:argType="string" />
+        <argument
+            android:name="staffListMode"
+            android:defaultValue="history"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/staffWorkDetail"
+        android:name="com.unifix.fragments.StaffWorkDetailFragment"
+        android:label="@string/staff_work_detail_title">
+        <argument
+            android:name="complaintId"
+            app:argType="string" />
+    </fragment>
+    <fragment
+        android:id="@+id/staffNotifications"
+        android:name="com.unifix.fragments.NotificationsFragment"
+        android:label="@string/nav_notifications">
     </fragment>
     <fragment
         android:id="@+id/staffProfile"

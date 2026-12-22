@@ -16,7 +16,10 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (status === "authorized") return <Navigate replace to="/" />;
-  if (status === "unauthorized") return <Navigate replace to="/unauthorized" />;
+  if (status === "unauthorized" || status === "missingProfile"
+    || status === "inactive" || status === "denied") {
+    return <Navigate replace to="/unauthorized" />;
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

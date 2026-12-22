@@ -21,7 +21,7 @@ flowchart TB
     EMU -. local development .-> RTDB
 ```
 
-**Explicit exclusions:** Firebase Storage, Cloud Firestore, Cloud Functions requiring billing, paid services, and alternate file-storage providers. No image or binary data is stored in RTDB; photograph upload is future scope.
+**Explicit exclusions:** Firebase Storage, Cloud Firestore, Cloud Functions requiring billing, paid services, and alternate file-storage providers. Photos are compressed JPEGs encoded as Base64 under per-record `images/` and `imageThumbs/` RTDB paths, written atomically with their complaint or Lost & Found record. Rules deny reads at those collection parents and authorize each photo by ownership, assignment, role, and category privacy.
 
 ## Technology
 
@@ -56,12 +56,20 @@ The rule set validates who can make each transition. Complaint updates are appen
 
 - Student lists query `studentComplaints/{uid}`; students read only their own complaint details, history, and notifications.
 - Staff lists query `staffAssignments/{staffUid}`; staff can read and update only work assigned to their UID.
+- Staff screens attach complaint listeners only for IDs in their assignment index and detach them when an assignment is removed or the screen exits. Acceptance writes `acceptedAt` and `updatedAt` only; work start, progress, and resolution writes update the complaint, append-only history, student index, notification, and commit pointer atomically.
+- Staff detail rendering excludes student name, UID, and academic fields. Progress entries are append-only (10–500 characters); resolution notes are 20–1,000 characters.
 - Admin reads are role- and active-account-gated.
 - Cross-node complaint changes use atomic RTDB multi-location updates. `complaintRefs/{reference}` is a create-only mapping that guarantees reference uniqueness; the legacy sequence counter is not used.
 - `complaintCommits/{complaintId}` records the latest history and notification IDs. This secured pointer is needed because RTDB rules cannot count arbitrary dynamic child additions, and it lets rules reject stale writes without introducing a paid backend.
 - Use server timestamps, the declared `.indexOn` fields, limited queries, and listener cleanup.
+- Android photo selection uses `TakePicture` with FileProvider or the system Photo Picker; EXIF orientation, resizing, JPEG compression, and thumbnail generation run off the main thread. The UI loads full images only from detail/match views and loads thumbnails for visible Lost & Found rows.
 - `claims/{foundItemId}/{claimantUid}` stores text evidence privately. Only the claimant and an active admin can read it.
+- Android Lost & Found uses distinct report, success, browse, My Reports, details, matches, claim, and verification-request destinations. Browse and student-owned report queries are bounded; active catalog changes are observed for filters and forms.
+- Student match and request lists start from `userMatches/{uid}` and then read only the referenced `itemMatches` and the claimant's own `claims` paths. Students never create or decide matches. The UI shows an honest empty state until admin-provided match data exists; end-to-end admin matching is not claimed.
+- Students may claim any open Found item not reported by themselves; a match is optional. Creation atomically writes the private claim and `myClaims/{uid}/{foundItemId}` index, and the UI confirms success only after the server write. An existing claim is not overwritten. While status is `more_evidence`, the claimant may update only `additionalEvidence`; students never write claim decisions, return state, or winner fields.
 - Root rules are deny-by-default. Authentication alone does not grant application access: user profiles must be active and have an approved role.
+- The Android admin dashboard shares one live read of the complaints collection to derive counts and its recent/review/assignment lists. This keeps those dashboard views consistent but loads the whole collection into the client; it is an explicit scale limit. The separate admin complaint list and detail screens attach their own listeners while open.
+- Admin actions write `auditLogs` records atomically with the related update where applicable. These are client-written and not tamper-proof against a privileged administrator.
 
 ## Firebase initialization
 
@@ -82,4 +90,6 @@ firebase/
   database.rules.json seed/ tests/
 ```
 
-Phase 4 implements Android student registration/login, splash session/profile checks, role routing, profile editing, and web active-admin authentication. Local Android/web builds and Auth/RTDB emulator checks pass. Live role-flow UI checks remain pending test accounts and an attached Android device. Complaint, reporting, Lost & Found, and full role dashboards remain later-phase workflows.
+Android student reports include compressed photos in the same atomic writes as their metadata. Found reports require a photo; Lost reports may omit it. Student item categories are read live from `itemCategories`, and admins manage complaint categories, item categories, and campus locations in Android.
+
+Local build, lint, unit-test, and emulator results are recorded in `TEST_REPORT.md`; manual role-based UI checks require authorized test accounts.

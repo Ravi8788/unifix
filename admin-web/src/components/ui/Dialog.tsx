@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import Button from "./Button";
 
 type DialogProps = {
@@ -12,6 +12,7 @@ type DialogProps = {
 
 export default function Dialog({ open, title, onClose, children, footer }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -22,8 +23,8 @@ export default function Dialog({ open, title, onClose, children, footer }: Dialo
 
   return (
     <dialog
-      aria-labelledby="dialog-title"
-      className="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-border bg-white p-0 text-navy shadow-xl backdrop:bg-navy/40"
+      aria-labelledby={titleId}
+      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-border bg-white p-0 text-navy shadow-xl backdrop:bg-navy/40"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -35,7 +36,7 @@ export default function Dialog({ open, title, onClose, children, footer }: Dialo
       ref={dialogRef}
     >
       <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
-        <h2 className="text-lg font-semibold text-navy" id="dialog-title">
+        <h2 className="text-lg font-semibold text-navy" id={titleId}>
           {title}
         </h2>
         <button

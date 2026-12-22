@@ -3,58 +3,261 @@
     ".read": false,
     ".write": false,
     "users": {
-      ".indexOn": ["role", "isActive", "email", "department"],
+      ".indexOn": [
+        "role",
+        "isActive",
+        "email",
+        "department"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || (root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true))",
-        ".write": "auth != null && newData.exists() && ((auth.uid === $uid && ((!data.exists() && newData.child('role').val() === 'student' && newData.child('isActive').val() === true && newData.child('uid').val() === $uid && newData.child('email').val() === auth.token.email) || (data.exists() && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('uid').val() === data.child('uid').val() && newData.child('email').val() === data.child('email').val() && newData.child('role').val() === data.child('role').val() && newData.child('isActive').val() === data.child('isActive').val() && newData.child('rollNumber').val() === data.child('rollNumber').val() && newData.child('academicYear').val() === data.child('academicYear').val() && newData.child('specialization').val() === data.child('specialization').val() && newData.child('createdAt').val() === data.child('createdAt').val()))) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && ((!data.exists() && newData.child('uid').val() === $uid && newData.child('role').val() === 'staff' && newData.child('isActive').val() === true) || (data.exists() && newData.child('uid').val() === data.child('uid').val() && newData.child('email').val() === data.child('email').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('role').val() === data.child('role').val() && (newData.child('isActive').val() === data.child('isActive').val() || data.child('role').val() === 'staff')))))",
+        ".write": "auth != null && newData.exists() && ((auth.uid === $uid && ((!data.exists() && newData.child('role').val() === 'student' && newData.child('isActive').val() === true && newData.child('uid').val() === $uid && newData.child('email').val() === auth.token.email) || (data.exists() && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('uid').val() === data.child('uid').val() && newData.child('email').val() === data.child('email').val() && newData.child('role').val() === data.child('role').val() && newData.child('isActive').val() === data.child('isActive').val() && newData.child('rollNumber').val() === data.child('rollNumber').val() && newData.child('academicYear').val() === data.child('academicYear').val() && newData.child('specialization').val() === data.child('specialization').val() && newData.child('createdAt').val() === data.child('createdAt').val()))) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && ((!data.exists() && newData.child('uid').val() === $uid && newData.child('role').val() === 'staff' && newData.child('isActive').val() === true) || (data.exists() && newData.child('uid').val() === data.child('uid').val() && newData.child('email').val() === data.child('email').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('role').val() === data.child('role').val() && (newData.child('isActive').val() === data.child('isActive').val() || data.child('role').val() === 'staff' || data.child('role').val() === 'student')))))",
         ".validate": "newData.hasChildren(['uid', 'name', 'email', 'role', 'isActive', 'createdAt', 'updatedAt']) && !newData.hasChild('password') && newData.child('uid').val() === $uid",
-        "uid": { ".validate": "newData.isString() && newData.val() === $uid" },
-        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
-        "email": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 254" },
-        "phone": { ".validate": "newData.isString() && newData.val().length <= 20" },
-        "role": { ".validate": "newData.isString() && (newData.val() === 'student' || newData.val() === 'admin' || newData.val() === 'staff')" },
-        "department": { ".validate": "newData.isString() && newData.val().length <= 100" },
-        "rollNumber": { ".validate": "newData.isString() && newData.val().length <= 50" },
-        "academicYear": { ".validate": "newData.isString() && newData.val().length <= 30" },
-        "specialization": { ".validate": "newData.isString() && newData.val().length <= 100" },
-        "isActive": { ".validate": "newData.isBoolean()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "password": { ".validate": false },
-        "$other": { ".validate": false }
+        "uid": {
+          ".validate": "newData.isString() && newData.val() === $uid"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 254"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "role": {
+          ".validate": "newData.isString() && (newData.val() === 'student' || newData.val() === 'admin' || newData.val() === 'staff')"
+        },
+        "department": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "rollNumber": {
+          ".validate": "newData.isString() && newData.val().length <= 50"
+        },
+        "academicYear": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "specialization": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "isActive": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "password": {
+          ".validate": false
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "categories": {
-      ".indexOn": ["isActive", "name"],
+      ".indexOn": [
+        "isActive",
+        "name"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$categoryId": {
         ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists()",
-        ".validate": "newData.hasChildren(['categoryId', 'name', 'isActive', 'createdAt', 'updatedAt']) && newData.child('categoryId').val() === $categoryId",
-        "categoryId": { ".validate": "newData.isString() && newData.val() === $categoryId" },
-        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
-        "description": { ".validate": "newData.isString() && newData.val().length <= 300" },
-        "isActive": { ".validate": "newData.isBoolean()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        ".validate": "newData.hasChildren(['categoryId', 'name', 'isActive', 'updatedAt']) && newData.child('categoryId').val() === $categoryId && ((!data.exists() && newData.child('createdAt').isNumber()) || (data.exists() && (!data.child('createdAt').exists() || (newData.child('createdAt').isNumber() && newData.child('createdAt').val() === data.child('createdAt').val()))))",
+        "categoryId": {
+          ".validate": "newData.isString() && newData.val() === $categoryId"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "isActive": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "itemCategories": {
+      ".indexOn": [
+        "isActive",
+        "name"
+      ],
+      ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
+      "$categoryId": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists()",
+        ".validate": "newData.hasChildren(['categoryId', 'name', 'isActive', 'updatedAt']) && newData.child('categoryId').val() === $categoryId && ((!data.exists() && newData.child('createdAt').isNumber()) || (data.exists() && (!data.child('createdAt').exists() || (newData.child('createdAt').isNumber() && newData.child('createdAt').val() === data.child('createdAt').val()))))",
+        "categoryId": {
+          ".validate": "newData.isString() && newData.val() === $categoryId"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "isActive": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "locations": {
-      ".indexOn": ["isActive", "building", "floor"],
+      ".indexOn": [
+        "isActive",
+        "building",
+        "floor"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$locationId": {
         ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists()",
-        ".validate": "newData.hasChildren(['locationId', 'building', 'isActive', 'createdAt', 'updatedAt']) && newData.child('locationId').val() === $locationId",
-        "locationId": { ".validate": "newData.isString() && newData.val() === $locationId" },
-        "building": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
-        "floor": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "room": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "description": { ".validate": "newData.isString() && newData.val().length <= 300" },
-        "isActive": { ".validate": "newData.isBoolean()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        ".validate": "newData.hasChildren(['locationId', 'building', 'isActive', 'updatedAt']) && newData.child('locationId').val() === $locationId && ((!data.exists() && newData.child('createdAt').isNumber()) || (data.exists() && (!data.child('createdAt').exists() || (newData.child('createdAt').isNumber() && newData.child('createdAt').val() === data.child('createdAt').val()))))",
+        "locationId": {
+          ".validate": "newData.isString() && newData.val() === $locationId"
+        },
+        "building": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "floor": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "room": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "isActive": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "images": {
+      "complaints": {
+        "$complaintId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('complaints').child($complaintId).child('studentId').val() === auth.uid || (root.child('users').child(auth.uid).child('role').val() === 'staff' && root.child('complaints').child($complaintId).child('assignedStaffId').val() === auth.uid))",
+          ".write": "auth != null && !data.exists() && newData.exists() && !root.child('complaints').child($complaintId).exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('ownerId').val() === auth.uid && newData.parent().parent().parent().child('complaints').child($complaintId).child('studentId').val() === auth.uid",
+          ".validate": "newData.hasChildren(['ownerId', 'data', 'createdAt']) && newData.child('ownerId').isString() && newData.child('data').isString() && newData.child('data').val().length > 0 && newData.child('data').val().length <= 275000 && newData.child('data').val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/) && newData.child('createdAt').isNumber()",
+          "ownerId": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 275000 && newData.val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "lostItems": {
+        "$itemId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('lostItems').child($itemId).exists() && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('lostItems').child($itemId).child('reporterId').val() === auth.uid || (root.child('lostItems').child($itemId).child('itemCategory').val() !== 'cat_lf_documents' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'cat_lf_wallets' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'cat_lf_accessories' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'Identity Cards' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'Wallets' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'ID Cards & Documents'))",
+          ".write": "auth != null && !data.exists() && newData.exists() && !root.child('lostItems').child($itemId).exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('ownerId').val() === auth.uid && newData.parent().parent().parent().child('lostItems').child($itemId).child('reporterId').val() === auth.uid && newData.parent().parent().parent().child('imageThumbs').child('lostItems').child($itemId).exists()",
+          ".validate": "newData.hasChildren(['ownerId', 'data', 'createdAt']) && newData.child('ownerId').isString() && newData.child('data').isString() && newData.child('data').val().length > 0 && newData.child('data').val().length <= 275000 && newData.child('data').val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/) && newData.child('createdAt').isNumber()",
+          "ownerId": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 275000 && newData.val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "foundItems": {
+        "$itemId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('foundItems').child($itemId).exists() && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('foundItems').child($itemId).child('reporterId').val() === auth.uid || (root.child('foundItems').child($itemId).child('itemCategory').val() !== 'cat_lf_documents' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'cat_lf_wallets' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'cat_lf_accessories' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'Identity Cards' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'Wallets' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'ID Cards & Documents'))",
+          ".write": "auth != null && !data.exists() && newData.exists() && !root.child('foundItems').child($itemId).exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('ownerId').val() === auth.uid && newData.parent().parent().parent().child('foundItems').child($itemId).child('reporterId').val() === auth.uid && newData.parent().parent().parent().child('imageThumbs').child('foundItems').child($itemId).exists()",
+          ".validate": "newData.hasChildren(['ownerId', 'data', 'createdAt']) && newData.child('ownerId').isString() && newData.child('data').isString() && newData.child('data').val().length > 0 && newData.child('data').val().length <= 275000 && newData.child('data').val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/) && newData.child('createdAt').isNumber()",
+          "ownerId": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 275000 && newData.val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "imageThumbs": {
+      "lostItems": {
+        "$itemId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('lostItems').child($itemId).exists() && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('lostItems').child($itemId).child('reporterId').val() === auth.uid || (root.child('lostItems').child($itemId).child('itemCategory').val() !== 'cat_lf_documents' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'cat_lf_wallets' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'cat_lf_accessories' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'Identity Cards' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'Wallets' && root.child('lostItems').child($itemId).child('itemCategory').val() !== 'ID Cards & Documents'))",
+          ".write": "auth != null && !data.exists() && newData.exists() && !root.child('lostItems').child($itemId).exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('ownerId').val() === auth.uid && newData.parent().parent().parent().child('lostItems').child($itemId).child('reporterId').val() === auth.uid && newData.parent().parent().parent().child('images').child('lostItems').child($itemId).exists()",
+          ".validate": "newData.hasChildren(['ownerId', 'data', 'createdAt']) && newData.child('ownerId').isString() && newData.child('data').isString() && newData.child('data').val().length > 0 && newData.child('data').val().length <= 28000 && newData.child('data').val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/) && newData.child('createdAt').isNumber()",
+          "ownerId": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28000 && newData.val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "foundItems": {
+        "$itemId": {
+          ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('foundItems').child($itemId).exists() && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('foundItems').child($itemId).child('reporterId').val() === auth.uid || (root.child('foundItems').child($itemId).child('itemCategory').val() !== 'cat_lf_documents' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'cat_lf_wallets' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'cat_lf_accessories' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'Identity Cards' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'Wallets' && root.child('foundItems').child($itemId).child('itemCategory').val() !== 'ID Cards & Documents'))",
+          ".write": "auth != null && !data.exists() && newData.exists() && !root.child('foundItems').child($itemId).exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('ownerId').val() === auth.uid && newData.parent().parent().parent().child('foundItems').child($itemId).child('reporterId').val() === auth.uid && newData.parent().parent().parent().child('images').child('foundItems').child($itemId).exists()",
+          ".validate": "newData.hasChildren(['ownerId', 'data', 'createdAt']) && newData.child('ownerId').isString() && newData.child('data').isString() && newData.child('data').val().length > 0 && newData.child('data').val().length <= 28000 && newData.child('data').val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/) && newData.child('createdAt').isNumber()",
+          "ownerId": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28000 && newData.val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     },
     "complaintRefs": {
@@ -62,8 +265,12 @@
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('complaints').child(data.child('complaintId').val()).child('studentId').val() === auth.uid || root.child('complaints').child(data.child('complaintId').val()).child('assignedStaffId').val() === auth.uid)",
         ".write": "auth != null && !data.exists() && newData.exists() && newData.hasChildren(['complaintId']) && newData.child('complaintId').isString() && newData.parent().parent().child('complaints').child(newData.child('complaintId').val()).child('complaintReference').val() === $reference && newData.parent().parent().child('complaints').child(newData.child('complaintId').val()).child('studentId').val() === auth.uid && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true",
         ".validate": "newData.hasChildren(['complaintId'])",
-        "complaintId": { ".validate": "newData.isString() && newData.val().length > 0" },
-        "$other": { ".validate": false }
+        "complaintId": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "complaintCommits": {
@@ -71,62 +278,152 @@
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('users').child(auth.uid).child('role').val() === 'admin'",
         ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && newData.hasChildren(['updateId', 'notificationId', 'updatedAt']) && newData.child('updateId').isString() && newData.child('notificationId').isString() && newData.child('updatedAt').isNumber() && newData.parent().parent().child('complaints').child($complaintId).child('updatedAt').val() === newData.child('updatedAt').val() && (!data.exists() || newData.child('updatedAt').val() > data.child('updatedAt').val()) && newData.parent().parent().child('complaintUpdates').child($complaintId).child(newData.child('updateId').val()).child('updatedBy').val() === auth.uid && newData.parent().parent().child('complaintUpdates').child($complaintId).child(newData.child('updateId').val()).child('newStatus').val() === newData.parent().parent().child('complaints').child($complaintId).child('status').val() && !root.child('complaintUpdates').child($complaintId).child(newData.child('updateId').val()).exists() && newData.parent().parent().child('notifications').child(newData.parent().parent().child('complaints').child($complaintId).child('studentId').val()).child(newData.child('notificationId').val()).child('relatedRecordId').val() === $complaintId && newData.parent().parent().child('notifications').child(newData.parent().parent().child('complaints').child($complaintId).child('studentId').val()).child(newData.child('notificationId').val()).child('notificationId').val() === newData.child('notificationId').val() && !root.child('notifications').child(newData.parent().parent().child('complaints').child($complaintId).child('studentId').val()).child(newData.child('notificationId').val()).exists() && ((root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('complaints').child($complaintId).exists() && newData.parent().parent().child('complaints').child($complaintId).child('studentId').val() === auth.uid) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('complaints').child($complaintId).exists()) || (root.child('users').child(auth.uid).child('role').val() === 'staff' && root.child('complaints').child($complaintId).child('assignedStaffId').val() === auth.uid))",
         ".validate": "newData.hasChildren(['updateId', 'notificationId', 'updatedAt'])",
-        "updateId": { ".validate": "newData.isString() && newData.val().length > 0" },
-        "notificationId": { ".validate": "newData.isString() && newData.val().length > 0" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "updateId": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "notificationId": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "complaints": {
-      ".indexOn": ["studentId", "assignedStaffId", "status", "categoryId", "locationId", "priority", "createdAt", "complaintReference"],
+      ".indexOn": [
+        "studentId",
+        "assignedStaffId",
+        "status",
+        "categoryId",
+        "locationId",
+        "priority",
+        "createdAt",
+        "complaintReference"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$complaintId": {
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || data.child('studentId').val() === auth.uid || data.child('assignedStaffId').val() === auth.uid)",
-        ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && newData.child('complaintId').val() === $complaintId && newData.child('updatedAt').isNumber() && ((!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('studentId').val() === auth.uid && newData.child('studentName').val() === root.child('users').child(auth.uid).child('name').val() && newData.child('status').val() === 'submitted' && !newData.hasChild('assignedStaffId') && !newData.hasChild('reviewedAt') && !newData.hasChild('verifiedAt') && !newData.hasChild('verifiedBy') && !newData.hasChild('assignedAt') && !newData.hasChild('acceptedAt') && !newData.hasChild('resolvedAt') && !newData.hasChild('closedAt') && !newData.hasChild('rejectedAt') && !newData.hasChild('rejectedBy') && !newData.hasChild('rejectionReason') && !newData.hasChild('resolutionNotes')) || (data.exists() && newData.child('complaintId').val() === data.child('complaintId').val() && newData.child('complaintReference').val() === data.child('complaintReference').val() && newData.child('studentId').val() === data.child('studentId').val() && newData.child('studentName').val() === data.child('studentName').val() && newData.child('title').val() === data.child('title').val() && newData.child('description').val() === data.child('description').val() && newData.child('categoryId').val() === data.child('categoryId').val() && newData.child('locationId').val() === data.child('locationId').val() && newData.child('priority').val() === data.child('priority').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() > data.child('updatedAt').val() && ((root.child('users').child(auth.uid).child('role').val() === 'admin' && ((data.child('status').val() === 'submitted' && newData.child('status').val() === 'under_review') || (data.child('status').val() === 'under_review' && newData.child('status').val() === 'rejected' && newData.child('rejectionReason').isString() && newData.child('rejectionReason').val().length >= 5 && newData.child('rejectedAt').isNumber() && newData.child('rejectedBy').val() === auth.uid) || (data.child('status').val() === 'under_review' && newData.child('status').val() === 'assigned' && newData.child('verifiedAt').isNumber() && newData.child('verifiedBy').val() === auth.uid && newData.child('assignedStaffId').isString() && root.child('users').child(newData.child('assignedStaffId').val()).child('role').val() === 'staff' && root.child('users').child(newData.child('assignedStaffId').val()).child('isActive').val() === true && newData.child('assignedAt').isNumber()) || ((data.child('status').val() === 'assigned' || data.child('status').val() === 'in_progress') && newData.child('status').val() === 'assigned' && newData.child('assignedStaffId').isString() && newData.child('assignedStaffId').val() !== data.child('assignedStaffId').val() && root.child('users').child(newData.child('assignedStaffId').val()).child('role').val() === 'staff' && root.child('users').child(newData.child('assignedStaffId').val()).child('isActive').val() === true && newData.child('assignedAt').isNumber() && !newData.hasChild('acceptedAt')) || (data.child('status').val() === 'resolved' && newData.child('status').val() === 'closed' && newData.child('closedAt').isNumber()) || (data.child('status').val() === 'under_review' && newData.child('status').val() === 'under_review' && !data.hasChild('verifiedAt') && newData.child('verifiedAt').isNumber() && newData.child('verifiedBy').val() === auth.uid))) || (root.child('users').child(auth.uid).child('role').val() === 'staff' && data.child('assignedStaffId').val() === auth.uid && newData.child('assignedStaffId').val() === data.child('assignedStaffId').val() && newData.child('assignedStaffName').val() === data.child('assignedStaffName').val() && newData.child('reviewedAt').val() === data.child('reviewedAt').val() && newData.child('verifiedAt').val() === data.child('verifiedAt').val() && newData.child('verifiedBy').val() === data.child('verifiedBy').val() && newData.child('assignedAt').val() === data.child('assignedAt').val() && newData.child('rejectedAt').val() === data.child('rejectedAt').val() && newData.child('rejectedBy').val() === data.child('rejectedBy').val() && newData.child('rejectionReason').val() === data.child('rejectionReason').val() && newData.child('closedAt').val() === data.child('closedAt').val() && ((data.child('status').val() === 'assigned' && newData.child('status').val() === 'in_progress' && newData.child('acceptedAt').isNumber() && newData.child('verifiedAt').val() === data.child('verifiedAt').val() && newData.child('verifiedBy').val() === data.child('verifiedBy').val()) || (data.child('status').val() === 'in_progress' && newData.child('acceptedAt').val() === data.child('acceptedAt').val() && ((newData.child('status').val() === 'in_progress' && newData.child('resolutionNotes').val() === data.child('resolutionNotes').val() && newData.child('resolvedAt').val() === data.child('resolvedAt').val()) || (newData.child('status').val() === 'resolved' && newData.child('resolutionNotes').isString() && newData.child('resolutionNotes').val().length >= 5 && newData.child('resolvedAt').isNumber())))))))) && newData.parent().parent().child('complaintRefs').child(newData.child('complaintReference').val()).child('complaintId').val() === $complaintId && newData.parent().parent().child('studentComplaints').child(newData.child('studentId').val()).child($complaintId).val() === true && newData.parent().parent().child('complaintCommits').child($complaintId).child('updatedAt').val() === newData.child('updatedAt').val() && newData.parent().parent().child('complaintCommits').child($complaintId).child('updateId').val() !== root.child('complaintCommits').child($complaintId).child('updateId').val() && ((newData.child('status').val() !== 'assigned' && newData.child('status').val() !== 'in_progress' && newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed') || newData.parent().parent().child('staffAssignments').child(newData.child('assignedStaffId').val()).child($complaintId).val() === true) && (!data.exists() || !data.child('assignedStaffId').exists() || data.child('assignedStaffId').val() === newData.child('assignedStaffId').val() || !newData.parent().parent().child('staffAssignments').child(data.child('assignedStaffId').val()).child($complaintId).exists())",
-        ".validate": "newData.hasChildren(['complaintId', 'complaintReference', 'studentId', 'studentName', 'title', 'description', 'categoryId', 'locationId', 'priority', 'status', 'createdAt', 'updatedAt']) && newData.child('complaintId').val() === $complaintId && newData.child('complaintReference').val().matches(/^UNF-[0-9]{4}-[0-9]{4,}$/) && newData.child('studentId').isString() && newData.child('studentName').isString() && newData.child('studentName').val().length >= 2 && newData.child('studentName').val().length <= 100 && newData.child('title').isString() && newData.child('title').val().length >= 5 && newData.child('title').val().length <= 120 && newData.child('description').isString() && newData.child('description').val().length >= 10 && newData.child('description').val().length <= 2000 && !newData.child('description').val().matches(/^data:image\\//) && root.child('categories').child(newData.child('categoryId').val()).child('isActive').val() === true && root.child('locations').child(newData.child('locationId').val()).child('isActive').val() === true && (newData.child('priority').val() === 'low' || newData.child('priority').val() === 'medium' || newData.child('priority').val() === 'high') && (newData.child('status').val() === 'submitted' || newData.child('status').val() === 'under_review' || newData.child('status').val() === 'assigned' || newData.child('status').val() === 'in_progress' || newData.child('status').val() === 'resolved' || newData.child('status').val() === 'closed' || newData.child('status').val() === 'rejected') && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber() && (newData.child('status').val() === 'submitted' || newData.child('reviewedAt').isNumber()) && ((newData.child('status').val() !== 'assigned' && newData.child('status').val() !== 'in_progress' && newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed') || (newData.child('assignedStaffId').isString() && newData.child('assignedStaffName').isString() && newData.child('assignedAt').isNumber() && newData.child('verifiedAt').isNumber() && newData.child('verifiedBy').isString())) && (newData.child('status').val() !== 'in_progress' && newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed' || newData.child('acceptedAt').isNumber()) && (newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed' || (newData.child('resolvedAt').isNumber() && newData.child('resolutionNotes').isString() && newData.child('resolutionNotes').val().length >= 5)) && (newData.child('status').val() !== 'closed' || newData.child('closedAt').isNumber()) && (newData.child('status').val() !== 'rejected' || (newData.child('rejectionReason').isString() && newData.child('rejectionReason').val().length >= 5 && newData.child('rejectedAt').isNumber() && newData.child('rejectedBy').isString()))",
-        "complaintId": { ".validate": "newData.isString() && newData.val() === $complaintId" },
-        "complaintReference": { ".validate": "newData.isString() && newData.val().matches(/^UNF-[0-9]{4}-[0-9]{4,}$/)" },
-        "studentId": { ".validate": "newData.isString() && newData.val().length > 0" },
-        "studentName": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
-        "title": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 120" },
-        "description": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//)" },
-        "categoryId": { ".validate": "newData.isString() && root.child('categories').child(newData.val()).exists()" },
-        "locationId": { ".validate": "newData.isString() && root.child('locations').child(newData.val()).exists()" },
-        "priority": { ".validate": "newData.isString() && (newData.val() === 'low' || newData.val() === 'medium' || newData.val() === 'high')" },
-        "status": { ".validate": "newData.isString() && (newData.val() === 'submitted' || newData.val() === 'under_review' || newData.val() === 'assigned' || newData.val() === 'in_progress' || newData.val() === 'resolved' || newData.val() === 'closed' || newData.val() === 'rejected')" },
-        "assignedStaffId": { ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'staff' && root.child('users').child(newData.val()).child('isActive').val() === true && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "assignedStaffName": { ".validate": "newData.isString() && newData.val() === root.child('users').child(newData.parent().child('assignedStaffId').val()).child('name').val() && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "reviewedAt": { ".validate": "newData.isNumber() && newData.parent().child('status').val() !== 'submitted'" },
-        "verifiedAt": { ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'under_review' || newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "verifiedBy": { ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'admin'" },
-        "assignedAt": { ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "acceptedAt": { ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "resolvedAt": { ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "closedAt": { ".validate": "newData.isNumber() && newData.parent().child('status').val() === 'closed'" },
-        "rejectedAt": { ".validate": "newData.isNumber() && newData.parent().child('status').val() === 'rejected'" },
-        "rejectedBy": { ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'admin' && newData.parent().child('status').val() === 'rejected'" },
-        "rejectionReason": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 500 && newData.parent().child('status').val() === 'rejected'" },
-        "resolutionNotes": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 2000 && (newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')" },
-        "$other": { ".validate": false }
+        ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && (data.exists() || newData.parent().parent().child('images').child('complaints').child($complaintId).exists()) && newData.child('complaintId').val() === $complaintId && newData.child('updatedAt').isNumber() && ((!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('studentId').val() === auth.uid && newData.child('studentName').val() === root.child('users').child(auth.uid).child('name').val() && newData.child('status').val() === 'submitted' && !newData.hasChild('assignedStaffId') && !newData.hasChild('reviewedAt') && !newData.hasChild('verifiedAt') && !newData.hasChild('verifiedBy') && !newData.hasChild('assignedAt') && !newData.hasChild('acceptedAt') && !newData.hasChild('resolvedAt') && !newData.hasChild('closedAt') && !newData.hasChild('rejectedAt') && !newData.hasChild('rejectedBy') && !newData.hasChild('rejectionReason') && !newData.hasChild('resolutionNotes')) || (data.exists() && newData.child('complaintId').val() === data.child('complaintId').val() && newData.child('complaintReference').val() === data.child('complaintReference').val() && newData.child('studentId').val() === data.child('studentId').val() && newData.child('studentName').val() === data.child('studentName').val() && newData.child('title').val() === data.child('title').val() && newData.child('description').val() === data.child('description').val() && newData.child('categoryId').val() === data.child('categoryId').val() && newData.child('locationId').val() === data.child('locationId').val() && newData.child('priority').val() === data.child('priority').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() > data.child('updatedAt').val() && ((root.child('users').child(auth.uid).child('role').val() === 'admin' && ((data.child('status').val() === 'submitted' && newData.child('status').val() === 'under_review') || (data.child('status').val() === 'under_review' && newData.child('status').val() === 'rejected' && newData.child('rejectionReason').isString() && newData.child('rejectionReason').val().length >= 5 && newData.child('rejectedAt').isNumber() && newData.child('rejectedBy').val() === auth.uid) || (data.child('status').val() === 'under_review' && newData.child('status').val() === 'assigned' && newData.child('verifiedAt').isNumber() && newData.child('verifiedBy').val() === auth.uid && newData.child('assignedStaffId').isString() && root.child('users').child(newData.child('assignedStaffId').val()).child('role').val() === 'staff' && root.child('users').child(newData.child('assignedStaffId').val()).child('isActive').val() === true && newData.child('assignedAt').isNumber()) || ((data.child('status').val() === 'assigned' || data.child('status').val() === 'in_progress') && newData.child('status').val() === 'assigned' && newData.child('assignedStaffId').isString() && newData.child('assignedStaffId').val() !== data.child('assignedStaffId').val() && root.child('users').child(newData.child('assignedStaffId').val()).child('role').val() === 'staff' && root.child('users').child(newData.child('assignedStaffId').val()).child('isActive').val() === true && newData.child('assignedAt').isNumber() && !newData.hasChild('acceptedAt')) || (data.child('status').val() === 'resolved' && newData.child('status').val() === 'closed' && newData.child('closedAt').isNumber()) || (data.child('status').val() === 'under_review' && newData.child('status').val() === 'under_review' && !data.hasChild('verifiedAt') && newData.child('verifiedAt').isNumber() && newData.child('verifiedBy').val() === auth.uid))) || (root.child('users').child(auth.uid).child('role').val() === 'staff' && data.child('assignedStaffId').val() === auth.uid && newData.child('assignedStaffId').val() === data.child('assignedStaffId').val() && newData.child('assignedStaffName').val() === data.child('assignedStaffName').val() && newData.child('reviewedAt').val() === data.child('reviewedAt').val() && newData.child('verifiedAt').val() === data.child('verifiedAt').val() && newData.child('verifiedBy').val() === data.child('verifiedBy').val() && newData.child('assignedAt').val() === data.child('assignedAt').val() && newData.child('rejectedAt').val() === data.child('rejectedAt').val() && newData.child('rejectedBy').val() === data.child('rejectedBy').val() && newData.child('rejectionReason').val() === data.child('rejectionReason').val() && newData.child('closedAt').val() === data.child('closedAt').val() && ((data.child('status').val() === 'assigned' && newData.child('status').val() === 'in_progress' && newData.child('acceptedAt').isNumber() && newData.child('verifiedAt').val() === data.child('verifiedAt').val() && newData.child('verifiedBy').val() === data.child('verifiedBy').val()) || (data.child('status').val() === 'in_progress' && newData.child('acceptedAt').val() === data.child('acceptedAt').val() && ((newData.child('status').val() === 'in_progress' && newData.child('resolutionNotes').val() === data.child('resolutionNotes').val() && newData.child('resolvedAt').val() === data.child('resolvedAt').val()) || (newData.child('status').val() === 'resolved' && newData.child('resolutionNotes').isString() && newData.child('resolutionNotes').val().length >= 20 && newData.child('resolutionNotes').val().length <= 1000 && newData.child('resolvedAt').isNumber())))))))) && newData.parent().parent().child('complaintRefs').child(newData.child('complaintReference').val()).child('complaintId').val() === $complaintId && newData.parent().parent().child('studentComplaints').child(newData.child('studentId').val()).child($complaintId).val() === true && newData.parent().parent().child('complaintCommits').child($complaintId).child('updatedAt').val() === newData.child('updatedAt').val() && newData.parent().parent().child('complaintCommits').child($complaintId).child('updateId').val() !== root.child('complaintCommits').child($complaintId).child('updateId').val() && ((newData.child('status').val() !== 'assigned' && newData.child('status').val() !== 'in_progress' && newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed') || newData.parent().parent().child('staffAssignments').child(newData.child('assignedStaffId').val()).child($complaintId).val() === true) && (!data.exists() || !data.child('assignedStaffId').exists() || data.child('assignedStaffId').val() === newData.child('assignedStaffId').val() || !newData.parent().parent().child('staffAssignments').child(data.child('assignedStaffId').val()).child($complaintId).exists())",
+        ".validate": "newData.hasChildren(['complaintId', 'complaintReference', 'studentId', 'studentName', 'title', 'description', 'categoryId', 'locationId', 'priority', 'status', 'createdAt', 'updatedAt']) && newData.child('complaintId').val() === $complaintId && newData.child('complaintReference').val().matches(/^UF-[0-9]{4}-[A-Z]{6}$/) && newData.child('studentId').isString() && newData.child('studentName').isString() && newData.child('studentName').val().length >= 2 && newData.child('studentName').val().length <= 100 && newData.child('title').isString() && newData.child('title').val().length >= 5 && newData.child('title').val().length <= 100 && newData.child('description').isString() && newData.child('description').val().length >= 20 && newData.child('description').val().length <= 1000 && !newData.child('description').val().matches(/^data:image\\//) && root.child('categories').child(newData.child('categoryId').val()).child('isActive').val() === true && root.child('locations').child(newData.child('locationId').val()).child('isActive').val() === true && (newData.child('priority').val() === 'low' || newData.child('priority').val() === 'medium' || newData.child('priority').val() === 'high') && (newData.child('status').val() === 'submitted' || newData.child('status').val() === 'under_review' || newData.child('status').val() === 'assigned' || newData.child('status').val() === 'in_progress' || newData.child('status').val() === 'resolved' || newData.child('status').val() === 'closed' || newData.child('status').val() === 'rejected') && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber() && (newData.child('status').val() === 'submitted' || newData.child('reviewedAt').isNumber()) && ((newData.child('status').val() !== 'assigned' && newData.child('status').val() !== 'in_progress' && newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed') || (newData.child('assignedStaffId').isString() && newData.child('assignedStaffName').isString() && newData.child('assignedAt').isNumber() && newData.child('verifiedAt').isNumber() && newData.child('verifiedBy').isString())) && (newData.child('status').val() !== 'in_progress' && newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed' || newData.child('acceptedAt').isNumber()) && (newData.child('status').val() !== 'resolved' && newData.child('status').val() !== 'closed' || (newData.child('resolvedAt').isNumber() && newData.child('resolutionNotes').isString() && newData.child('resolutionNotes').val().length >= 20 && newData.child('resolutionNotes').val().length <= 1000)) && (newData.child('status').val() !== 'closed' || newData.child('closedAt').isNumber()) && (newData.child('status').val() !== 'rejected' || (newData.child('rejectionReason').isString() && newData.child('rejectionReason').val().length >= 5 && newData.child('rejectedAt').isNumber() && newData.child('rejectedBy').isString()))",
+        "complaintId": {
+          ".validate": "newData.isString() && newData.val() === $complaintId"
+        },
+        "complaintReference": {
+          ".validate": "newData.isString() && newData.val().matches(/^UF-[0-9]{4}-[A-Z]{6}$/)"
+        },
+        "studentId": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "studentName": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 120"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//)"
+        },
+        "categoryId": {
+          ".validate": "newData.isString() && root.child('categories').child(newData.val()).exists()"
+        },
+        "locationId": {
+          ".validate": "newData.isString() && root.child('locations').child(newData.val()).exists()"
+        },
+        "priority": {
+          ".validate": "newData.isString() && (newData.val() === 'low' || newData.val() === 'medium' || newData.val() === 'high')"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'submitted' || newData.val() === 'under_review' || newData.val() === 'assigned' || newData.val() === 'in_progress' || newData.val() === 'resolved' || newData.val() === 'closed' || newData.val() === 'rejected')"
+        },
+        "assignedStaffId": {
+          ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'staff' && root.child('users').child(newData.val()).child('isActive').val() === true && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')"
+        },
+        "assignedStaffName": {
+          ".validate": "newData.isString() && newData.val() === root.child('users').child(newData.parent().child('assignedStaffId').val()).child('name').val() && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('users').child(auth.uid).child('role').val() === 'staff' && data.parent().child('status').val() === 'assigned' && data.parent().child('assignedStaffId').val() === auth.uid && !data.parent().child('acceptedAt').exists() && newData.isNumber() && newData.val() > data.val() && newData.parent().child('status').val() === data.parent().child('status').val() && newData.parent().child('assignedStaffId').val() === data.parent().child('assignedStaffId').val() && newData.parent().child('acceptedAt').isNumber()"
+        },
+        "reviewedAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() !== 'submitted'"
+        },
+        "verifiedAt": {
+          ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'under_review' || newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')"
+        },
+        "verifiedBy": {
+          ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'admin'"
+        },
+        "assignedAt": {
+          ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')"
+        },
+        "acceptedAt": {
+          ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'assigned' || newData.parent().child('status').val() === 'in_progress' || newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('users').child(auth.uid).child('role').val() === 'staff' && data.parent().child('status').val() === 'assigned' && data.parent().child('assignedStaffId').val() === auth.uid && !data.exists() && newData.isNumber() && newData.parent().child('status').val() === data.parent().child('status').val() && newData.parent().child('assignedStaffId').val() === data.parent().child('assignedStaffId').val() && newData.parent().child('updatedAt').isNumber() && newData.parent().child('updatedAt').val() > data.parent().child('updatedAt').val()"
+        },
+        "resolvedAt": {
+          ".validate": "newData.isNumber() && (newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')"
+        },
+        "closedAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() === 'closed'"
+        },
+        "rejectedAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() === 'rejected'"
+        },
+        "rejectedBy": {
+          ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'admin' && newData.parent().child('status').val() === 'rejected'"
+        },
+        "rejectionReason": {
+          ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 500 && newData.parent().child('status').val() === 'rejected'"
+        },
+        "resolutionNotes": {
+          ".validate": "newData.isString() && newData.val().length >= 20 && newData.val().length <= 1000 && (newData.parent().child('status').val() === 'resolved' || newData.parent().child('status').val() === 'closed')"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "complaintUpdates": {
       "$complaintId": {
-        ".indexOn": ["createdAt", "newStatus"],
+        ".indexOn": [
+          "createdAt",
+          "newStatus"
+        ],
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('complaints').child($complaintId).child('studentId').val() === auth.uid || root.child('complaints').child($complaintId).child('assignedStaffId').val() === auth.uid)",
         "$updateId": {
           ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && !data.exists() && newData.exists() && newData.child('updatedBy').val() === auth.uid && newData.parent().parent().parent().child('complaints').child($complaintId).child('updatedAt').val() !== root.child('complaints').child($complaintId).child('updatedAt').val() && newData.parent().parent().parent().child('complaints').child($complaintId).child('status').val() === newData.child('newStatus').val() && newData.parent().parent().parent().child('complaintCommits').child($complaintId).child('updateId').val() === $updateId && ((root.child('users').child(auth.uid).child('role').val() === 'student' && !root.child('complaints').child($complaintId).exists() && newData.parent().parent().parent().child('complaints').child($complaintId).child('studentId').val() === auth.uid && newData.child('previousStatus').val() === '' && newData.child('newStatus').val() === 'submitted') || (root.child('complaints').child($complaintId).exists() && newData.child('previousStatus').val() === root.child('complaints').child($complaintId).child('status').val() && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'staff' && root.child('complaints').child($complaintId).child('assignedStaffId').val() === auth.uid))))",
           ".validate": "newData.hasChildren(['updateId', 'complaintId', 'updatedBy', 'previousStatus', 'newStatus', 'notes', 'createdAt']) && newData.child('updateId').val() === $updateId && newData.child('complaintId').val() === $complaintId",
-          "updateId": { ".validate": "newData.isString() && newData.val() === $updateId" },
-          "complaintId": { ".validate": "newData.isString() && newData.val() === $complaintId" },
-          "updatedBy": { ".validate": "newData.isString()" },
-          "previousStatus": { ".validate": "newData.isString() && (newData.val() === '' || newData.val() === 'submitted' || newData.val() === 'under_review' || newData.val() === 'assigned' || newData.val() === 'in_progress' || newData.val() === 'resolved' || newData.val() === 'closed' || newData.val() === 'rejected')" },
-          "newStatus": { ".validate": "newData.isString() && (newData.val() === 'submitted' || newData.val() === 'under_review' || newData.val() === 'assigned' || newData.val() === 'in_progress' || newData.val() === 'resolved' || newData.val() === 'closed' || newData.val() === 'rejected')" },
-          "notes": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//)" },
-          "createdAt": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
+          "updateId": {
+            ".validate": "newData.isString() && newData.val() === $updateId"
+          },
+          "complaintId": {
+            ".validate": "newData.isString() && newData.val() === $complaintId"
+          },
+          "updatedBy": {
+            ".validate": "newData.isString()"
+          },
+          "previousStatus": {
+            ".validate": "newData.isString() && (newData.val() === '' || newData.val() === 'submitted' || newData.val() === 'under_review' || newData.val() === 'assigned' || newData.val() === 'in_progress' || newData.val() === 'resolved' || newData.val() === 'closed' || newData.val() === 'rejected')"
+          },
+          "newStatus": {
+            ".validate": "newData.isString() && (newData.val() === 'submitted' || newData.val() === 'under_review' || newData.val() === 'assigned' || newData.val() === 'in_progress' || newData.val() === 'resolved' || newData.val() === 'closed' || newData.val() === 'rejected')"
+          },
+          "notes": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//) && (root.child('users').child(auth.uid).child('role').val() !== 'staff' || newData.parent().child('previousStatus').val() !== 'in_progress' || newData.parent().child('newStatus').val() !== 'in_progress' || (newData.val().length >= 10 && newData.val().length <= 500)) && (root.child('users').child(auth.uid).child('role').val() !== 'staff' || newData.parent().child('newStatus').val() !== 'resolved' || (newData.val().length >= 20 && newData.val().length <= 1000))"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -150,137 +447,370 @@
     },
     "notifications": {
       "$uid": {
-        ".indexOn": ["isRead", "createdAt"],
+        ".indexOn": [
+          "isRead",
+          "createdAt"
+        ],
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
         "$notificationId": {
-          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && ((!data.exists() && newData.exists() && newData.child('notificationId').val() === $notificationId && newData.child('relatedRecordId').isString() && newData.parent().parent().parent().child('complaints').child(newData.child('relatedRecordId').val()).child('studentId').val() === $uid && newData.parent().parent().parent().child('complaints').child(newData.child('relatedRecordId').val()).child('updatedAt').val() !== root.child('complaints').child(newData.child('relatedRecordId').val()).child('updatedAt').val() && newData.parent().parent().parent().child('complaintCommits').child(newData.child('relatedRecordId').val()).child('notificationId').val() === $notificationId && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'staff' && root.child('complaints').child(newData.child('relatedRecordId').val()).child('assignedStaffId').val() === auth.uid || auth.uid === $uid && newData.child('type').val() === 'complaint_submitted')) || (auth.uid === $uid && data.exists() && newData.exists() && newData.child('notificationId').val() === data.child('notificationId').val() && newData.child('title').val() === data.child('title').val() && newData.child('message').val() === data.child('message').val() && newData.child('type').val() === data.child('type').val() && newData.child('relatedRecordId').val() === data.child('relatedRecordId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('isRead').isBoolean()))",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && ((!data.exists() && newData.exists() && newData.child('notificationId').val() === $notificationId && newData.child('relatedRecordId').isString() && ((newData.child('type').val() === 'complaint_submitted' || newData.child('type').val() === 'complaint_under_review' || newData.child('type').val() === 'complaint_assigned' || newData.child('type').val() === 'complaint_rejected' || newData.child('type').val() === 'work_started' || newData.child('type').val() === 'progress_update' || newData.child('type').val() === 'complaint_resolved' || newData.child('type').val() === 'complaint_closed') && newData.parent().parent().parent().child('complaintCommits').child(newData.child('relatedRecordId').val()).child('notificationId').val() === $notificationId && newData.parent().parent().parent().child('complaints').child(newData.child('relatedRecordId').val()).child('studentId').val() === $uid && newData.parent().parent().parent().child('complaints').child(newData.child('relatedRecordId').val()).child('updatedAt').val() !== root.child('complaints').child(newData.child('relatedRecordId').val()).child('updatedAt').val() && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'staff' && root.child('complaints').child(newData.child('relatedRecordId').val()).child('assignedStaffId').val() === auth.uid || auth.uid === $uid && newData.child('type').val() === 'complaint_submitted')) || (newData.child('type').val() === 'found_submitted' && auth.uid === $uid && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('notificationId').val() === 'found_submitted_' + newData.child('relatedRecordId').val() && newData.parent().parent().parent().child('foundItems').child(newData.child('relatedRecordId').val()).child('reporterId').val() === $uid && newData.parent().parent().parent().child('foundItems').child(newData.child('relatedRecordId').val()).child('status').val() === 'open') || (newData.child('type').val() === 'claim_submitted' && auth.uid === $uid && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('notificationId').val() === 'claim_submitted_' + newData.child('relatedRecordId').val() && newData.parent().parent().parent().child('claims').child(newData.child('relatedRecordId').val()).child($uid).child('status').val() === 'pending' && newData.parent().parent().parent().child('myClaims').child($uid).child(newData.child('relatedRecordId').val()).val() === true) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && ((newData.child('type').val() === 'found_received' && newData.child('notificationId').val() === 'found_received_' + newData.child('relatedRecordId').val() && newData.parent().parent().parent().child('foundItems').child(newData.child('relatedRecordId').val()).child('reporterId').val() === $uid && newData.parent().parent().parent().child('foundItems').child(newData.child('relatedRecordId').val()).child('custodyStatus').val() === 'received') || (newData.child('type').val() === 'match_found' && newData.child('notificationId').val() === 'match_found_' + newData.child('relatedRecordId').val() && (newData.parent().parent().parent().child('itemMatches').child(newData.child('relatedRecordId').val()).child('lostItemId').val() !== null && (newData.parent().parent().parent().child('lostItems').child(newData.parent().parent().parent().child('itemMatches').child(newData.child('relatedRecordId').val()).child('lostItemId').val()).child('reporterId').val() === $uid || newData.parent().parent().parent().child('foundItems').child(newData.parent().parent().parent().child('itemMatches').child(newData.child('relatedRecordId').val()).child('foundItemId').val()).child('reporterId').val() === $uid))) || (newData.child('type').val() === 'claim_more_evidence' && newData.child('notificationId').val() === 'claim_more_evidence_' + newData.child('relatedRecordId').val() + '_' + $uid && newData.parent().parent().parent().child('claims').child(newData.child('relatedRecordId').val()).child($uid).child('status').val() === 'more_evidence') || (newData.child('type').val() === 'claim_rejected' && newData.child('notificationId').val() === 'claim_rejected_' + newData.child('relatedRecordId').val() + '_' + $uid && newData.parent().parent().parent().child('claims').child(newData.child('relatedRecordId').val()).child($uid).child('status').val() === 'rejected') || (newData.child('type').val() === 'claim_approved' && newData.child('notificationId').val() === 'claim_approved_' + newData.child('relatedRecordId').val() + '_' + $uid && newData.parent().parent().parent().child('claims').child(newData.child('relatedRecordId').val()).child($uid).child('status').val() === 'approved' && newData.parent().parent().parent().child('claimWinners').child(newData.child('relatedRecordId').val()).val() === $uid) || (newData.child('type').val() === 'item_returned' && newData.child('notificationId').val() === 'item_returned_' + newData.child('relatedRecordId').val() + '_' + $uid && newData.parent().parent().parent().child('foundItems').child(newData.child('relatedRecordId').val()).child('status').val() === 'returned' && (newData.parent().parent().parent().child('claimWinners').child(newData.child('relatedRecordId').val()).val() === $uid || newData.parent().parent().parent().child('foundItems').child(newData.child('relatedRecordId').val()).child('reporterId').val() === $uid || newData.parent().parent().parent().child('claims').child(newData.child('relatedRecordId').val()).child($uid).child('lostItemId').exists())))))) || (auth.uid === $uid && data.exists() && newData.exists() && newData.child('notificationId').val() === data.child('notificationId').val() && newData.child('title').val() === data.child('title').val() && newData.child('message').val() === data.child('message').val() && newData.child('type').val() === data.child('type').val() && newData.child('relatedRecordId').val() === data.child('relatedRecordId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('isRead').isBoolean())",
           ".validate": "newData.hasChildren(['notificationId', 'title', 'message', 'type', 'relatedRecordId', 'isRead', 'createdAt']) && newData.child('notificationId').val() === $notificationId",
-          "notificationId": { ".validate": "newData.isString()" },
-          "title": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120" },
-          "message": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 500" },
-          "type": { ".validate": "newData.isString() && (newData.val() === 'complaint_submitted' || newData.val() === 'complaint_under_review' || newData.val() === 'complaint_assigned' || newData.val() === 'complaint_rejected' || newData.val() === 'work_started' || newData.val() === 'progress_update' || newData.val() === 'complaint_resolved' || newData.val() === 'complaint_closed')" },
-          "relatedRecordId": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128" },
-          "isRead": { ".validate": "newData.isBoolean()" },
-          "createdAt": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
+          "notificationId": {
+            ".validate": "newData.isString()"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120"
+          },
+          "message": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 500"
+          },
+          "type": {
+            ".validate": "newData.isString() && (newData.val() === 'complaint_submitted' || newData.val() === 'complaint_under_review' || newData.val() === 'complaint_assigned' || newData.val() === 'complaint_rejected' || newData.val() === 'work_started' || newData.val() === 'progress_update' || newData.val() === 'complaint_resolved' || newData.val() === 'complaint_closed' || newData.val() === 'found_submitted' || newData.val() === 'found_received' || newData.val() === 'match_found' || newData.val() === 'claim_submitted' || newData.val() === 'claim_more_evidence' || newData.val() === 'claim_approved' || newData.val() === 'claim_rejected' || newData.val() === 'claim_decided' || newData.val() === 'item_returned')"
+          },
+          "relatedRecordId": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "isRead": {
+            ".validate": "newData.isBoolean()"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
     "feedback": {
-      ".indexOn": ["studentId", "rating", "createdAt"],
+      ".indexOn": [
+        "studentId",
+        "rating",
+        "createdAt"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$complaintId": {
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('complaints').child($complaintId).child('studentId').val() === auth.uid)",
         ".write": "auth != null && !data.exists() && newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('studentId').val() === auth.uid && root.child('complaints').child($complaintId).child('studentId').val() === auth.uid && root.child('complaints').child($complaintId).child('status').val() === 'closed'",
         ".validate": "newData.hasChildren(['complaintId', 'studentId', 'rating', 'createdAt']) && newData.child('complaintId').val() === $complaintId",
-        "complaintId": { ".validate": "newData.isString()" },
-        "studentId": { ".validate": "newData.isString()" },
-        "rating": { ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)" },
-        "comment": { ".validate": "newData.isString() && newData.val().length <= 1000" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "complaintId": {
+          ".validate": "newData.isString()"
+        },
+        "studentId": {
+          ".validate": "newData.isString()"
+        },
+        "rating": {
+          ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)"
+        },
+        "comment": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "lostItems": {
-      ".indexOn": ["reporterId", "itemCategory", "locationId", "status", "lostAt", "createdAt"],
+      ".indexOn": [
+        "reporterId",
+        "itemCategory",
+        "locationId",
+        "status",
+        "lostAt",
+        "createdAt",
+        "reference"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$itemId": {
-        ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && ((!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('reporterId').val() === auth.uid && newData.child('status').val() === 'open') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && data.child('reporterId').val() === auth.uid && newData.child('reporterId').val() === data.child('reporterId').val() && newData.child('itemId').val() === data.child('itemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('status').val() === data.child('status').val()))",
-        ".validate": "newData.hasChildren(['itemId', 'reporterId', 'name', 'nameNormalized', 'itemCategory', 'description', 'locationId', 'lostAt', 'status', 'createdAt']) && newData.child('itemId').val() === $itemId",
-        "itemId": { ".validate": "newData.isString() && newData.val() === $itemId" },
-        "reporterId": { ".validate": "newData.isString()" },
-        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
-        "nameNormalized": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
-        "itemCategory": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
-        "description": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 1500 && !newData.val().matches(/^data:image\\//)" },
-        "locationId": { ".validate": "newData.isString() && root.child('locations').child(newData.val()).exists()" },
-        "lostAt": { ".validate": "newData.isNumber()" },
-        "status": { ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'matched' || newData.val() === 'returned')" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && ((!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('reporterId').val() === auth.uid && newData.child('status').val() === 'open') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin' && data.child('status').val() !== 'returned' && newData.child('status').val() === 'returned' && newData.child('itemId').val() === data.child('itemId').val() && newData.child('reporterId').val() === data.child('reporterId').val() && newData.child('name').val() === data.child('name').val() && newData.child('nameNormalized').val() === data.child('nameNormalized').val() && newData.child('itemCategory').val() === data.child('itemCategory').val() && newData.child('description').val() === data.child('description').val() && newData.child('locationId').val() === data.child('locationId').val() && newData.child('lostAt').val() === data.child('lostAt').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('reference').val() === data.child('reference').val()) || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && data.child('reporterId').val() === auth.uid && newData.child('reporterId').val() === data.child('reporterId').val() && newData.child('itemId').val() === data.child('itemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('reference').val() === data.child('reference').val() && newData.child('status').val() === data.child('status').val()))",
+        ".validate": "newData.hasChildren(['itemId', 'reporterId', 'name', 'nameNormalized', 'itemCategory', 'description', 'locationId', 'lostAt', 'status', 'createdAt']) && (data.exists() || newData.hasChild('reference')) && newData.child('itemId').val() === $itemId",
+        "itemId": {
+          ".validate": "newData.isString() && newData.val() === $itemId"
+        },
+        "reporterId": {
+          ".validate": "newData.isString()"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "nameNormalized": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "itemCategory": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80 && (root.child('itemCategories').child(newData.val()).child('isActive').val() === true || data.exists() && newData.val() === data.val())"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 1500 && !newData.val().matches(/^data:image\\//)"
+        },
+        "locationId": {
+          ".validate": "newData.isString() && root.child('locations').child(newData.val()).exists()"
+        },
+        "lostAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'matched' || newData.val() === 'returned')"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "reference": {
+          ".validate": "newData.isString() && newData.val().matches(/^LF-[0-9]{4}-[A-Z]{6}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "foundItems": {
-      ".indexOn": ["reporterId", "itemCategory", "locationId", "status", "foundAt", "createdAt"],
+      ".indexOn": [
+        "reporterId",
+        "itemCategory",
+        "locationId",
+        "status",
+        "foundAt",
+        "createdAt",
+        "reference"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$itemId": {
-        ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && ((!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('reporterId').val() === auth.uid && newData.child('status').val() === 'open') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && data.child('reporterId').val() === auth.uid && newData.child('reporterId').val() === data.child('reporterId').val() && newData.child('itemId').val() === data.child('itemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('status').val() === data.child('status').val()))",
-        ".validate": "newData.hasChildren(['itemId', 'reporterId', 'name', 'nameNormalized', 'itemCategory', 'description', 'locationId', 'foundAt', 'status', 'createdAt']) && newData.child('itemId').val() === $itemId",
-        "itemId": { ".validate": "newData.isString() && newData.val() === $itemId" },
-        "reporterId": { ".validate": "newData.isString()" },
-        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
-        "nameNormalized": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
-        "itemCategory": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
-        "description": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 1500 && !newData.val().matches(/^data:image\\//)" },
-        "locationId": { ".validate": "newData.isString() && root.child('locations').child(newData.val()).exists()" },
-        "foundAt": { ".validate": "newData.isNumber()" },
-        "status": { ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'matched' || newData.val() === 'returned')" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && (data.exists() || (newData.parent().parent().child('images').child('foundItems').child($itemId).exists() && newData.parent().parent().child('imageThumbs').child('foundItems').child($itemId).exists())) && ((!data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && newData.child('reporterId').val() === auth.uid && newData.child('status').val() === 'open' && newData.child('custodyStatus').val() === 'pending_handover') || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin' && newData.child('itemId').val() === data.child('itemId').val() && newData.child('reporterId').val() === data.child('reporterId').val() && newData.child('name').val() === data.child('name').val() && newData.child('nameNormalized').val() === data.child('nameNormalized').val() && newData.child('itemCategory').val() === data.child('itemCategory').val() && newData.child('description').val() === data.child('description').val() && newData.child('locationId').val() === data.child('locationId').val() && newData.child('foundAt').val() === data.child('foundAt').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('reference').val() === data.child('reference').val() && (((data.child('custodyStatus').val() === 'pending_handover' || !data.child('custodyStatus').exists()) && data.child('status').val() === newData.child('status').val() && newData.child('custodyStatus').val() === 'received' && newData.parent().parent().child('custody').child($itemId).child('receivedAt').isNumber() && newData.parent().parent().child('custodyHistory').child($itemId).child('received').child('actorUid').val() === auth.uid) || (data.child('custodyStatus').val() === 'received' && data.child('status').val() !== 'returned' && newData.child('status').val() === 'returned' && newData.child('custodyStatus').val() === 'received' && !root.child('custody').child($itemId).child('returnedAt').exists() && newData.parent().parent().child('custody').child($itemId).child('returnedAt').isNumber() && newData.parent().parent().child('custody').child($itemId).child('claimantUid').val() === newData.parent().parent().child('claimWinners').child($itemId).val() && newData.parent().parent().child('claimWinners').child($itemId).isString() && newData.parent().parent().child('custodyHistory').child($itemId).child('returned').child('actorUid').val() === auth.uid && root.child('claims').child($itemId).child(newData.parent().parent().child('claimWinners').child($itemId).val()).child('status').val() === 'approved'))) || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'student' && data.child('reporterId').val() === auth.uid && newData.child('reporterId').val() === data.child('reporterId').val() && newData.child('itemId').val() === data.child('itemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('reference').val() === data.child('reference').val() && newData.child('custodyStatus').val() === data.child('custodyStatus').val() && newData.child('status').val() === data.child('status').val()))",
+        ".validate": "newData.hasChildren(['itemId', 'reporterId', 'name', 'nameNormalized', 'itemCategory', 'description', 'locationId', 'foundAt', 'status', 'createdAt']) && (data.exists() || (newData.hasChild('reference') && newData.hasChild('custodyStatus'))) && newData.child('itemId').val() === $itemId",
+        "itemId": {
+          ".validate": "newData.isString() && newData.val() === $itemId"
+        },
+        "reporterId": {
+          ".validate": "newData.isString()"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "nameNormalized": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "itemCategory": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80 && (root.child('itemCategories').child(newData.val()).child('isActive').val() === true || data.exists() && newData.val() === data.val())"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 1500 && !newData.val().matches(/^data:image\\//)"
+        },
+        "locationId": {
+          ".validate": "newData.isString() && root.child('locations').child(newData.val()).exists()"
+        },
+        "foundAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'matched' || newData.val() === 'returned')"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "reference": {
+          ".validate": "newData.isString() && newData.val().matches(/^LF-[0-9]{4}-[A-Z]{6}$/)"
+        },
+        "custodyStatus": {
+          ".validate": "newData.isString() && (newData.val() === 'pending_handover' || newData.val() === 'received')"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "itemMatches": {
-      ".indexOn": ["lostItemId", "foundItemId", "status", "createdAt", "updatedAt"],
+      ".indexOn": [
+        "lostItemId",
+        "foundItemId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$matchId": {
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('lostItems').child(data.child('lostItemId').val()).child('reporterId').val() === auth.uid || root.child('foundItems').child(data.child('foundItemId').val()).child('reporterId').val() === auth.uid)",
-        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && newData.child('matchId').val() === $matchId && ((!data.exists() && newData.child('status').val() === 'possible') || (data.exists() && newData.child('lostItemId').val() === data.child('lostItemId').val() && newData.child('foundItemId').val() === data.child('foundItemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() > data.child('updatedAt').val() && ((data.child('status').val() === 'possible' && (newData.child('status').val() === 'under_review' || newData.child('status').val() === 'rejected')) || (data.child('status').val() === 'under_review' && (newData.child('status').val() === 'verified' || newData.child('status').val() === 'rejected')) || (data.child('status').val() === 'verified' && (newData.child('status').val() === 'returned' || newData.child('status').val() === 'rejected')))))",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && newData.child('matchId').val() === $matchId && ((!data.exists() && newData.child('status').val() === 'possible' && root.child('lostItems').child(newData.child('lostItemId').val()).child('status').val() === 'open' && root.child('foundItems').child(newData.child('foundItemId').val()).child('status').val() === 'open' && root.child('lostItems').child(newData.child('lostItemId').val()).child('itemCategory').val() === root.child('foundItems').child(newData.child('foundItemId').val()).child('itemCategory').val() && root.child('lostItems').child(newData.child('lostItemId').val()).child('locationId').val() === root.child('foundItems').child(newData.child('foundItemId').val()).child('locationId').val() && root.child('lostItems').child(newData.child('lostItemId').val()).child('nameNormalized').val() === root.child('foundItems').child(newData.child('foundItemId').val()).child('nameNormalized').val() && root.child('foundItems').child(newData.child('foundItemId').val()).child('foundAt').val() >= root.child('lostItems').child(newData.child('lostItemId').val()).child('lostAt').val() && root.child('foundItems').child(newData.child('foundItemId').val()).child('foundAt').val() <= root.child('lostItems').child(newData.child('lostItemId').val()).child('lostAt').val() + 1209600000) || (data.exists() && newData.child('lostItemId').val() === data.child('lostItemId').val() && newData.child('foundItemId').val() === data.child('foundItemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() > data.child('updatedAt').val() && ((data.child('status').val() === 'possible' && (newData.child('status').val() === 'under_review' || newData.child('status').val() === 'rejected')) || (data.child('status').val() === 'under_review' && (newData.child('status').val() === 'verified' || newData.child('status').val() === 'rejected')) || ((data.child('status').val() === 'possible' || data.child('status').val() === 'under_review' || data.child('status').val() === 'verified') && newData.child('status').val() === 'returned' && newData.parent().parent().child('foundItems').child(data.child('foundItemId').val()).child('status').val() === 'returned' && newData.parent().parent().child('custody').child(data.child('foundItemId').val()).child('returnedAt').isNumber() && newData.parent().parent().child('claimWinners').child(data.child('foundItemId').val()).isString() && newData.parent().parent().child('claims').child(data.child('foundItemId').val()).child(newData.parent().parent().child('claimWinners').child(data.child('foundItemId').val()).val()).child('status').val() === 'approved' && newData.parent().parent().child('lostItems').child(data.child('lostItemId').val()).child('status').val() === 'returned') || (data.child('status').val() === 'verified' && newData.child('status').val() === 'rejected'))))",
         ".validate": "newData.hasChildren(['matchId', 'lostItemId', 'foundItemId', 'status', 'createdAt', 'updatedAt']) && newData.child('matchId').val() === $matchId && newData.child('matchId').val() === newData.child('lostItemId').val() + '_' + newData.child('foundItemId').val()",
-        "matchId": { ".validate": "newData.isString()" },
-        "lostItemId": { ".validate": "newData.isString() && root.child('lostItems').child(newData.val()).exists()" },
-        "foundItemId": { ".validate": "newData.isString() && root.child('foundItems').child(newData.val()).exists()" },
-        "status": { ".validate": "newData.isString() && (newData.val() === 'possible' || newData.val() === 'under_review' || newData.val() === 'verified' || newData.val() === 'rejected' || newData.val() === 'returned')" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "matchId": {
+          ".validate": "newData.isString()"
+        },
+        "lostItemId": {
+          ".validate": "newData.isString() && root.child('lostItems').child(newData.val()).exists()"
+        },
+        "foundItemId": {
+          ".validate": "newData.isString() && root.child('foundItems').child(newData.val()).exists()"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'possible' || newData.val() === 'under_review' || newData.val() === 'verified' || newData.val() === 'rejected' || newData.val() === 'returned')"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "userMatches": {
       "$uid": {
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
         "$matchId": {
-          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.val() === true && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin') && newData.parent().parent().parent().child('itemMatches').child($matchId).exists()",
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && !data.exists() && newData.val() === true && newData.parent().parent().parent().child('itemMatches').child($matchId).exists()",
           ".validate": "newData.isBoolean() && newData.val() === true"
         }
       }
     },
     "claims": {
       "$foundItemId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
         "$claimantUid": {
           ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (auth.uid === $claimantUid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
-          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && ((auth.uid === $claimantUid && root.child('users').child(auth.uid).child('role').val() === 'student' && !data.exists() && newData.child('status').val() === 'pending') || (root.child('users').child(auth.uid).child('role').val() === 'admin' && data.exists() && newData.child('matchId').val() === data.child('matchId').val() && newData.child('evidence').val() === data.child('evidence').val() && newData.child('createdAt').val() === data.child('createdAt').val() && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'rejected')))",
-          ".validate": "newData.hasChildren(['matchId', 'evidence', 'status', 'createdAt']) && newData.child('matchId').isString() && newData.child('evidence').isString() && newData.child('evidence').val().length >= 10 && newData.child('evidence').val().length <= 2000 && newData.child('createdAt').isNumber() && root.child('foundItems').child($foundItemId).exists()",
-          "matchId": { ".validate": "newData.isString()" },
-          "evidence": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//)" },
-          "status": { ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'rejected')" },
-          "rejectionReason": { ".validate": "newData.isString() && newData.val().length <= 500" },
-          "createdAt": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
+          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && ((auth.uid === $claimantUid && root.child('users').child(auth.uid).child('role').val() === 'student' && !data.exists() && root.child('foundItems').child($foundItemId).child('status').val() === 'open' && root.child('foundItems').child($foundItemId).child('reporterId').val() !== auth.uid && newData.child('status').val() === 'pending' && (!newData.child('lostItemId').exists() || root.child('lostItems').child(newData.child('lostItemId').val()).child('reporterId').val() === auth.uid) && newData.parent().parent().parent().child('myClaims').child($claimantUid).child($foundItemId).val() === true && newData.parent().parent().parent().child('notifications').child($claimantUid).child('claim_submitted_' + $foundItemId).exists()) || (auth.uid === $claimantUid && root.child('users').child(auth.uid).child('role').val() === 'student' && data.exists() && data.child('status').val() === 'more_evidence' && newData.child('status').val() === data.child('status').val() && newData.child('evidence').val() === data.child('evidence').val() && newData.child('matchId').val() === data.child('matchId').val() && newData.child('lostItemId').val() === data.child('lostItemId').val() && newData.child('adminRequest').val() === data.child('adminRequest').val() && newData.child('rejectionReason').val() === data.child('rejectionReason').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('additionalEvidence').isString()) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && data.exists() && newData.child('matchId').val() === data.child('matchId').val() && newData.child('lostItemId').val() === data.child('lostItemId').val() && newData.child('evidence').val() === data.child('evidence').val() && newData.child('additionalEvidence').val() === data.child('additionalEvidence').val() && newData.child('createdAt').val() === data.child('createdAt').val() && ((newData.child('status').val() === 'pending' && data.child('status').val() === 'more_evidence') || (newData.child('status').val() === 'more_evidence' && (data.child('status').val() === 'pending' || data.child('status').val() === 'more_evidence') && newData.child('adminRequest').isString() && newData.child('adminRequest').val().length >= 5 && newData.child('adminRequest').val().length <= 1000 && newData.parent().parent().parent().child('notifications').child($claimantUid).child('claim_more_evidence_' + $foundItemId + '_' + $claimantUid).exists()) || (newData.child('status').val() === 'rejected' && (data.child('status').val() === 'pending' || data.child('status').val() === 'more_evidence') && newData.child('rejectionReason').isString() && newData.child('rejectionReason').val().length >= 5 && newData.child('rejectionReason').val().length <= 500 && newData.parent().parent().parent().child('notifications').child($claimantUid).child('claim_rejected_' + $foundItemId + '_' + $claimantUid).exists()) || (newData.child('status').val() === 'approved' && (data.child('status').val() === 'pending' || data.child('status').val() === 'more_evidence') && root.child('foundItems').child($foundItemId).child('custodyStatus').val() === 'received' && !root.child('claimWinners').child($foundItemId).exists() && newData.parent().parent().parent().child('claimWinners').child($foundItemId).val() === $claimantUid && newData.parent().parent().parent().child('notifications').child($claimantUid).child('claim_approved_' + $foundItemId + '_' + $claimantUid).exists()))))",
+          ".validate": "newData.hasChildren(['evidence', 'status', 'createdAt']) && newData.child('evidence').isString() && newData.child('evidence').val().length >= 10 && newData.child('evidence').val().length <= 2000 && newData.child('createdAt').isNumber() && root.child('foundItems').child($foundItemId).exists()",
+          "matchId": {
+            ".validate": "newData.isString() && root.child('itemMatches').child(newData.val()).child('foundItemId').val() === $foundItemId && (!newData.parent().child('lostItemId').exists() || root.child('itemMatches').child(newData.val()).child('lostItemId').val() === newData.parent().child('lostItemId').val())"
+          },
+          "lostItemId": {
+            ".validate": "newData.isString() && root.child('lostItems').child(newData.val()).child('reporterId').val() === $claimantUid"
+          },
+          "evidence": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//)"
+          },
+          "status": {
+            ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'more_evidence' || newData.val() === 'approved' || newData.val() === 'rejected')"
+          },
+          "rejectionReason": {
+            ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 500"
+          },
+          "adminRequest": {
+            ".validate": "newData.isString() && newData.val().length <= 1000"
+          },
+          "additionalEvidence": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "myClaims": {
+      "$uid": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "$foundItemId": {
+          ".write": "auth != null && auth.uid === $uid && root.child('users').child(auth.uid).child('role').val() === 'student' && root.child('users').child(auth.uid).child('isActive').val() === true && !data.exists() && newData.isBoolean() && newData.val() === true && newData.parent().parent().parent().child('claims').child($foundItemId).child($uid).exists()",
+          ".validate": "newData.isBoolean() && newData.val() === true"
+        }
+      }
+    },
+    "custody": {
+      "$foundItemId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && (( !data.exists() && newData.child('receivedBy').val() === auth.uid && newData.child('receivedAt').isNumber() && newData.child('storageLocation').isString() && newData.child('storageLocation').val().length >= 1 && newData.parent().parent().child('foundItems').child($foundItemId).child('custodyStatus').val() === 'received' && newData.parent().parent().child('custodyHistory').child($foundItemId).child('received').child('action').val() === 'received') || (data.exists() && !data.child('returnedAt').exists() && newData.child('receivedAt').val() === data.child('receivedAt').val() && newData.child('receivedBy').val() === data.child('receivedBy').val() && newData.child('storageLocation').val() === data.child('storageLocation').val() && newData.child('internalNotes').val() === data.child('internalNotes').val() && newData.child('returnedAt').isNumber() && newData.child('returnedBy').val() === auth.uid && newData.child('claimantUid').val() === newData.parent().parent().child('claimWinners').child($foundItemId).val() && newData.child('returnNotes').isString() && newData.parent().parent().child('foundItems').child($foundItemId).child('status').val() === 'returned' && newData.parent().parent().child('custodyHistory').child($foundItemId).child('returned').child('actorUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['receivedAt', 'receivedBy', 'storageLocation'])",
+        "receivedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "receivedBy": {
+          ".validate": "newData.isString()"
+        },
+        "storageLocation": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+        },
+        "internalNotes": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "returnedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "returnedBy": {
+          ".validate": "newData.isString()"
+        },
+        "claimantUid": {
+          ".validate": "newData.isString()"
+        },
+        "returnNotes": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "custodyHistory": {
+      "$foundItemId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
+        "$eventId": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && !data.exists() && newData.exists() && newData.child('actorUid').val() === auth.uid && (($eventId === 'received' && newData.child('action').val() === 'received' && newData.parent().parent().parent().child('foundItems').child($foundItemId).child('custodyStatus').val() === 'received' && newData.parent().parent().parent().child('custody').child($foundItemId).child('receivedAt').isNumber()) || ($eventId === 'returned' && newData.child('action').val() === 'returned' && newData.parent().parent().parent().child('foundItems').child($foundItemId).child('status').val() === 'returned' && newData.parent().parent().parent().child('custody').child($foundItemId).child('returnedAt').isNumber()))",
+          ".validate": "newData.hasChildren(['action', 'actorUid', 'createdAt']) && (newData.child('action').val() === 'received' || newData.child('action').val() === 'returned')",
+          "action": {
+            ".validate": "newData.isString() && (newData.val() === 'received' || newData.val() === 'returned')"
+          },
+          "actorUid": {
+            ".validate": "newData.isString()"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
     "claimWinners": {
       "$foundItemId": {
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('claims').child($foundItemId).child(auth.uid).exists())",
-        ".write": "auth != null && !data.exists() && newData.isString() && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && root.child('claims').child($foundItemId).child(newData.val()).exists()",
+        ".write": "auth != null && !data.exists() && newData.isString() && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.parent().parent().child('claims').child($foundItemId).child(newData.val()).child('status').val() === 'approved' && newData.parent().parent().child('foundItems').child($foundItemId).child('custodyStatus').val() === 'received'",
         ".validate": "newData.isString() && newData.val().length > 0"
       }
     },
     "auditLogs": {
-      ".indexOn": ["actorId", "entityType", "entityId", "createdAt"],
+      ".indexOn": [
+        "actorId",
+        "entityType",
+        "entityId",
+        "createdAt"
+      ],
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$logId": {
         ".write": "auth != null && !data.exists() && newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.child('actorId').val() === auth.uid",
         ".validate": "newData.hasChildren(['logId', 'actorId', 'actorRole', 'action', 'entityType', 'entityId', 'summary', 'createdAt']) && newData.child('logId').val() === $logId",
-        "logId": { ".validate": "newData.isString()" },
-        "actorId": { ".validate": "newData.isString()" },
-        "actorRole": { ".validate": "newData.isString() && newData.val() === 'admin'" },
-        "action": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
-        "entityType": { ".validate": "newData.isString() && (newData.val() === 'complaint' || newData.val() === 'user' || newData.val() === 'category' || newData.val() === 'location' || newData.val() === 'lost_item' || newData.val() === 'found_item' || newData.val() === 'item_match' || newData.val() === 'settings')" },
-        "entityId": { ".validate": "newData.isString() && newData.val().length <= 128" },
-        "summary": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 500" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "logId": {
+          ".validate": "newData.isString()"
+        },
+        "actorId": {
+          ".validate": "newData.isString()"
+        },
+        "actorRole": {
+          ".validate": "newData.isString() && newData.val() === 'admin'"
+        },
+        "action": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80"
+        },
+        "entityType": {
+          ".validate": "newData.isString() && (newData.val() === 'complaint' || newData.val() === 'user' || newData.val() === 'category' || newData.val() === 'itemCategory' || newData.val() === 'location' || newData.val() === 'lost_item' || newData.val() === 'found_item' || newData.val() === 'item_match' || newData.val() === 'settings')"
+        },
+        "entityId": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "summary": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 500"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "settings": {
@@ -288,11 +818,50 @@
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
         ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists()",
         ".validate": "newData.hasChildren(['referencePrefix', 'lostFoundMatchThreshold'])",
-        "referencePrefix": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{2,5}$/)" },
-        "lostFoundMatchThreshold": { ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 100" },
-        "updatedBy": { ".validate": "newData.isString()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "referencePrefix": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{2,5}$/)"
+        },
+        "lostFoundMatchThreshold": {
+          ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 100"
+        },
+        "campusName": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "campusAddress": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "officeHours": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "updatedBy": {
+          ".validate": "newData.isString()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "lostFound": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists()",
+        ".validate": "newData.hasChildren(['officeName', 'officeLocation', 'handoverInstructions', 'collectionInstructions'])",
+        "officeName": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "officeLocation": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "handoverInstructions": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "collectionInstructions": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

@@ -11,6 +11,6 @@
     android:paddingTop="@dimen/space_1"
     android:paddingBottom="@dimen/space_1"
     android:text="@string/status_submitted"
-    android:textColor="@color/primary"
+    android:textColor="@color/primary_link"
     android:textSize="@dimen/text_caption"
     android:textStyle="bold" />

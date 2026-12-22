@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,12 +15,16 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.database.DataSnapshot;
 import com.unifix.R;
 import com.unifix.adapters.StaffAdapter;
 import com.unifix.databinding.FragmentStaffManagementBinding;
+import com.unifix.models.Complaint;
 import com.unifix.models.User;
+import com.unifix.repositories.ComplaintRepository;
 import com.unifix.repositories.StaffRepository;
 import com.unifix.services.AuthErrorMessages;
 import com.unifix.services.AuthNavigator;
@@ -29,14 +34,17 @@ import com.unifix.validation.AuthValidation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class StaffManagementFragment extends Fragment {
     private FragmentStaffManagementBinding binding;
     private final StaffRepository staffRepository = new StaffRepository();
+    private final ComplaintRepository complaintRepository = new ComplaintRepository();
     private StaffAdapter staffAdapter;
     private boolean createInProgress;
-    private boolean deactivationInProgress;
+    private boolean staffUpdateInProgress;
 
     public StaffManagementFragment() {
         super(R.layout.fragment_staff_management);
@@ -65,7 +73,17 @@ public final class StaffManagementFragment extends Fragment {
 
         binding.toolbar.setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
-        staffAdapter = new StaffAdapter(this::confirmDeactivation);
+        staffAdapter = new StaffAdapter(new StaffAdapter.OnStaffActionListener() {
+            @Override
+            public void onEdit(@NonNull User staff) {
+                showEditStaffDialog(staff);
+            }
+
+            @Override
+            public void onToggleActive(@NonNull User staff) {
+                confirmToggleActive(staff);
+            }
+        });
         binding.staffList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.staffList.setAdapter(staffAdapter);
         binding.createStaffButton.setOnClickListener(ignored -> createStaff());
@@ -138,24 +156,32 @@ public final class StaffManagementFragment extends Fragment {
                 });
     }
 
-    private void confirmDeactivation(@NonNull User staff) {
-        if (deactivationInProgress || binding == null || !staff.getIsActive()) {
+    private void confirmToggleActive(@NonNull User staff) {
+        if (staffUpdateInProgress || binding == null) {
             return;
         }
+        boolean activating = !staff.getIsActive();
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.staff_deactivate_action)
-                .setMessage(R.string.staff_deactivate_confirmation)
+                .setTitle(activating
+                        ? R.string.staff_activate_action
+                        : R.string.staff_deactivate_action)
+                .setMessage(activating
+                        ? R.string.staff_activate_confirmation
+                        : R.string.staff_deactivate_confirmation)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.staff_deactivate_action,
-                        (dialog, which) -> deactivateStaff(staff))
+                .setPositiveButton(
+                        activating
+                                ? R.string.staff_activate_action
+                                : R.string.staff_deactivate_action,
+                        (dialog, which) -> setStaffActive(staff, activating))
                 .show();
     }
 
-    private void deactivateStaff(@NonNull User staff) {
-        if (deactivationInProgress || binding == null) {
+    private void setStaffActive(@NonNull User staff, boolean active) {
+        if (staffUpdateInProgress || binding == null) {
             return;
         }
-        deactivationInProgress = true;
+        staffUpdateInProgress = true;
         staffAdapter.setPendingUid(staff.getUid());
         FirebaseServices.awaitDatabaseConnection()
                 .addOnCompleteListener(requireActivity(), connectionTask -> {
@@ -164,16 +190,16 @@ public final class StaffManagementFragment extends Fragment {
                     }
                     if (!connectionTask.isSuccessful()
                             || !Boolean.TRUE.equals(connectionTask.getResult())) {
-                        finishDeactivation();
+                        finishStaffUpdate();
                         showListError(getString(R.string.offline_submission_blocked));
                         return;
                     }
-                    staffRepository.deactivateStaff(staff.getUid())
+                    staffRepository.setStaffActive(staff.getUid(), active)
                             .addOnCompleteListener(requireActivity(), updateTask -> {
                                 if (!isAdded() || binding == null) {
                                     return;
                                 }
-                                finishDeactivation();
+                                finishStaffUpdate();
                                 if (!updateTask.isSuccessful()) {
                                     showListError(AuthErrorMessages.fromDatabase(
                                             updateTask.getException()));
@@ -181,7 +207,123 @@ public final class StaffManagementFragment extends Fragment {
                                 }
                                 Snackbar.make(
                                         binding.getRoot(),
-                                        R.string.staff_deactivated,
+                                        active
+                                                ? R.string.staff_activated
+                                                : R.string.staff_deactivated,
+                                        Snackbar.LENGTH_LONG).show();
+                                loadStaff();
+                            });
+                });
+    }
+
+    private void showEditStaffDialog(@NonNull User staff) {
+        if (staffUpdateInProgress || binding == null) return;
+        LinearLayout form = new LinearLayout(requireContext());
+        form.setOrientation(LinearLayout.VERTICAL);
+        int padding = getResources().getDimensionPixelSize(R.dimen.space_4);
+        form.setPadding(padding, padding, padding, 0);
+        TextInputLayout name = editInput(R.string.full_name_label, android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        TextInputLayout phone = editInput(R.string.mobile_label, android.text.InputType.TYPE_CLASS_PHONE);
+        TextInputLayout department = editInput(
+                R.string.department_label,
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        TextInputLayout specialization = editInput(
+                R.string.staff_specialization_label,
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        name.getEditText().setText(staff.getName());
+        phone.getEditText().setText(staff.getPhone());
+        department.getEditText().setText(staff.getDepartment());
+        specialization.getEditText().setText(staff.getSpecialization());
+        form.addView(name);
+        form.addView(phone);
+        form.addView(department);
+        form.addView(specialization);
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.staff_edit_action)
+                .setView(form)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save_action, null)
+                .create();
+        dialog.setOnShowListener(ignored ->
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener(button ->
+                                saveStaffEdit(staff, name, phone, department, specialization, dialog)));
+        dialog.show();
+    }
+
+    private TextInputLayout editInput(int hint, int inputType) {
+        TextInputLayout layout = new TextInputLayout(
+                requireContext(),
+                null,
+                com.google.android.material.R.attr.textInputOutlinedStyle);
+        layout.setHint(hint);
+        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = getResources().getDimensionPixelSize(R.dimen.space_2);
+        layout.setLayoutParams(params);
+        TextInputEditText editText = new TextInputEditText(requireContext());
+        editText.setInputType(inputType);
+        editText.setSingleLine(true);
+        layout.addView(editText);
+        return layout;
+    }
+
+    private void saveStaffEdit(
+            User staff,
+            TextInputLayout name,
+            TextInputLayout phone,
+            TextInputLayout department,
+            TextInputLayout specialization,
+            androidx.appcompat.app.AlertDialog dialog
+    ) {
+        String nameValue = inputText(name).trim();
+        String phoneValue = inputText(phone).trim();
+        String departmentValue = inputText(department).trim();
+        String specializationValue = inputText(specialization).trim();
+        name.setError(AuthValidation.validateName(nameValue));
+        phone.setError(AuthValidation.validatePhone(phoneValue));
+        department.setError(AuthValidation.validateRequired(departmentValue, "department", 100));
+        specialization.setError(
+                AuthValidation.validateRequired(specializationValue, "specialization", 100));
+        if (name.getError() != null
+                || phone.getError() != null
+                || department.getError() != null
+                || specialization.getError() != null) {
+            return;
+        }
+        if (staffUpdateInProgress || binding == null) return;
+        staffUpdateInProgress = true;
+        staffAdapter.setPendingUid(staff.getUid());
+        FirebaseServices.awaitDatabaseConnection().addOnCompleteListener(
+                requireActivity(),
+                connectionTask -> {
+                    if (!isAdded() || binding == null) return;
+                    if (!connectionTask.isSuccessful()
+                            || !Boolean.TRUE.equals(connectionTask.getResult())) {
+                        finishStaffUpdate();
+                        showListError(getString(R.string.offline_submission_blocked));
+                        return;
+                    }
+                    staffRepository.updateStaffProfile(
+                                    staff.getUid(),
+                                    nameValue,
+                                    phoneValue,
+                                    departmentValue,
+                                    specializationValue)
+                            .addOnCompleteListener(requireActivity(), task -> {
+                                if (!isAdded() || binding == null) return;
+                                finishStaffUpdate();
+                                if (!task.isSuccessful()) {
+                                    showListError(AuthErrorMessages.fromDatabase(task.getException()));
+                                    return;
+                                }
+                                dialog.dismiss();
+                                Snackbar.make(
+                                        binding.getRoot(),
+                                        R.string.staff_profile_saved,
                                         Snackbar.LENGTH_LONG).show();
                                 loadStaff();
                             });
@@ -212,12 +354,43 @@ public final class StaffManagementFragment extends Fragment {
                 }
             }
             staff.sort(Comparator.comparing(User::getName, String.CASE_INSENSITIVE_ORDER));
-            staffAdapter.submitList(staff);
-            if (staff.isEmpty()) {
-                binding.staffListMessage.setText(R.string.staff_list_empty);
-                binding.staffListMessage.setVisibility(View.VISIBLE);
-            }
+            loadStaffWorkloads(staff);
         });
+    }
+
+    private void loadStaffWorkloads(List<User> staff) {
+        complaintRepository.getAllAdminComplaints().addOnCompleteListener(
+                requireActivity(),
+                task -> {
+                    if (!isAdded() || binding == null) return;
+                    staffAdapter.submitList(staff);
+                    if (!task.isSuccessful() || task.getResult() == null) {
+                        staffAdapter.setWorkloads(null);
+                        showListError(AuthErrorMessages.fromDatabase(task.getException()));
+                        return;
+                    }
+                    Map<String, int[]> workloads = new HashMap<>();
+                    for (DataSnapshot child : task.getResult().getChildren()) {
+                        Complaint complaint = child.getValue(Complaint.class);
+                        if (complaint == null || complaint.getAssignedStaffId() == null) continue;
+                        int[] counts = workloads.computeIfAbsent(
+                                complaint.getAssignedStaffId(),
+                                ignored -> new int[2]);
+                        if (Complaint.STATUS_ASSIGNED.equals(complaint.getStatus())
+                                || Complaint.STATUS_IN_PROGRESS.equals(complaint.getStatus())) {
+                            counts[0]++;
+                        } else if (Complaint.STATUS_RESOLVED.equals(complaint.getStatus())
+                                || Complaint.STATUS_CLOSED.equals(complaint.getStatus())) {
+                            counts[1]++;
+                        }
+                    }
+                    staffAdapter.setWorkloads(workloads);
+                    binding.retryStaffListButton.setVisibility(View.GONE);
+                    if (staff.isEmpty()) {
+                        binding.staffListMessage.setText(R.string.staff_list_empty);
+                        binding.staffListMessage.setVisibility(View.VISIBLE);
+                    }
+                });
     }
 
     private boolean hasValidationErrors() {
@@ -258,9 +431,15 @@ public final class StaffManagementFragment extends Fragment {
                 inProgress ? R.string.staff_creating : R.string.staff_create_action);
     }
 
-    private void finishDeactivation() {
-        deactivationInProgress = false;
+    private void finishStaffUpdate() {
+        staffUpdateInProgress = false;
         staffAdapter.setPendingUid(null);
+    }
+
+    private static String inputText(TextInputLayout layout) {
+        return layout.getEditText() == null || layout.getEditText().getText() == null
+                ? ""
+                : layout.getEditText().getText().toString();
     }
 
     private void clearForm() {

@@ -91,7 +91,7 @@
             android:layout_height="@dimen/touch_target_minimum"
             android:gravity="end|center_vertical"
             android:text="@string/forgot_password_link"
-            android:textColor="@color/primary"
+            android:textColor="@color/primary_link"
             android:textSize="@dimen/text_body" />
 
         <com.google.android.material.button.MaterialButton
@@ -145,7 +145,7 @@
                 android:paddingStart="@dimen/space_2"
                 android:paddingEnd="@dimen/space_2"
                 android:text="@string/register_link"
-                android:textColor="@color/primary"
+                android:textColor="@color/primary_link"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

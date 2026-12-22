@@ -23,6 +23,71 @@
   text-rendering: optimizeLegibility;
 }
 
+html.dark {
+  color-scheme: dark;
+  --color-background: #0b1220;
+  --color-surface: #111827;
+  --color-primary-text: #e2e8f0;
+  --color-secondary: #94a3b8;
+  --color-border: #334155;
+}
+
+html.dark body {
+  color: #e2e8f0;
+  background: #0b1220;
+}
+
+html.dark .text-navy {
+  color: #e2e8f0;
+}
+
+html.dark .bg-white {
+  background-color: #111827;
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgb(17 24 39 / 95%);
+}
+
+html.dark .bg-slate-50,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #1e293b;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #334155;
+}
+
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/50 {
+  background-color: #172554;
+}
+
+html.dark .bg-green-50 {
+  background-color: #052e16;
+}
+
+html.dark .bg-amber-50 {
+  background-color: #451a03;
+}
+
+html.dark .bg-red-50 {
+  background-color: #450a0a;
+}
+
+html.dark .text-green-700 {
+  color: #86efac;
+}
+
+html.dark .text-amber-900 {
+  color: #fde68a;
+}
+
+html.dark .text-error {
+  color: #fca5a5;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;

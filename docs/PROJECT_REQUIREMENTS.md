@@ -12,13 +12,13 @@ UniFix is a campus issue reporting and resolution system with student, administr
 - Web: React, Vite, TypeScript, Tailwind CSS, administrator access only.
 - Backend: Firebase Authentication (Email/Password), Realtime Database, Hosting, and local emulators.
 - Billing: Firebase Spark only. No Firebase Storage, Cloud Firestore, Cloud Functions requiring billing, FCM, SMS, paid services, or alternate file storage.
-- Images/files: no camera, gallery, upload, attachment, placeholder, Base64, or binary data. Photograph upload is future scope and requires explicit architecture approval.
+- Photos: one required JPEG photo per complaint and found report; lost reports may include one. Use Android camera/gallery pickers, resize to a 1,024px longest side, compress to about 150 KB (reject above 200 KB), and store Base64 under `images/` in Realtime Database. Never put image data in public records. Firebase Storage remains excluded.
 - Preserve the existing package `com.unifix`, Gradle configuration, theme, components, layouts, and Firebase configuration. Android and web use project `unifix-da87c`.
 - No deployment or billing change without explicit approval.
 
 ## Roles and identity
 
-- **Student:** authenticated self-registration, complaint reporting/tracking, notifications, feedback, and text-only Lost & Found reports.
+- **Student:** authenticated self-registration, complaint reporting/tracking, notifications, feedback, and Lost & Found reports with optional Lost photos and required Found photos.
 - **Administrator:** review, reject, assign/reassign, and close complaints; manage campus data and Lost & Found.
 - **Maintenance staff:** see assigned work, accept/start work, submit text progress notes, and resolve work with mandatory notes.
 - Passwords are managed only by Firebase Authentication. User profiles use `uid`, `name`, `email`, optional `phone`, `role`, optional academic/contact fields, `isActive`, `createdAt`, and `updatedAt`.
@@ -36,7 +36,9 @@ Priorities are `low`, `medium`, `high`. Status values are `submitted`, `under_re
 
 ## Lost & Found
 
-Lost/found reports use item name, category, detailed text, location, and lost/found time. Matching is rule-based on name, category, location, date proximity, and description keywords. Private ownership evidence is text-only under `claims/{foundItemId}/{claimantUid}`. Use vector icons, never item photographs.
+Lost and Found reports use separate student screens, active `itemCategories` and `locations`, public descriptions, event date/time, and the existing stable `itemCategory` field. One compressed Base64 photo is required for Found and optional for Lost; photo data is stored separately from reports. Browse and My Reports use bounded queries, and details load full photos only when opened. Legacy reports retain their original category IDs/names.
+
+Students only read matches referenced by `userMatches/{uid}` and `itemMatches`; they do not create or decide matches. With no admin-provided match data, the app shows a true empty state and does not claim matching works end-to-end. A student may make one private text-evidence claim for any open Found item not reported by them; no match is required. The claim and `myClaims/{uid}/{foundItemId}` index are written atomically, and duplicate claims are not overwritten. A claimant may update only `additionalEvidence` while the claim status is `more_evidence`; claim evidence is visible only to its claimant and active admins. Identity-card and wallet photos remain private to their reporter and admins.
 
 ## Security and operations
 
@@ -47,4 +49,4 @@ Lost/found reports use item name, category, detailed text, location, and lost/fo
 
 ## Phase boundary
 
-Phases 1–3 establish project setup, design foundations, Firebase clients, schema, rules, and emulators. Phase 4 implements Android authentication, profile/session handling and role routing, plus active-admin web authentication. Business workflows remain later approved phases. Photograph upload remains future scope.
+The Android student Lost & Found reporting, browse, details, matches, claim, and request screens are implemented without starting additional admin, staff, or web phases. Further project phases remain future scope and require approval. The broader project still requires authorized interactive account testing before relying on live behavior. Do not deploy rules, submit test data to production, or begin another project phase without approval.

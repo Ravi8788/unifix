@@ -35,7 +35,23 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_2"
             android:textAppearance="@style/TextAppearance.UniFix.Caption"
-            android:textColor="@color/primary" />
+            android:textColor="@color/primary_link" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/staff_workload"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1"
+            android:textAppearance="@style/TextAppearance.UniFix.Caption"
+            android:textColor="@color/secondary_text" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/edit_staff_button"
+            style="@style/Widget.UniFix.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:text="@string/staff_edit_action" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/deactivate_staff_button"

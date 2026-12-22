@@ -32,6 +32,7 @@ dependencies {
     implementation "com.google.firebase:firebase-database"
 
     implementation "androidx.appcompat:appcompat:1.8.0"
+    implementation "androidx.exifinterface:exifinterface:1.4.2"
     implementation "androidx.constraintlayout:constraintlayout:2.2.2"
     implementation "androidx.core:core:1.20.0"
     implementation "androidx.core:core-splashscreen:1.2.0"

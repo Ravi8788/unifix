@@ -3,13 +3,18 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { adminSections } from "../../constants/navigation";
 
-function titleFor(path: string): string {
-  return adminSections.find((section) => section.path === path)?.label ?? "Page";
+function sectionFor(path: string) {
+  return adminSections
+    .filter((section) => section.path === "/" ? path === "/" : path.startsWith(section.path))
+    .sort((left, right) => right.path.length - left.path.length)[0];
 }
 
 export function Breadcrumbs() {
   const { pathname } = useLocation();
-  const currentTitle = titleFor(pathname);
+  const section = sectionFor(pathname);
+  const isComplaintDetail = /^\/complaints\/[^/]+$/.test(pathname);
+  const currentTitle = isComplaintDetail ? "Complaint details" : section?.label ?? "Page";
+  const parentPath = isComplaintDetail ? "/complaints" : section?.path ?? "/";
 
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-secondary">
@@ -19,6 +24,14 @@ export function Breadcrumbs() {
       {pathname !== "/" && (
         <>
           <ChevronRight aria-hidden="true" size={15} />
+          {isComplaintDetail && (
+            <>
+              <Link className="rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" to={parentPath}>
+                Complaints
+              </Link>
+              <ChevronRight aria-hidden="true" size={15} />
+            </>
+          )}
           <span aria-current="page" className="font-medium text-navy">
             {currentTitle}
           </span>

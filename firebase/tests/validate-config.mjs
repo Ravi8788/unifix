@@ -126,10 +126,12 @@ check("Android and web initialize only Firebase Authentication and Realtime Data
   assert.doesNotMatch(webConfig, /@firebase\/storage|firebase\/storage|firestore|analytics/i);
 });
 
-check("Android source contains no image-upload UI, API, or permissions", () => {
+check("Android photos use local pickers without Storage SDKs or broad media permissions", () => {
   const sourceFiles = collectFiles(path.join(rootDir, "android-app/app/src/main"));
   const sourceText = sourceFiles.map((file) => fs.readFileSync(file, "utf8")).join("\n");
-  assert.doesNotMatch(sourceText, /firebase-storage|firebase\/storage|FirebaseStorage|imagePath|photoStoragePath|component_image_upload/i);
+  assert.match(sourceText, /PhotoAttachmentController/);
+  assert.match(sourceText, /TakePicture/);
+  assert.doesNotMatch(sourceText, /firebase-storage|firebase\/storage|FirebaseStorage/i);
   assert.doesNotMatch(sourceText, /android\.permission\.(CAMERA|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES)/);
 });
 
@@ -164,7 +166,7 @@ check("Complaint Java and TypeScript models match the approved exact fields", ()
   assert.equal(constants.complaintPriorities.includes("critical"), false);
 });
 
-check("Complaint history model and rules use only text-based progress fields", () => {
+check("Complaint history remains text-only and photo data uses a separate path", () => {
   const java = fs.readFileSync(path.join(rootDir, "android-app/app/src/main/java/com/unifix/models/ComplaintUpdate.java"), "utf8");
   const ts = fs.readFileSync(path.join(rootDir, "admin-web/src/types/complaint.ts"), "utf8");
   const javaFields = [...java.matchAll(/private\s+[\w<>]+\s+(\w+);/g)].map((match) => match[1]);
@@ -176,9 +178,12 @@ check("Complaint history model and rules use only text-based progress fields", (
   assert.ok(dbRules.rules.complaintUpdates.$complaintId.$updateId.notes);
   assert.equal("photoStoragePath" in dbRules.rules.complaintUpdates.$complaintId.$updateId, false);
   assert.ok(dbRules.rules.complaintCommits.$complaintId[".write"]);
+  assert.ok(dbRules.rules.images);
+  assert.equal(".read" in dbRules.rules.images, false);
+  assert.equal(".read" in dbRules.rules.imageThumbs, false);
 });
 
-check("Complaint rules enforce the approved priorities, status lifecycle, and deny unknown/photo fields", () => {
+check("Complaint rules enforce priorities and lifecycle without embedding image data", () => {
   const complaints = dbRules.rules.complaints.$complaintId;
   assert.ok(complaints.priority[".validate"].includes("'low'"));
   assert.ok(complaints.priority[".validate"].includes("'medium'"));

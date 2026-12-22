@@ -75,18 +75,21 @@ public final class LoginFragment extends Fragment {
             return;
         }
         setLoading(true);
+        UserSession.setState(UserSession.State.LOADING);
         FirebaseServices.auth().signInWithEmailAndPassword(email.trim(), password)
                 .addOnCompleteListener(requireActivity(), task -> {
                     if (!isAdded() || binding == null) {
                         return;
                     }
                     if (!task.isSuccessful()) {
+                        UserSession.setState(UserSession.State.SIGNED_OUT_OR_EXPIRED);
                         setLoading(false);
                         showMessage(AuthErrorMessages.fromAuth(task.getException()));
                         return;
                     }
                     FirebaseUser firebaseUser = FirebaseServices.auth().getCurrentUser();
                     if (firebaseUser == null) {
+                        UserSession.setState(UserSession.State.SIGNED_OUT_OR_EXPIRED);
                         setLoading(false);
                         showMessage("We couldn't verify your session. Please sign in again.");
                         return;
@@ -96,6 +99,7 @@ public final class LoginFragment extends Fragment {
     }
 
     private void loadProfile(FirebaseUser firebaseUser) {
+        UserSession.setState(UserSession.State.LOADING);
         userRepository.getProfile(firebaseUser.getUid()).addOnCompleteListener(
                 requireActivity(),
                 task -> {
@@ -103,38 +107,52 @@ public final class LoginFragment extends Fragment {
                         return;
                     }
                     if (!task.isSuccessful()) {
-                        finishWithError(AuthErrorMessages.fromDatabase(task.getException()));
+                        com.google.firebase.database.DatabaseError error =
+                                com.google.firebase.database.DatabaseError.fromException(
+                                        task.getException());
+                        UserSession.recordDatabaseError(error);
+                        setLoading(false);
+                        showMessage(AuthErrorMessages.fromDatabase(
+                                error, "users/" + firebaseUser.getUid()));
                         return;
                     }
                     DataSnapshot snapshot = task.getResult();
-                    User user = snapshot == null ? null : snapshot.getValue(User.class);
-                    if (user == null) {
+                    UserSession.State state = UserSession.resolveProfile(
+                            firebaseUser.getUid(), snapshot);
+                    if (state == UserSession.State.MISSING_PROFILE) {
+                        setLoading(false);
                         Bundle profile = new Bundle();
                         profile.putString("feedback", "Complete your profile to continue.");
                         AuthNavigator.openCompleteProfile(this, profile);
                         return;
                     }
-                    if (!user.getIsActive()) {
+                    if (state == UserSession.State.INACTIVE) {
                         FirebaseServices.auth().signOut();
-                        UserSession.clear();
-                        finishWithError("This account is inactive. Contact your campus administrator.");
+                        UserSession.setState(UserSession.State.INACTIVE);
+                        setLoading(false);
+                        showMessage(getString(R.string.account_inactive));
                         return;
                     }
-                    if (!isSupportedRole(user.getRole()) || !firebaseUser.getUid().equals(user.getUid())) {
+                    if (state == UserSession.State.INCORRECT_ROLE) {
                         FirebaseServices.auth().signOut();
-                        UserSession.clear();
-                        finishWithError("Your account profile is incomplete. Contact your campus administrator.");
+                        setLoading(false);
+                        showMessage("This account has an unrecognized role. Role must be student, admin or staff.");
+                        return;
+                    }
+                    if (state != UserSession.State.ACTIVE) {
+                        setLoading(false);
+                        showMessage(getString(R.string.profile_invalid));
+                        return;
+                    }
+                    User user = UserSession.getCurrentUser();
+                    if (user == null) {
+                        UserSession.setState(UserSession.State.INVALID_PROFILE);
+                        setLoading(false);
+                        showMessage(getString(R.string.profile_invalid));
                         return;
                     }
                     AuthNavigator.openRoleDashboard(this, user);
                 });
-    }
-
-    private void finishWithError(String message) {
-        setLoading(false);
-        FirebaseServices.auth().signOut();
-        UserSession.clear();
-        showMessage(message);
     }
 
     private void setLoading(boolean loading) {
@@ -151,12 +169,6 @@ public final class LoginFragment extends Fragment {
 
     private static String text(android.widget.EditText field) {
         return field == null || field.getText() == null ? "" : field.getText().toString();
-    }
-
-    private static boolean isSupportedRole(String role) {
-        return User.ROLE_STUDENT.equals(role)
-                || User.ROLE_ADMIN.equals(role)
-                || User.ROLE_STAFF.equals(role);
     }
 
     @Override

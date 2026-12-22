@@ -114,13 +114,67 @@ public final class StaffRepository {
     }
 
     public Task<Void> deactivateStaff(String uid) {
+        return setStaffActive(uid, false);
+    }
+
+    public Task<Void> setStaffActive(String uid, boolean active) {
+        return FirebaseServices.ensureActiveAdminProfile()
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) throw task.getException();
+                    return setStaffActiveMutation(uid, active);
+                });
+    }
+
+    private Task<Void> setStaffActiveMutation(String uid, boolean active) {
+        DatabaseReference root = FirebaseServices.database().getReference();
         Map<String, Object> updates = new HashMap<>();
-        updates.put("isActive", false);
-        updates.put("updatedAt", ServerValue.TIMESTAMP);
-        return FirebaseServices.database()
-                .getReference("users")
-                .child(uid)
-                .updateChildren(updates);
+        updates.put("users/" + uid + "/isActive", active);
+        updates.put("users/" + uid + "/updatedAt", ServerValue.TIMESTAMP);
+        AuditLogRepository.addToUpdates(
+                updates,
+                active ? "staff_activated" : "staff_deactivated",
+                "user",
+                uid,
+                "Staff access " + (active ? "activated." : "deactivated."));
+        return root.updateChildren(updates);
+    }
+
+    public Task<Void> updateStaffProfile(
+            String uid,
+            String name,
+            String phone,
+            String department,
+            String specialization
+    ) {
+        return FirebaseServices.ensureActiveAdminProfile()
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) throw task.getException();
+                    return updateStaffProfileMutation(
+                            uid, name, phone, department, specialization);
+                });
+    }
+
+    private Task<Void> updateStaffProfileMutation(
+            String uid,
+            String name,
+            String phone,
+            String department,
+            String specialization
+    ) {
+        DatabaseReference root = FirebaseServices.database().getReference();
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("users/" + uid + "/name", name.trim());
+        updates.put("users/" + uid + "/phone", phone.trim());
+        updates.put("users/" + uid + "/department", department.trim());
+        updates.put("users/" + uid + "/specialization", specialization.trim());
+        updates.put("users/" + uid + "/updatedAt", ServerValue.TIMESTAMP);
+        AuditLogRepository.addToUpdates(
+                updates,
+                "staff_profile_updated",
+                "user",
+                uid,
+                "Staff profile updated.");
+        return root.updateChildren(updates);
     }
 
     private void writeStaffProfile(
@@ -148,30 +202,37 @@ public final class StaffRepository {
         profile.put("createdAt", ServerValue.TIMESTAMP);
         profile.put("updatedAt", ServerValue.TIMESTAMP);
 
-        DatabaseReference profileReference;
+        DatabaseReference root;
+        Map<String, Object> updates = new HashMap<>();
         try {
-            profileReference = FirebaseServices.database()
-                    .getReference("users")
-                    .child(staffUser.getUid());
+            root = FirebaseServices.database().getReference();
+            updates.put("users/" + staffUser.getUid(), profile);
+            AuditLogRepository.addToUpdates(
+                    updates,
+                    "staff_created",
+                    "user",
+                    staffUser.getUid(),
+                    "Staff profile created.");
         } catch (IllegalStateException exception) {
             deleteNewAuthUser(secondaryApp, secondaryAuth, completion, exception);
             return;
         }
-        profileReference.setValue(profile).addOnCompleteListener(profileTask -> {
-            if (!profileTask.isSuccessful()) {
-                deleteNewAuthUser(
-                        secondaryApp,
-                        secondaryAuth,
-                        completion,
-                        exceptionOrFallback(profileTask.getException()));
-                return;
-            }
-            secondaryAuth.sendPasswordResetEmail(profile.get("email").toString())
-                    .addOnCompleteListener(resetTask -> {
-                        closeSecondaryApp(secondaryApp, secondaryAuth);
-                        completion.setResult(new CreateResult(resetTask.isSuccessful()));
-                    });
-        });
+        root.updateChildren(updates)
+                .addOnCompleteListener(profileTask -> {
+                    if (!profileTask.isSuccessful()) {
+                        deleteNewAuthUser(
+                                secondaryApp,
+                                secondaryAuth,
+                                completion,
+                                exceptionOrFallback(profileTask.getException()));
+                        return;
+                    }
+                    secondaryAuth.sendPasswordResetEmail(profile.get("email").toString())
+                            .addOnCompleteListener(resetTask -> {
+                                closeSecondaryApp(secondaryApp, secondaryAuth);
+                                completion.setResult(new CreateResult(resetTask.isSuccessful()));
+                            });
+                });
     }
 
     private void deleteNewAuthUser(

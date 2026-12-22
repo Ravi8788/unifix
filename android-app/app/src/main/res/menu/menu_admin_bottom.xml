@@ -2,6 +2,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@id/adminDashboard" android:icon="@drawable/ic_dashboard" android:title="@string/nav_dashboard" />
     <item android:id="@id/adminComplaints" android:icon="@drawable/ic_complaints" android:title="@string/nav_complaints" />
+    <item android:id="@id/adminLostFound" android:icon="@drawable/ic_item_category" android:title="@string/nav_lost_found" />
     <item android:id="@id/adminManagement" android:icon="@drawable/ic_management" android:title="@string/nav_management" />
     <item android:id="@id/adminProfile" android:icon="@drawable/ic_profile" android:title="@string/nav_profile" />
 </menu>

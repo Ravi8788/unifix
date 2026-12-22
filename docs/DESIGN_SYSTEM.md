@@ -4,20 +4,23 @@ Android XML and the React admin web app share the approved palette and concise, 
 
 ## Colors
 
-| Token | Hex | Use |
+| Role | Light | Dark |
 | --- | --- | --- |
-| Primary | `#2563EB` | Actions, links, active navigation |
-| Primary Dark | `#1D4ED8` | Pressed/hover states |
-| Navy | `#0F172A` | Headings, primary text |
-| Background | `#F8FAFC` | Screen/page background |
-| Surface | `#FFFFFF` | Cards, fields, dialogs |
-| Secondary Text | `#64748B` | Labels and supporting text |
-| Border | `#E2E8F0` | Separators and outlines |
-| Success | `#16A34A` | Successful/resolved states |
-| Warning | `#D97706` | Review and in-progress states |
-| Error | `#DC2626` | Rejected and validation states |
+| Background | `#F8FAFC` | `#0B1120` |
+| Surface/card | `#FFFFFF` | `#111827` |
+| Elevated surface | `#FFFFFF` | `#1E293B` |
+| Primary text | `#0F172A` | `#F8FAFC` |
+| Secondary text | `#475569` | `#CBD5E1` |
+| Hint | `#64748B` | `#94A3B8` |
+| Primary action | `#2563EB` with white text | `#2563EB` with white text |
+| Link/selected icon | `#2563EB` | `#93C5FD` |
+| Outline | `#64748B` | `#64748B` |
+| Card border | `#E2E8F0` | `#334155` |
+| Success text | `#15803D` | `#4ADE80` |
+| Warning text | `#92400E` | `#FBBF24` |
+| Error text | `#B91C1C` | `#FCA5A5` |
 
-Complaint priority values are `low`, `medium`, and `high`; there is no `critical` priority. Status badges map to consistent semantic colors.
+Android uses Material 3 DayNight resources to follow the device theme. Normal text must meet 4.5:1 contrast; inputs, dropdowns, dialogs, disabled controls, system bars, and navigation are checked in both resource modes. Complaint priority values are `low`, `medium`, and `high`; status badges map to consistent semantic colors.
 
 ## Layout and typography
 
@@ -34,7 +37,7 @@ Toolbar/notifications, role navigation, dashboard and statistic cards, complaint
 
 Authentication screens reuse the established Material form layouts: login, password visibility, registration, password reset, profile completion, and profile editing. Loading and friendly error states are shown inline; role dashboards are selected from the authenticated active profile. The web panel is login-protected and displays a dedicated unauthorized state to non-admin accounts.
 
-All complaint and Lost & Found forms are text-based. There are no camera/gallery controls, photo previews, upload progress indicators, or empty image containers. Item/category icons are vector illustrations, not item photographs.
+Complaint forms require one photo. Found reports require a photo and Lost reports may include one. A shared dashed-border picker offers camera and system gallery actions, a preview, Retake/Remove controls, and inline processing/validation states. Photos are corrected for EXIF rotation and compressed off the main thread; photo data is not embedded in list records. Do not photograph ID numbers, bank cards, or other private details. Category icons remain the fallback for hidden private-category thumbnails.
 
 ## Responsive web behavior
 
@@ -46,4 +49,4 @@ Do not populate dashboard cards with fabricated production statistics. Unimpleme
 
 Maintain readable contrast, clear labels and focus behavior, keyboard-accessible web controls, visible loading/error messages, and retry affordances. Do not silently hide permission or network errors.
 
-Photograph upload is future scope only; it is not part of the current Spark-plan design.
+Firebase Storage is not used. Photo payloads use dedicated, rule-protected Realtime Database paths and server-confirmed atomic updates.

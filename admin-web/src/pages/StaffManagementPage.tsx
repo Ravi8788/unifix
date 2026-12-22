@@ -3,15 +3,19 @@ import PageHeading from "../components/ui/PageHeading";
 import Button from "../components/ui/Button";
 import { TextField } from "../components/ui/FormControls";
 import { EmptyState } from "../components/ui/StatePanels";
+import Dialog from "../components/ui/Dialog";
 import { useToast } from "../components/ui/ToastProvider";
 import { authErrorMessage } from "../services/authErrors";
 import {
+  activateStaff,
   createStaffAccount,
   deactivateStaff,
   getStaffProfiles,
+  updateStaffProfile,
   type StaffCreationInput,
 } from "../services/userService";
 import type { User } from "../types/user";
+import { useAdminData } from "../hooks/useAdminData";
 
 const emptyForm: StaffCreationInput = {
   name: "",
@@ -29,7 +33,11 @@ export default function StaffManagementPage() {
   const [loadingStaff, setLoadingStaff] = useState(true);
   const [deactivatingUid, setDeactivatingUid] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<User | null>(null);
+  const [editForm, setEditForm] = useState({ name: "", phone: "", department: "", specialization: "" });
+  const [savingEdit, setSavingEdit] = useState(false);
   const showToast = useToast();
+  const { complaints } = useAdminData();
 
   const refreshStaff = useCallback(async () => {
     setLoadingStaff(true);
@@ -87,13 +95,9 @@ export default function StaffManagementPage() {
   }
 
   async function deactivate(user: User) {
-    if (
-      deactivatingUid ||
-      !user.isActive ||
-      !window.confirm(
-        `Deactivate ${user.name}? They will lose UniFix access; their Authentication account will remain.`,
-      )
-    ) {
+    if (deactivatingUid || !user.isActive || !window.confirm(
+      `Deactivate ${user.name}? They will lose UniFix access; their Authentication account will remain.`,
+    )) {
       return;
     }
     setDeactivatingUid(user.uid);
@@ -103,6 +107,57 @@ export default function StaffManagementPage() {
         current.map((item) => (item.uid === user.uid ? { ...item, isActive: false } : item)),
       );
       showToast("Staff deactivated. Their Authentication account was not deleted.");
+    } catch (error) {
+      showToast(authErrorMessage(error), "error");
+    } finally {
+      setDeactivatingUid(null);
+    }
+  }
+
+  function openEdit(user: User) {
+    setEditing(user);
+    setEditForm({
+      name: user.name,
+      phone: user.phone ?? "",
+      department: user.department ?? "",
+      specialization: user.specialization ?? "",
+    });
+  }
+
+  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || savingEdit) return;
+    if (editForm.name.trim().length < 2 || editForm.name.trim().length > 100
+      || editForm.phone.trim().length > 20 || editForm.department.trim().length > 100
+      || editForm.specialization.trim().length > 100) {
+      showToast("Check the staff profile fields and their lengths.", "error");
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      await updateStaffProfile(editing.uid, {
+        name: editForm.name.trim(),
+        phone: editForm.phone.trim(),
+        department: editForm.department.trim(),
+        specialization: editForm.specialization.trim(),
+      });
+      setEditing(null);
+      showToast("Staff profile updated.");
+      await refreshStaff();
+    } catch (error) {
+      showToast(authErrorMessage(error), "error");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function activate(user: User) {
+    if (!window.confirm(`Reactivate ${user.name}? They will regain UniFix access.`)) return;
+    setDeactivatingUid(user.uid);
+    try {
+      await activateStaff(user.uid);
+      setStaff((current) => current.map((item) => item.uid === user.uid ? { ...item, isActive: true } : item));
+      showToast("Staff account activated.");
     } catch (error) {
       showToast(authErrorMessage(error), "error");
     } finally {
@@ -264,7 +319,9 @@ export default function StaffManagementPage() {
                         </span>
                       </td>
                       <td className="px-3 py-4 text-right">
-                        {user.isActive && (
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button onClick={() => openEdit(user)} size="small" variant="secondary">Details / Edit</Button>
+                          {user.isActive ? (
                           <Button
                             disabled={deactivatingUid !== null}
                             onClick={() => void deactivate(user)}
@@ -273,7 +330,12 @@ export default function StaffManagementPage() {
                           >
                             {deactivatingUid === user.uid ? "Deactivating…" : "Deactivate"}
                           </Button>
-                        )}
+                          ) : (
+                            <Button disabled={deactivatingUid !== null} onClick={() => void activate(user)} size="small" variant="secondary">
+                              {deactivatingUid === user.uid ? "Updating…" : "Activate"}
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -283,6 +345,28 @@ export default function StaffManagementPage() {
           )
         )}
       </section>
+      <Dialog
+        footer={<><Button disabled={savingEdit} onClick={() => setEditing(null)} variant="secondary">Cancel</Button><Button disabled={savingEdit} form="staff-edit-form" type="submit">{savingEdit ? "Saving…" : "Save profile"}</Button></>}
+        onClose={() => setEditing(null)}
+        open={editing !== null}
+        title="Staff details and workload"
+      >
+        {editing && (
+          <div className="space-y-5">
+            <div className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
+              <p><span className="text-secondary">Status:</span> {editing.isActive ? "Active" : "Inactive"}</p>
+              <p><span className="text-secondary">Open workload:</span> {complaints.filter((item) => item.assignedStaffId === editing.uid && ["assigned", "in_progress"].includes(item.status)).length}</p>
+              <p><span className="text-secondary">Completed:</span> {complaints.filter((item) => item.assignedStaffId === editing.uid && ["resolved", "closed"].includes(item.status)).length}</p>
+            </div>
+            <form className="grid gap-4 sm:grid-cols-2" id="staff-edit-form" onSubmit={(event) => void saveEdit(event)}>
+              <TextField autoComplete="name" label="Name" maxLength={100} minLength={2} onChange={(event) => setEditForm((current) => ({ ...current, name: event.target.value }))} required value={editForm.name} />
+              <TextField autoComplete="tel" label="Phone" maxLength={20} onChange={(event) => setEditForm((current) => ({ ...current, phone: event.target.value }))} value={editForm.phone} />
+              <TextField label="Department" maxLength={100} onChange={(event) => setEditForm((current) => ({ ...current, department: event.target.value }))} value={editForm.department} />
+              <TextField label="Specialization" maxLength={100} onChange={(event) => setEditForm((current) => ({ ...current, specialization: event.target.value }))} value={editForm.specialization} />
+            </form>
+          </div>
+        )}
+      </Dialog>
     </>
   );
 }

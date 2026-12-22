@@ -9,10 +9,19 @@ import { FirebaseError } from "@firebase/app";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { auth } from "../config/firebase";
 import { authErrorMessage, isUnknownEmailError } from "../services/authErrors";
-import { getUserProfile } from "../services/userService";
+import { getUserProfileResult } from "../services/userService";
 import type { User } from "../types/user";
 
-type AuthStatus = "loading" | "signedOut" | "authorized" | "unauthorized" | "error";
+type AuthStatus =
+  | "loading"
+  | "signedOut"
+  | "authorized"
+  | "missingProfile"
+  | "inactive"
+  | "unauthorized"
+  | "denied"
+  | "offline"
+  | "error";
 
 type AuthContextValue = {
   status: AuthStatus;
@@ -27,6 +36,15 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function mapDatabaseError(error: unknown): Error {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String(error.code).toLowerCase();
+    if (code.includes("permission-denied") || code.includes("permission_denied")) {
+      return new Error("database/permission-denied");
+    }
+    if (code.includes("disconnected") || code.includes("network")) {
+      return new Error("database/connection");
+    }
+  }
   if (error instanceof FirebaseError) {
     if (error.code.includes("permission-denied")) {
       return new Error("database/permission-denied");
@@ -51,12 +69,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadAdminProfile = useCallback(async (firebaseUser: FirebaseUser) => {
     const requestId = ++currentRequest.current;
     try {
-      const userProfile = await getUserProfile(firebaseUser.uid);
+      const profileResult = await getUserProfileResult(firebaseUser.uid);
       if (requestId !== currentRequest.current) return;
-      if (!userProfile || !userProfile.isActive || userProfile.role !== "admin") {
+      if (!profileResult.exists) {
         unauthorizedSignOut.current = true;
         setProfile(null);
-        setErrorMessage("Only active administrator accounts can access this panel.");
+        setErrorMessage(`No profile exists at users/${firebaseUser.uid}.`);
+        setStatus("missingProfile");
+        await firebaseSignOut(auth);
+        return;
+      }
+      if (profileResult.invalid) {
+        unauthorizedSignOut.current = true;
+        setProfile(null);
+        setErrorMessage(`The profile at users/${firebaseUser.uid} has invalid or missing fields.`);
+        setStatus("error");
+        await firebaseSignOut(auth);
+        return;
+      }
+      const userProfile = profileResult.profile;
+      if (!userProfile.isActive) {
+        unauthorizedSignOut.current = true;
+        setProfile(null);
+        setErrorMessage("This administrator account is inactive.");
+        setStatus("inactive");
+        await firebaseSignOut(auth);
+        return;
+      }
+      if (userProfile.role !== "admin") {
+        unauthorizedSignOut.current = true;
+        setProfile(null);
+        setErrorMessage(`The profile role is "${userProfile.role}". Only role=admin can access this panel.`);
         setStatus("unauthorized");
         await firebaseSignOut(auth);
         return;
@@ -71,8 +114,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (friendlyError.message === "database/permission-denied") {
         unauthorizedSignOut.current = true;
         setErrorMessage(authErrorMessage(friendlyError));
-        setStatus("unauthorized");
+        setStatus("denied");
         await firebaseSignOut(auth);
+        return;
+      }
+      if (friendlyError.message === "database/connection"
+        || friendlyError.message === "database/unavailable") {
+        setProfile(null);
+        setErrorMessage(authErrorMessage(friendlyError));
+        setStatus("offline");
         return;
       }
       setProfile(null);

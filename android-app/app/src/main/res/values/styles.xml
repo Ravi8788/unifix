@@ -49,18 +49,23 @@
     <style name="Widget.UniFix.Button.Primary" parent="Widget.Material3.Button">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="cornerRadius">@dimen/control_corner_radius</item>
+        <item name="backgroundTint">@color/button_primary_background</item>
+        <item name="android:textColor">@color/button_primary_text</item>
     </style>
     <style name="Widget.UniFix.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="cornerRadius">@dimen/control_corner_radius</item>
-        <item name="strokeColor">@color/border</item>
+        <item name="strokeColor">@color/button_secondary_stroke</item>
+        <item name="android:textColor">@color/button_secondary_text</item>
     </style>
     <style name="Widget.UniFix.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxCornerRadiusTopStart">@dimen/control_corner_radius</item>
         <item name="boxCornerRadiusTopEnd">@dimen/control_corner_radius</item>
         <item name="boxCornerRadiusBottomStart">@dimen/control_corner_radius</item>
         <item name="boxCornerRadiusBottomEnd">@dimen/control_corner_radius</item>
-        <item name="boxStrokeColor">@color/border</item>
+        <item name="boxStrokeColor">@color/input_outline</item>
+        <item name="boxStrokeErrorColor">@color/error</item>
+        <item name="hintTextColor">@color/hint_text</item>
     </style>
     <style name="Widget.UniFix.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardCornerRadius">@dimen/card_corner_radius</item>

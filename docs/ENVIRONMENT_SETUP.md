@@ -42,18 +42,34 @@ npm run build
 
 Firebase modules are scoped to App, Auth, and Realtime Database. Hosting uses the built `admin-web/dist` output.
 
+### Netlify preview hosting
+
+The repository-root `netlify.toml` builds from `admin-web/`, publishes `dist/`, and rewrites client-side routes to `index.html`. Set these build environment variables in Netlify's site settings; use the existing Firebase project's web app values and do not commit them:
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_DATABASE_URL`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+- `VITE_USE_FIREBASE_EMULATORS=false`
+
+After Netlify assigns the site hostname, add that hostname under Firebase Authentication's authorized domains. No Firebase Hosting deployment is configured or triggered.
+
 ## Firebase
 
 The Firebase project `unifix-da87c` and Android app registration already exist. Email/Password Authentication is enabled per user confirmation. Android and web use the same project and Realtime Database; do not create another project/app or add Firestore.
 
 The web app reads the project configuration and exact RTDB URL from ignored local environment settings. `admin-web/.env.example` documents the required variable names; never commit `.env.local`, `.firebaserc`, service account files, or downloaded Firebase configuration.
 
+For a local web session against the Auth and Realtime Database emulators, set `VITE_USE_FIREBASE_EMULATORS=true` in the dev server environment and use demo-only Firebase config values for `demo-unifix-campus`. This switch is ignored by production builds and the default remains `false`. Emulator connections use `127.0.0.1:9099` and `127.0.0.1:9000`; never point emulator testing at production data.
+
 ### Console setup
 
 1. In **Build > Authentication > Sign-in method**, confirm Email/Password remains enabled.
 2. In **Build > Realtime Database**, use the existing database if present. If creating it, select an appropriate region and start in **locked mode**. Do not use public test rules.
 3. Keep the Firebase project on Spark. Do not enable Blaze or billing.
-4. Storage is intentionally not configured or used.
+4. Firebase Storage is intentionally not configured or used. Approved photos are compressed Base64 values in protected Realtime Database image paths.
 5. Review and explicitly approve any live rules or Hosting deployment. No deployment is automatic.
 
 ### Provision administrator and staff accounts
