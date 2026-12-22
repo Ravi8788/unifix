@@ -105,6 +105,10 @@ public final class ProfileFragment extends Fragment {
                 if (!isAdded() || binding == null) {
                     return;
                 }
+                FirebaseUser authenticatedUser = FirebaseServices.auth().getCurrentUser();
+                if (authenticatedUser == null || !uid.equals(authenticatedUser.getUid())) {
+                    return;
+                }
                 UserSession.State state = UserSession.resolveProfile(uid, snapshot);
                 if (state == UserSession.State.INACTIVE) {
                     FirebaseServices.auth().signOut();
@@ -205,14 +209,13 @@ public final class ProfileFragment extends Fragment {
     }
 
     private void logout() {
-        RealtimeListenerRegistry.removeAll();
-        UserSession.clear();
-        try {
-            FirebaseServices.database().goOffline();
-        } catch (RuntimeException ignored) {
+        if (profileListener != null && uid != null) {
+            userRepository.stopObservingProfile(uid, profileListener);
+            profileListener = null;
         }
+        RealtimeListenerRegistry.removeAll();
         FirebaseServices.auth().signOut();
-        FirebaseServices.database().goOnline();
+        UserSession.clear();
         AuthNavigator.openLogin(this, null);
     }
 

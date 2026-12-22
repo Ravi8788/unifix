@@ -44,22 +44,29 @@ public final class AuthNavigator {
         if (message != null) {
             arguments.putString("feedback", message);
         }
-        NavDestination destination = controller.getCurrentDestination();
-        NavDestination parent = destination == null ? null : destination.getParent();
-        if (parent != null && isRoleGraph(parent.getId())) {
-            controller.setGraph(R.navigation.nav_graph, arguments);
-            return;
+        int roleGraphId = roleGraphFor(controller.getCurrentDestination());
+        NavOptions.Builder optionsBuilder = new NavOptions.Builder();
+        if (roleGraphId != 0) {
+            optionsBuilder.setPopUpTo(roleGraphId, true);
+        } else {
+            optionsBuilder.setPopUpTo(R.id.splashFragment, true);
         }
-        NavOptions options = new NavOptions.Builder()
-                .setPopUpTo(R.id.splashFragment, true)
-                .build();
+        NavOptions options = optionsBuilder.build();
         controller.navigate(R.id.loginFragment, arguments, options);
     }
 
-    private static boolean isRoleGraph(int graphId) {
-        return graphId == R.id.nav_graph_student
-                || graphId == R.id.nav_graph_admin
-                || graphId == R.id.nav_graph_staff;
+    private static int roleGraphFor(@NonNull NavDestination destination) {
+        NavDestination current = destination;
+        while (current != null) {
+            int id = current.getId();
+            if (id == R.id.nav_graph_student
+                    || id == R.id.nav_graph_admin
+                    || id == R.id.nav_graph_staff) {
+                return id;
+            }
+            current = current.getParent();
+        }
+        return 0;
     }
 
     public static void openCompleteProfile(@NonNull Fragment fragment, Bundle arguments) {

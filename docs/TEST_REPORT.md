@@ -224,3 +224,13 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Reselect behavior | **PASS** — reselecting a tab now pops to that tab's root destination, with normal tab navigation as a fallback if the root is not on the back stack. |
 | Physical-device smoke test | **PASS** — on `RZCY717AXGB`, opened Report a Problem, reselected Home, and returned to the student Home screen without a crash. |
 | Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed with JDK 17. |
+
+## Android sign-out — latest verification
+
+| Check | Result |
+| --- | --- |
+| Sign-out failure reproduction | **CONFIRMED** — tapping Sign out emitted Firebase Auth sign-out events, but the app remained on Profile. The old handler toggled the RTDB connection and reset navigation to the same root graph; the active profile listener could also deliver a stale callback. |
+| Sign-out flow fix | **PASS** — stop the profile listener before auth sign-out, remove other registered realtime listeners, clear the in-memory session, and navigate from the active role graph to Login. The RTDB connection is no longer taken offline/online during logout. |
+| Stale profile callback guard | **PASS** — ignore profile snapshots once the authenticated Firebase user is absent or has changed. |
+| Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed using JDK 17. |
+| Physical-device signed-out route | **PASS** — installed the updated APK on `RZCY717AXGB`; after the previously reproduced sign-out, a fresh app launch displayed Login and the process remained active. |
