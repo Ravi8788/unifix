@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.textview.MaterialTextView;
 import com.unifix.R;
+import com.unifix.ui.BadgeStyler;
 
 import java.util.Objects;
 
@@ -42,6 +43,7 @@ public final class LostFoundSectionAdapter extends ListAdapter<
         holder.title.setText(row.title);
         holder.subtitle.setText(row.subtitle);
         holder.status.setText(row.status);
+        BadgeStyler.applyWorkflowStatus(holder.status, row.status);
         holder.itemView.setOnClickListener(ignored -> listener.onClick(row));
     }
 

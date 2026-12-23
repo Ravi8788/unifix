@@ -32,6 +32,7 @@ import com.unifix.models.User;
 import com.unifix.repositories.CatalogRepository;
 import com.unifix.repositories.ComplaintRepository;
 import com.unifix.services.AuthErrorMessages;
+import com.unifix.ui.BadgeStyler;
 import com.unifix.services.AuthNavigator;
 import com.unifix.services.FirebaseServices;
 import com.unifix.services.UserSession;
@@ -231,7 +232,14 @@ public final class StaffWorkDetailFragment extends Fragment {
         binding.title.setText(complaint.getTitle());
         binding.description.setText(complaint.getDescription());
         binding.statusBadge.getRoot().setText(statusLabel(complaint.getStatus()));
+        BadgeStyler.applyComplaintStatus(
+                binding.statusBadge.getRoot(),
+                complaint.getStatus());
         binding.priorityBadge.priorityLabel.setText(priorityLabel(complaint.getPriority()));
+        BadgeStyler.applyPriority(
+                binding.priorityBadge.priorityLabel,
+                binding.priorityBadge.priorityDot,
+                complaint.getPriority());
         String category = categoryNames.getOrDefault(
                 complaint.getCategoryId(),
                 getString(R.string.catalog_unknown));

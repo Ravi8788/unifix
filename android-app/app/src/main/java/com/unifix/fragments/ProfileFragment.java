@@ -15,6 +15,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ValueEventListener;
+import com.unifix.utils.ProfilePhotoController;
 import com.unifix.R;
 import com.unifix.databinding.FragmentProfileBinding;
 import com.unifix.models.User;
@@ -33,9 +34,17 @@ public final class ProfileFragment extends Fragment {
     private String uid;
     private boolean requestInProgress;
     private ValueEventListener profileListener;
+    private ValueEventListener profileImageListener;
+    private ProfilePhotoController photoController;
 
     public ProfileFragment() {
         super(R.layout.fragment_profile);
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        photoController = new ProfilePhotoController(this);
     }
 
     @Nullable
@@ -59,11 +68,27 @@ public final class ProfileFragment extends Fragment {
         }
         uid = firebaseUser.getUid();
         binding.profileEmail.setText(firebaseUser.getEmail());
+        photoController.bind(
+                binding.profileImage,
+                binding.profileInitials,
+                binding.profilePhotoButton,
+                new ProfilePhotoController.Listener() {
+                    @Override
+                    public void onPhotoReady(@NonNull String base64) {
+                        saveProfilePhoto(base64);
+                    }
+
+                    @Override
+                    public void onPhotoError(@NonNull String message) {
+                        showMessage(message);
+                    }
+                });
         binding.saveProfileButton.setOnClickListener(ignored -> saveProfile());
         binding.logoutButton.setOnClickListener(ignored -> logout());
         binding.themeButton.setText(themeLabel(ThemePreferences.getMode(requireContext())));
         binding.themeButton.setOnClickListener(ignored -> showThemeOptions());
         attachProfileListener();
+        attachProfileImageListener();
     }
 
     private void showThemeOptions() {
@@ -130,7 +155,7 @@ public final class ProfileFragment extends Fragment {
                     return;
                 }
                 binding.profileName.setText(user.getName());
-                binding.profileRole.setText(user.getRole());
+                binding.profileRole.setText(roleLabel(user.getRole()));
                 binding.profileInitials.setText(initials(user.getName()));
                 String rollNumber = user.getRollNumber() == null
                         || user.getRollNumber().isEmpty()
@@ -162,6 +187,55 @@ public final class ProfileFragment extends Fragment {
                 showMessage(AuthErrorMessages.fromDatabase(error, "users/" + uid));
             }
         });
+    }
+
+    private void attachProfileImageListener() {
+        profileImageListener = userRepository.observeProfileImage(uid, new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded() || binding == null || photoController == null) return;
+                FirebaseUser authenticatedUser = FirebaseServices.auth().getCurrentUser();
+                if (authenticatedUser == null || !uid.equals(authenticatedUser.getUid())) return;
+                photoController.setImageData(snapshot.child("data").getValue(String.class));
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (!isAdded() || binding == null) return;
+                UserSession.recordDatabaseError(error);
+                showMessage(AuthErrorMessages.fromDatabase(error, "profileImages/" + uid));
+            }
+        });
+    }
+
+    private void saveProfilePhoto(@NonNull String base64) {
+        if (binding == null || uid == null) return;
+        binding.profileProgress.setVisibility(View.VISIBLE);
+        binding.profilePhotoButton.setEnabled(false);
+        binding.statusMessage.setVisibility(View.GONE);
+        FirebaseServices.awaitDatabaseConnection()
+                .addOnCompleteListener(requireActivity(), connectionTask -> {
+                    if (!isAdded() || binding == null) return;
+                    if (!connectionTask.isSuccessful()
+                            || !Boolean.TRUE.equals(connectionTask.getResult())) {
+                        binding.profileProgress.setVisibility(View.GONE);
+                        binding.profilePhotoButton.setEnabled(true);
+                        showMessage(getString(R.string.offline_submission_blocked));
+                        return;
+                    }
+                    userRepository.saveProfileImage(uid, base64)
+                            .addOnCompleteListener(requireActivity(), task -> {
+                                if (!isAdded() || binding == null) return;
+                                binding.profileProgress.setVisibility(View.GONE);
+                                binding.profilePhotoButton.setEnabled(true);
+                                if (task.isSuccessful()) {
+                                    showSuccessMessage(getString(R.string.profile_photo_saved));
+                                } else {
+                                    showMessage(AuthErrorMessages.fromDatabase(
+                                            task.getException(), "profileImages/" + uid));
+                                }
+                            });
+                });
     }
 
     private void saveProfile() {
@@ -199,7 +273,7 @@ public final class ProfileFragment extends Fragment {
                                 }
                                 setLoading(false);
                                 if (task.isSuccessful()) {
-                                    showMessage(getString(R.string.profile_saved));
+                                    showSuccessMessage(getString(R.string.profile_saved));
                                 } else {
                                     showMessage(AuthErrorMessages.fromDatabase(
                                             task.getException(), "users/" + uid));
@@ -238,8 +312,23 @@ public final class ProfileFragment extends Fragment {
                 .toUpperCase();
     }
 
+    private String roleLabel(@Nullable String role) {
+        if (User.ROLE_ADMIN.equals(role)) return getString(R.string.profile_role_admin);
+        if (User.ROLE_STAFF.equals(role)) return getString(R.string.profile_role_staff);
+        return getString(R.string.profile_role_student);
+    }
+
     private void showMessage(String message) {
         binding.statusMessage.setText(message);
+        binding.statusMessage.setTextColor(
+                requireContext().getColor(R.color.error));
+        binding.statusMessage.setVisibility(View.VISIBLE);
+    }
+
+    private void showSuccessMessage(String message) {
+        binding.statusMessage.setText(message);
+        binding.statusMessage.setTextColor(
+                requireContext().getColor(R.color.success));
         binding.statusMessage.setVisibility(View.VISIBLE);
     }
 
@@ -253,7 +342,18 @@ public final class ProfileFragment extends Fragment {
             userRepository.stopObservingProfile(uid, profileListener);
             profileListener = null;
         }
+        if (profileImageListener != null && uid != null) {
+            userRepository.stopObservingProfileImage(uid, profileImageListener);
+            profileImageListener = null;
+        }
+        if (photoController != null) photoController.unbind();
         super.onDestroyView();
         binding = null;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (photoController != null) photoController.shutdown();
+        super.onDestroy();
     }
 }

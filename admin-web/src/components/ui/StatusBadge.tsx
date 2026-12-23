@@ -34,9 +34,9 @@ export function StatusBadge({ status }: { status: Status }) {
 type Priority = "low" | "medium" | "high";
 
 const priorityStyles: Record<Priority, string> = {
-  low: "bg-slate-100 text-slate-700",
-  medium: "bg-blue-50 text-blue-700",
-  high: "bg-amber-50 text-amber-800",
+  low: "bg-green-50 text-green-700",
+  medium: "bg-amber-50 text-amber-800",
+  high: "bg-red-50 text-red-700",
 };
 
 export function PriorityBadge({ priority }: { priority: Priority }) {

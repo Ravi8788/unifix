@@ -116,7 +116,7 @@ export default function HomePage() {
                   <div className="grid grid-cols-[minmax(0,8rem)_1fr_2rem] items-center gap-3" key={label}>
                     <span className="truncate text-sm text-secondary">{label}</span>
                     <div aria-label={`${count} complaints in ${label}`} className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-indigo-500" style={{ width: `${count / maxCategory * 100}%` }} />
+                      <div className="h-full rounded-full bg-brand-cyan" style={{ width: `${count / maxCategory * 100}%` }} />
                     </div>
                     <span className="text-right text-sm font-semibold text-navy">{count}</span>
                   </div>

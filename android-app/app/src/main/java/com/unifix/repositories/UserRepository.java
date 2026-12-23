@@ -56,6 +56,29 @@ public final class UserRepository {
         return profileReference(uid).updateChildren(updates);
     }
 
+    public Task<DataSnapshot> getProfileImage(String uid) {
+        return profileImageReference(uid).child("data").get();
+    }
+
+    public Task<Void> saveProfileImage(String uid, String encodedImage) {
+        Map<String, Object> image = new HashMap<>();
+        image.put("ownerId", uid);
+        image.put("data", encodedImage);
+        image.put("updatedAt", ServerValue.TIMESTAMP);
+        return profileImageReference(uid).setValue(image);
+    }
+
+    public ValueEventListener observeProfileImage(String uid, ValueEventListener listener) {
+        DatabaseReference reference = profileImageReference(uid);
+        RealtimeListenerRegistry.register(reference, listener);
+        reference.addValueEventListener(listener);
+        return listener;
+    }
+
+    public void stopObservingProfileImage(String uid, ValueEventListener listener) {
+        RealtimeListenerRegistry.remove(profileImageReference(uid), listener);
+    }
+
     public ValueEventListener observeProfile(String uid, ValueEventListener listener) {
         DatabaseReference reference = profileReference(uid);
         RealtimeListenerRegistry.register(reference, listener);
@@ -70,5 +93,9 @@ public final class UserRepository {
     private DatabaseReference profileReference(String uid) {
         FirebaseDatabase database = FirebaseServices.database();
         return database.getReference("users").child(uid);
+    }
+
+    private DatabaseReference profileImageReference(String uid) {
+        return FirebaseServices.database().getReference("profileImages").child(uid);
     }
 }

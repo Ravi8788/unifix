@@ -3,18 +3,19 @@
     <style name="TextAppearance.UniFix.Display" parent="TextAppearance.Material3.HeadlineMedium">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_display</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">sans-serif-rounded</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_title</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">sans-serif-rounded</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.Heading" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_heading</item>
+        <item name="android:fontFamily">sans-serif-rounded</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.CardTitle" parent="TextAppearance.Material3.TitleMedium">

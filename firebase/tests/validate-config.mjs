@@ -183,6 +183,16 @@ check("Complaint history remains text-only and photo data uses a separate path",
   assert.equal(".read" in dbRules.rules.imageThumbs, false);
 });
 
+check("Profile photos are owner-only and stored separately from user records", () => {
+  const profileImages = dbRules.rules.profileImages.$uid;
+  assert.ok(profileImages[".read"].includes("auth.uid === $uid"));
+  assert.ok(profileImages[".write"].includes("auth.uid === $uid"));
+  assert.ok(profileImages[".write"].includes("isActive"));
+  assert.ok(profileImages.data[".validate"].includes("280000"));
+  assert.equal(profileImages.$other[".validate"], false);
+  assert.equal("$other" in dbRules.rules.users.$uid, true);
+});
+
 check("Complaint rules enforce priorities and lifecycle without embedding image data", () => {
   const complaints = dbRules.rules.complaints.$complaintId;
   assert.ok(complaints.priority[".validate"].includes("'low'"));

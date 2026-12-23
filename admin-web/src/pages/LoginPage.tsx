@@ -21,12 +21,21 @@ const features = [
 ];
 
 function Brand({ compact = false }: { compact?: boolean }) {
-  return (
+  const logo = (
     <img
       alt="UniFix - Report, Track, Resolve"
-      className={`${compact ? "size-16" : "size-24"} object-contain`}
+      className={`${compact ? "size-24" : "size-28"} object-contain`}
       src="/unifix-logo.png"
     />
+  );
+  if (!compact) return logo;
+  return (
+    <div className="flex flex-col items-center text-center">
+      {logo}
+      <p className="mt-2 max-w-xs text-xs font-medium leading-5 text-secondary">
+        Campus Problem Reporting &amp; Resolution System
+      </p>
+    </div>
   );
 }
 
@@ -115,12 +124,10 @@ export default function LoginPage() {
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-blue-100/80">
             Campus operations, connected
           </p>
-          <h1 className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-5xl">
-            Report. Track.
-            <br />
-            <span className="text-blue-200">Resolve.</span>
+          <h1 className="whitespace-nowrap text-3xl font-bold leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">
+            Report. Track. <span className="text-blue-200">Resolve.</span>
           </h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-blue-50/85 xl:text-lg">
+          <p className="mt-5 whitespace-nowrap text-base leading-7 text-blue-50/85">
             Manage campus complaints and Lost &amp; Found from one place.
           </p>
 
@@ -142,7 +149,7 @@ export default function LoginPage() {
         </footer>
       </aside>
 
-      <section className="auth-form-panel flex min-h-dvh w-full flex-col bg-background px-5 py-7 sm:px-8 lg:min-h-0 lg:w-[45%] lg:items-center lg:justify-center lg:px-10 lg:py-8">
+      <section className="auth-form-panel flex min-h-dvh w-full flex-col bg-background px-5 py-7 sm:px-8 lg:min-h-0 lg:w-[45%] lg:items-center lg:justify-center lg:px-8 xl:px-10 lg:py-8">
         <header className="mb-8 lg:hidden">
           <Brand compact />
         </header>

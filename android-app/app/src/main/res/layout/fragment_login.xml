@@ -25,6 +25,7 @@
         <ImageView
             android:layout_width="128dp"
             android:layout_height="128dp"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/space_4"
             android:contentDescription="@string/app_name"
             android:src="@drawable/unifix_logo" />

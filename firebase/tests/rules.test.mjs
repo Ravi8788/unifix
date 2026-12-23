@@ -684,6 +684,54 @@ test("self-registration permits only an active student and protects profile fiel
   await expectDenied("GET", "users/student_2", { uid: "inactive_1" });
 });
 
+test("profile photos are private, bounded, and writable only by their active owner", async () => {
+  const image = {
+    ownerId: "student_1",
+    data: "/9j/2Q==",
+    updatedAt: now,
+  };
+  await expectAllowed("PUT", "profileImages/student_1", {
+    uid: "student_1",
+    body: image,
+  });
+  assert.deepEqual(
+    await expectAllowed("GET", "profileImages/student_1", { uid: "student_1" }),
+    image,
+  );
+  await expectDenied("GET", "profileImages/student_1", { uid: "student_2" });
+  await expectDenied("GET", "profileImages/student_1", { uid: "admin_1" });
+  await expectDenied("PUT", "profileImages/student_1", {
+    uid: "student_2",
+    body: image,
+  });
+  await expectDenied("PUT", "profileImages/student_1", {
+    uid: "student_1",
+    body: { ...image, ownerId: "student_2" },
+  });
+  await expectDenied("PUT", "profileImages/student_1", {
+    uid: "student_1",
+    body: { ...image, data: "not-base64!" },
+  });
+  await expectDenied("PUT", "profileImages/student_1", {
+    uid: "student_1",
+    body: { ...image, data: "A".repeat(280001) },
+  });
+  const replacement = { ...image, data: "/9j/3Q==", updatedAt: now + 1 };
+  await expectAllowed("PUT", "profileImages/student_1", {
+    uid: "student_1",
+    body: replacement,
+  });
+  assert.deepEqual(
+    await expectAllowed("GET", "profileImages/student_1", { uid: "student_1" }),
+    replacement,
+  );
+  await expectDenied("PUT", "profileImages/inactive_1", {
+    uid: "inactive_1",
+    body: { ...image, ownerId: "inactive_1" },
+  });
+  await expectAllowed("DELETE", "profileImages/student_1", { uid: "student_1" });
+});
+
 test("active admins can toggle student access but students cannot toggle their own access", async () => {
   await expectAllowed("PATCH", "users/student_1", {
     uid: "admin_1",

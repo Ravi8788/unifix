@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.unifix.R;
 import com.unifix.databinding.ItemStudentProfileBinding;
 import com.unifix.models.User;
+import com.unifix.ui.BadgeStyler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +67,7 @@ public final class StudentManagementAdapter
         holder.binding.studentDetails.setText(details);
         holder.binding.studentStatus.setText(
                 student.getIsActive() ? R.string.student_active : R.string.student_inactive);
+        BadgeStyler.applyActiveState(holder.binding.studentStatus, student.getIsActive());
         boolean pending = student.getUid().equals(pendingUid);
         holder.binding.studentStatusButton.setEnabled(!pending);
         holder.binding.studentStatusButton.setText(pending

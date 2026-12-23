@@ -26,6 +26,7 @@ export type AdminNavigationGroup = {
 export const adminSections: AdminSection[] = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard },
   { label: "Complaints", path: "/complaints", icon: ClipboardList },
+  { label: "Students", path: "/students", icon: UsersRound },
   { label: "Maintenance Staff", path: "/maintenance-staff", icon: UsersRound },
   { label: "Categories", path: "/categories", icon: Boxes },
   { label: "Locations", path: "/locations", icon: MapPin },

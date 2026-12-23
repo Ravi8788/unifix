@@ -39,6 +39,7 @@ import com.unifix.repositories.CatalogRepository;
 import com.unifix.repositories.ComplaintRepository;
 import com.unifix.repositories.StaffRepository;
 import com.unifix.services.AuthErrorMessages;
+import com.unifix.ui.BadgeStyler;
 import com.unifix.services.AuthNavigator;
 import com.unifix.services.FirebaseServices;
 import com.unifix.services.UserSession;
@@ -292,8 +293,13 @@ public final class ComplaintDetailFragment extends Fragment {
                         : getString(R.string.catalog_unknown)));
         MaterialTextView status = binding.getRoot().findViewById(R.id.status_badge);
         status.setText(statusString(complaint.getStatus()));
+        BadgeStyler.applyComplaintStatus(status, complaint.getStatus());
         MaterialTextView priority = binding.getRoot().findViewById(R.id.priority_label);
         priority.setText(priorityString(complaint.getPriority()));
+        BadgeStyler.applyPriority(
+                priority,
+                binding.getRoot().findViewById(R.id.priority_dot),
+                complaint.getPriority());
 
         if (complaint.getAssignedStaffName() != null
                 && !complaint.getAssignedStaffName().isEmpty()) {

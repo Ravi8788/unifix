@@ -58,6 +58,25 @@
         }
       }
     },
+    "profileImages": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && root.child('users').child(auth.uid).child('isActive').val() === true",
+        ".write": "auth != null && auth.uid === $uid && root.child('users').child(auth.uid).child('isActive').val() === true && (newData.exists() || data.exists())",
+        ".validate": "newData.hasChildren(['ownerId', 'data', 'updatedAt']) && newData.child('ownerId').val() === $uid",
+        "ownerId": {
+          ".validate": "newData.isString() && newData.val() === $uid"
+        },
+        "data": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 280000 && newData.val().matches(/^[A-Za-z0-9+\\/]+={0,2}$/)"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "categories": {
       ".indexOn": [
         "isActive",

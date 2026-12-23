@@ -10,7 +10,7 @@ const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
   secondary:
     "border border-border bg-white text-navy hover:bg-slate-50 focus-visible:ring-primary",
   ghost: "text-secondary hover:bg-slate-100 focus-visible:ring-primary",
-  danger: "bg-error text-white hover:bg-red-700 focus-visible:ring-error",
+  danger: "bg-error text-white hover:bg-error/90 focus-visible:ring-error",
 };
 
 export default function Button({
@@ -25,7 +25,7 @@ export default function Button({
 
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${sizeClasses} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:transform-none ${variants[variant]} ${sizeClasses} ${className}`}
       type={type}
       {...props}
     />

@@ -29,6 +29,7 @@ import com.unifix.models.User;
 import com.unifix.repositories.LostFoundRepository;
 import com.unifix.services.AuthErrorMessages;
 import com.unifix.services.UserSession;
+import com.unifix.ui.BadgeStyler;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -222,6 +223,7 @@ public final class LostFoundDetailsFragment extends Fragment {
                 dateLabel));
         binding.detailsStatus.setText(getString(
                 R.string.lost_found_detail_status, statusLabel(item)));
+        BadgeStyler.applyLostFoundStatus(binding.detailsStatus, item.getStatus());
         User user = UserSession.getCurrentUser();
         boolean canClaim = !reportDetails && item.getIsFound()
                 && LostFoundItem.STATUS_OPEN.equals(item.getStatus())

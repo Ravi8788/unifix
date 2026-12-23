@@ -43,7 +43,18 @@ export default function TopNavigation({
           </div>
           <img alt="UniFix" className="size-10 shrink-0 object-contain sm:hidden" src="/unifix-logo.png" />
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <button
+            aria-label={`Switch to ${isDarkTheme ? "light" : "dark"} theme`}
+            className="flex size-11 items-center justify-center rounded-lg text-secondary hover:bg-slate-100 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            onClick={onToggleTheme}
+            title={`Switch to ${isDarkTheme ? "light" : "dark"} theme`}
+            type="button"
+          >
+            {isDarkTheme
+              ? <Sun aria-hidden="true" size={19} />
+              : <Moon aria-hidden="true" size={19} />}
+          </button>
           <button
             aria-label="Open notifications"
             className="relative flex size-11 items-center justify-center rounded-lg text-secondary hover:bg-slate-100 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -73,15 +84,6 @@ export default function TopNavigation({
                 </div>
                 <button className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-navy hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => { setProfileOpen(false); onProfile(); }} role="menuitem" type="button">
                   <UserRound aria-hidden="true" size={17} /> Profile
-                </button>
-                <button
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-navy hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  onClick={() => { onToggleTheme(); setProfileOpen(false); }}
-                  role="menuitem"
-                  type="button"
-                >
-                  {isDarkTheme ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
-                  Use {isDarkTheme ? "light" : "dark"} theme
                 </button>
                 <button className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-navy hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => { setProfileOpen(false); onLogout(); }} role="menuitem" type="button">
                   <LogOut aria-hidden="true" size={17} /> Sign out

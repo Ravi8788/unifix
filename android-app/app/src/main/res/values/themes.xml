@@ -9,9 +9,9 @@
         <item name="colorOnSecondary">@color/on_primary</item>
         <item name="colorSecondaryContainer">@color/nav_indicator</item>
         <item name="colorOnSecondaryContainer">@color/primary_text</item>
-        <item name="colorTertiary">@color/primary_dark</item>
-        <item name="colorOnTertiary">@color/on_primary</item>
-        <item name="colorTertiaryContainer">@color/primary_soft</item>
+        <item name="colorTertiary">@color/brand_cyan</item>
+        <item name="colorOnTertiary">@color/on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/nav_indicator</item>
         <item name="colorOnTertiaryContainer">@color/primary_text</item>
         <item name="colorOnBackground">@color/primary_text</item>
         <item name="colorSurface">@color/surface</item>
@@ -38,11 +38,12 @@
         <item name="android:colorAccent">@color/selected_icon</item>
         <item name="textInputStyle">@style/Widget.UniFix.TextInput</item>
         <item name="materialButtonStyle">@style/Widget.UniFix.Button.Primary</item>
+        <item name="materialCardViewStyle">@style/Widget.UniFix.Card</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.UniFix.Dialog</item>
     </style>
 
     <style name="Theme.UniFix.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/primary</item>
+        <item name="windowSplashScreenBackground">@color/dark_brand_navy</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/unifix_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.UniFix</item>
     </style>

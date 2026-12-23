@@ -212,4 +212,22 @@
 - The original synopsis PDF is preserved.
 - The design system and responsive web shell are documented in `DESIGN_SYSTEM.md`.
 
+## Cross-platform UI consistency pass
+
+- [x] Updated shared Android light/dark brand tokens and Material card theme; retained the official logo on Android authentication/splash and Web login/navigation/favicon surfaces.
+- [x] Applied reusable semantic colors to Android complaint status/priority, Lost & Found status, workflow, and account-state badges.
+- [x] Refreshed the Web palette, navigation, tables, form controls, status badges, cards, and page state styling without changing Firebase services or protected routes.
+- [x] Refined the Web login to the specified 55/45 desktop split, single-line headline/description, responsive mobile header, and reduced-motion/dark-theme behavior.
+- [x] Android `assembleDebug lintDebug testDebugUnitTest` passed with JDK 17 (6 unit tests); Web typecheck, ESLint, and production build passed.
+- [x] Browser-checked Web login at 360, 768, 1024, 1366, and 1920px; updated APK installed and `MainActivity` launched on the connected phone without clearing app data.
+- [ ] A full authenticated, page-by-page visual walkthrough of all Android screens and protected Web routes remains pending authorized test sessions. No production deployment or push was performed.
+
+## Android profile photo and visual refresh
+
+- [x] Added a gallery-based add/change photo option to the shared Student/Admin/Maintenance Staff profile screen, with a circular preview, initials fallback, and branded gradient profile header.
+- [x] Profile photos are resized, EXIF-rotated, JPEG-compressed below 200 KiB, and stored separately at `profileImages/{uid}`. Realtime Database rules limit reads/writes to the matching active account; admin directory reads do not expose profile images.
+- [x] Updated shared Android heading typography to the built-in rounded sans-serif family while retaining standard sans-serif for body copy.
+- [x] Android build, lint, and unit tests passed using JDK 17; Firebase static validation passed 14/14 and the local Auth/RTDB emulator suite passed 21/21, including private profile-photo access and upload limits.
+- [ ] A signed-in, interactive profile-photo selection/upload on the physical phone still needs an authorized account and image-picker interaction. Production Firebase rules were not deployed.
+
 Complete role-based and visual UI smoke tests with authorized test accounts before relying on live account behavior. Do not deploy rules or Hosting without explicit approval. Photos are stored as compressed Base64 values in protected Realtime Database paths; do not move them to Firebase Storage.

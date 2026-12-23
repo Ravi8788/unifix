@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.unifix.R;
 import com.unifix.databinding.ItemStaffProfileBinding;
 import com.unifix.models.User;
+import com.unifix.ui.BadgeStyler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +80,7 @@ public final class StaffAdapter extends RecyclerView.Adapter<StaffAdapter.StaffV
         }
         holder.binding.staffStatus.setText(
                 user.getIsActive() ? R.string.staff_active : R.string.staff_inactive);
+        BadgeStyler.applyActiveState(holder.binding.staffStatus, user.getIsActive());
         boolean pending = user.getUid().equals(pendingUid);
         holder.binding.deactivateStaffButton.setEnabled(!pending);
         holder.binding.deactivateStaffButton.setText(

@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">UniFix</string>
-    <string name="home_title">UniFix</string>
     <string name="home_description">Campus care, made clear.</string>
-    <string name="splash_tagline">A better campus starts with being heard.</string>
     <string name="splash_action">Get started</string>
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Sign in to your UniFix account.</string>
@@ -109,6 +107,15 @@
     <string name="profile_load_error">We couldn’t verify your profile. Check your connection and try again.</string>
     <string name="validation_review">Check the highlighted fields and try again.</string>
     <string name="profile_title">Profile</string>
+    <string name="profile_role_admin">UniFix administrator</string>
+    <string name="profile_role_staff">Maintenance staff</string>
+    <string name="profile_role_student">Student</string>
+    <string name="profile_photo_add">Add profile photo</string>
+    <string name="profile_photo_change">Change photo</string>
+    <string name="profile_photo_description">Your profile photo</string>
+    <string name="profile_photo_saved">Profile photo updated.</string>
+    <string name="profile_photo_process_error">Could not prepare that image. Choose a different photo.</string>
+    <string name="profile_photo_load_error">Could not display the profile photo.</string>
     <string name="profile_save_action">Save changes</string>
     <string name="profile_saving">Saving…</string>
     <string name="profile_saved">Profile updated.</string>

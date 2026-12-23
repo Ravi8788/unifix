@@ -23,6 +23,7 @@ import com.unifix.services.UserSession;
 import com.unifix.models.User;
 import com.unifix.R;
 import com.unifix.models.LostFoundItem;
+import com.unifix.ui.BadgeStyler;
 
 import java.util.HashSet;
 import java.text.DateFormat;
@@ -107,6 +108,7 @@ public final class LostFoundAdapter
                     R.string.lost_found_reference, item.getReference()));
         }
         holder.status.setText(statusLabel(item, context));
+        BadgeStyler.applyLostFoundStatus(holder.status, item.getStatus());
         if (item.getIsFound()) {
             holder.custodyStatus.setVisibility(View.VISIBLE);
             holder.custodyStatus.setText(context.getString(

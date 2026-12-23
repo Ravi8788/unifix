@@ -46,7 +46,7 @@ export default function DataTable<Row>({
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr className="bg-white" key={rowKey(row)}>
+            <tr className="bg-white transition-colors hover:bg-slate-50" key={rowKey(row)}>
               {columns.map((column) => (
                 <td className={`px-4 py-4 text-navy ${column.className ?? ""}`} key={column.key}>
                   {column.render(row)}

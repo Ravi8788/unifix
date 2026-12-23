@@ -8,21 +8,24 @@ Use the supplied UniFix logo artwork for Android and web brand surfaces, includi
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Background | `#F8FAFC` | `#0B1120` |
-| Surface/card | `#FFFFFF` | `#111827` |
-| Elevated surface | `#FFFFFF` | `#1E293B` |
-| Primary text | `#0F172A` | `#F8FAFC` |
-| Secondary text | `#475569` | `#CBD5E1` |
+| Background | `#F1F6FC` | `#0B1220` |
+| Surface/card | `#FFFFFF` | `#142033` |
+| Elevated surface | `#F8FAFF` | `#1B2A40` |
+| Deep brand navy | `#08245C` | `#061A45` |
+| Dark brand navy | `#061A45` | `#061A45` |
+| Royal blue action | `#0755D9` with white text | `#0755D9` with white text |
+| Cyan accent | `#08CDEB` | `#08CDEB` |
+| Primary text | `#0F172A` | `#F1F5F9` |
+| Secondary text | `#64748B` | `#A3B2C6` |
 | Hint | `#64748B` | `#94A3B8` |
-| Primary action | `#2563EB` with white text | `#2563EB` with white text |
-| Link/selected icon | `#2563EB` | `#93C5FD` |
-| Outline | `#64748B` | `#64748B` |
-| Card border | `#E2E8F0` | `#334155` |
-| Success text | `#15803D` | `#4ADE80` |
-| Warning text | `#92400E` | `#FBBF24` |
-| Error text | `#B91C1C` | `#FCA5A5` |
+| Link/selected icon | `#0755D9` | `#86BFFF` |
+| Outline | `#64748B` | `#72839B` |
+| Card border | `#DCE5F0` | `#2B3B52` |
+| Success text | `#15803D` | `#86EFAC` |
+| Warning text | `#B45309` | `#FDE68A` |
+| Error text | `#B91C1C` | `#FDA4AF` |
 
-Android uses Material 3 DayNight resources to follow the device theme. Normal text must meet 4.5:1 contrast; inputs, dropdowns, dialogs, disabled controls, system bars, and navigation are checked in both resource modes. Complaint priority values are `low`, `medium`, and `high`; status badges map to consistent semantic colors.
+Android uses Material 3 DayNight resources to follow the device theme. Normal text should meet 4.5:1 contrast; verify inputs, dropdowns, dialogs, disabled controls, system bars, and navigation in both resource modes during device QA. Complaint priority values are `low`, `medium`, and `high`; status badges map to consistent semantic colors.
 
 ## Layout and typography
 
@@ -30,8 +33,10 @@ Android uses Material 3 DayNight resources to follow the device theme. Normal te
 - Maintain consistent toolbars, card radii, and button heights; interactive targets are at least 48dp.
 - Use responsive ConstraintLayout constraints, scrollable forms, `adjustResize`, and system-bar insets.
 - Use Android `sp` typography and web system sans-serif fonts; maintain a clear heading, body, label, and caption hierarchy.
+- Android display, title, and section headings use the built-in rounded sans-serif family; body text stays in the standard sans-serif for readability.
 - Avoid fixed screen widths, clipping, overlap, excessive shadows, gradients, or motion.
 - Use Android vector drawables and Lucide web icons rather than emoji.
+- Keep the official logo asset consistent across Android authentication/splash/launcher and the web login/sidebar/favicon; preserve its proportions and accessible name.
 
 ## Shared UI patterns
 

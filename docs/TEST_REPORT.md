@@ -246,3 +246,29 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Login interactions | **PASS** — required and malformed-email inline validation, password visibility toggle, and `/forgot-password` route checked in browser. |
 | Theme and motion | **PASS** — dark theme colors and reduced-motion setting inspected. |
 | Existing Firebase sign-in, authorization, password reset, and deployment | **PRESERVED / NOT DEPLOYED** — no AuthContext, role/activation checks, route, or reset service was changed; no live sign-in or deployment was performed. |
+
+## Cross-platform UI consistency pass — latest verification
+
+| Check | Result |
+| --- | --- |
+| Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — Gradle ran with JDK 17; all three tasks completed. Unit tests: 6 passed, 0 failed. |
+| Android device install and launch | **PASS** — updated APK installed with `adb install -r` on `RZCY717AXGB`; `com.unifix/.activities.MainActivity` remained foreground and no AndroidRuntime fatal error was captured. Existing app data was not cleared. |
+| Web typecheck, ESLint, production build | **PASS** — all completed. Vite emitted its non-blocking >500 kB JavaScript chunk advisory. |
+| Web login responsive layout | **PASS** — inspected at 360×800, 768×900, 1024×768, 1366×768, and 1920×1080. The story panel is hidden below 1024px; desktop split is 55/45; no horizontal or vertical page overflow was measured. |
+| Web login interaction/accessibility checks | **PASS** — email/password autocomplete, 46px field controls and sign-in button, password show/hide, reduced-motion behavior, and dark theme rendering were checked in the local browser. |
+| Android and protected web page-by-page runtime review | **NOT RUN** — the Android app was launched but its authenticated pages were not individually navigated. Protected web routes require an authorized admin session; only the public login page was visually inspected. |
+| Firebase integration and deployment | **PRESERVED / NOT DEPLOYED** — UI changes did not alter Firebase authentication, role/isActive checks, database services, routes, or rules. No production sign-in, data mutation, or deployment was performed. |
+
+Source coverage for this pass includes the shared Android palette/theme, authentication screens, student/admin/staff fragments, complaint and Lost & Found lists/details/workflows, account and catalog cards, and shared status/priority components; the Web admin shell, login, route pages, shared tables/forms/buttons/status/loading states, and theme tokens. The Android inventory contains 33 fragment classes. `ComingSoonFragment` and `FeaturePlaceholderFragment` remain previews, not implemented business screens. Source/build coverage is not a claim that every screen was visually exercised.
+
+## Android profile photo — latest verification
+
+| Check | Result |
+| --- | --- |
+| Android build, lint, and unit tests | **PASS** — `assembleDebug lintDebug testDebugUnitTest` with JDK 17; all 6 unit tests passed. |
+| Updated APK installation | **PASS** — debug APK replaced the installed app on `RZCY717AXGB` without clearing app data. |
+| App launch confirmation | **UNCONFIRMED** — Android accepted the start intent, but `MainActivity` was not foreground when checked. No fatal AndroidRuntime exception appeared in the captured logs; an interactive launch retry was not made. |
+| Firebase static validation | **PASS** — 14/14 checks, including the dedicated owner-only profile image path. |
+| Auth/Realtime Database emulator suite | **PASS** — 21/21 tests on `demo-unifix-campus`; profile image upload/read/replace/delete, cross-account/admin read denial, inactive-owner denial, invalid Base64, and size limit checked. |
+| Profile screen image-picker interaction on device | **NOT RUN** — an authorized signed-in test account and a manual image selection are required. No production image or profile data was changed. |
+| Firebase rules deployment | **NOT RUN** — `firebase/database.rules.json` is local only; production rules were not changed. |

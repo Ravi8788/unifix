@@ -13,6 +13,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 import com.unifix.R;
 import com.unifix.models.CatalogRow;
+import com.unifix.ui.BadgeStyler;
 
 public final class CatalogAdapter
         extends ListAdapter<CatalogRow, CatalogAdapter.CatalogViewHolder> {
@@ -43,6 +44,7 @@ public final class CatalogAdapter
         holder.title.setText(row.getTitle());
         holder.details.setText(row.getDetails());
         holder.status.setText(row.isActive() ? R.string.staff_active : R.string.staff_inactive);
+        BadgeStyler.applyActiveState(holder.status, row.isActive());
         holder.edit.setOnClickListener(ignored -> listener.onEdit(row));
         holder.toggle.setText(row.isActive()
                 ? R.string.catalog_deactivate

@@ -35,6 +35,7 @@ import com.unifix.repositories.LostFoundRepository;
 import com.unifix.services.AuthErrorMessages;
 import com.unifix.services.FirebaseServices;
 import com.unifix.services.UserSession;
+import com.unifix.ui.BadgeStyler;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -284,6 +285,7 @@ public final class LostFoundSectionFragment extends Fragment {
         binding.matchFoundDescription.setText(displayDescription(found));
         binding.matchStatus.setText(getString(
                 R.string.lost_found_match_status, matchStatusLabel(match.status)));
+        BadgeStyler.applyWorkflowStatus(binding.matchStatus, match.status);
         binding.matchClaimAction.setVisibility(
                 claim != null && claim.exists()
                         || !LostFoundItem.STATUS_OPEN.equals(found.getStatus())
@@ -610,6 +612,7 @@ public final class LostFoundSectionFragment extends Fragment {
         currentClaimStatus = claim.child("status").getValue(String.class);
         binding.requestStatus.setText(getString(
                 R.string.lost_found_request_status, requestStatusLabel(currentClaimStatus)));
+        BadgeStyler.applyWorkflowStatus(binding.requestStatus, currentClaimStatus);
         binding.requestCollectionInstructions.setVisibility(View.GONE);
         String rejectionReason = claim.child("rejectionReason").getValue(String.class);
         if (!isBlank(rejectionReason)) {
