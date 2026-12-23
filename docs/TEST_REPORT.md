@@ -235,3 +235,13 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed using JDK 17. |
 | Physical-device signed-out route | **PASS** — installed the updated APK on `RZCY717AXGB`; following the earlier reproduced sign-out, a fresh app launch displayed Login and the process remained active. |
 | Authenticated post-fix button retest | **NOT RUN** — the reproduction signed out the available phone session; no credentials were used to sign back in. |
+
+## Admin web login redesign — latest verification
+
+| Check | Result |
+| --- | --- |
+| Web typecheck, ESLint, production build | **PASS** — all completed; Vite reported the existing large JavaScript chunk advisory. |
+| Responsive layout | **PASS** — inspected at 360×800, 768×900, 1366×768, and 1920×1080. Left panel is hidden below 1024px; desktop proportions, 46px controls, and 420px form width are correct. No document overflow at these viewports after the fade-in. |
+| Login interactions | **PASS** — required and malformed-email inline validation, password visibility toggle, and `/forgot-password` route checked in browser. |
+| Theme and motion | **PASS** — dark theme colors and reduced-motion setting inspected. |
+| Existing Firebase sign-in, authorization, password reset, and deployment | **PRESERVED / NOT DEPLOYED** — no AuthContext, role/activation checks, route, or reset service was changed; no live sign-in or deployment was performed. |

@@ -1,18 +1,73 @@
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import {
+  AlertCircle,
+  Building2,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  SearchCheck,
+  ShieldCheck,
+  UserRoundCog,
+} from "lucide-react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
-import { TextField } from "../components/ui/FormControls";
 import { useAuth } from "../context/AuthContext";
 
+const features = [
+  { icon: ClipboardList, label: "Complaint tracking" },
+  { icon: UserRoundCog, label: "Staff assignment" },
+  { icon: SearchCheck, label: "Lost & Found" },
+];
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className={`flex size-11 items-center justify-center rounded-xl ${
+        compact ? "bg-primary text-white" : "bg-white/10 text-white ring-1 ring-white/15"
+      }`}>
+        <Building2 aria-hidden="true" size={23} strokeWidth={1.8} />
+      </span>
+      <span className="leading-tight">
+        <span className={`block text-xl font-bold tracking-tight ${
+          compact ? "text-navy" : "text-white"
+        }`}>UniFix</span>
+        {!compact && <span className="mt-1 block text-xs font-medium text-blue-100/80">ADMIN PORTAL</span>}
+      </span>
+    </div>
+  );
+}
+
+function CampusIllustration() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-16 right-4 h-[280px] w-[min(56%,520px)] text-white/20"
+      fill="none"
+      viewBox="0 0 520 280"
+    >
+      <path d="M20 245h480M55 245V115l92-55 92 55v130M239 245V91l100-59 100 59v154" stroke="currentColor" strokeWidth="2" />
+      <path d="M38 115h218M221 91h236M83 245v-64h35v64m39 0v-64h35v64m54-90h34v38h-34zm64 0h34v38h-34zm63 0h34v38h-34zm-126 62h35v28h-35zm64 0h35v28h-35zm63 0h35v28h-35z" stroke="currentColor" strokeWidth="2" />
+      <path d="m32 115 115-68 115 68M207 91 339 15l132 76M122 40V20h50v20" stroke="currentColor" strokeWidth="2" />
+      <circle cx="444" cy="45" r="15" stroke="currentColor" strokeWidth="2" />
+      <path d="M444 20v-9m0 68v-9m25-25h9m-68 0h9m42-18 7-7m-48 48 7-7m34 0 7 7m-48-48 7 7" stroke="currentColor" strokeWidth="2" />
+      <path d="M0 264c96-28 163 19 263-2 81-17 154-4 257-25" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
-  const { status, signIn } = useAuth();
+  const { status, errorMessage: authStatusMessage, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (status === "authorized") return <Navigate replace to="/" />;
@@ -21,13 +76,28 @@ export default function LoginPage() {
     return <Navigate replace to="/unauthorized" />;
   }
 
+  function updateCapsLock(event: KeyboardEvent<HTMLInputElement>) {
+    setCapsLockOn(event.getModifierState("CapsLock"));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
+    const trimmedEmail = email.trim();
+    const nextEmailError = !trimmedEmail
+      ? "Enter your email address."
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)
+        ? "Enter a valid email address."
+        : null;
+    const nextPasswordError = password ? null : "Enter your password.";
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+    if (nextEmailError || nextPasswordError) return;
+
     setErrorMessage(null);
     setLoading(true);
     try {
-      await signIn(email, password);
+      await signIn(trimmedEmail, password);
       const destination = (location.state as { from?: { pathname?: string } } | null)?.from
         ?.pathname;
       navigate(destination && destination !== "/login" ? destination : "/", { replace: true });
@@ -41,68 +111,195 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-white p-6 shadow-sm sm:p-8">
-        <div className="mb-6 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <ShieldCheck aria-hidden="true" size={25} />
+    <main className="auth-page flex min-h-dvh w-full bg-background text-primary-text">
+      <aside className="auth-story-panel relative hidden min-h-0 w-[55%] flex-col overflow-hidden px-12 py-9 text-white lg:flex xl:px-16">
+        <div className="absolute inset-0 opacity-[0.12]" aria-hidden="true">
+          <div className="auth-dot-pattern absolute inset-0" />
         </div>
-        <h1 className="text-2xl font-bold text-navy">Admin sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-secondary">
-          Sign in with an active UniFix administrator account.
-        </p>
-        <form className="mt-6 space-y-5" onSubmit={submit}>
-          <TextField
-            autoComplete="username"
-            label="Email address"
-            name="email"
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            type="email"
-            value={email}
-          />
-          <div className="space-y-2">
-            <div className="relative">
-              <TextField
-                autoComplete="current-password"
-                className="pr-12"
-                label="Password"
-                name="password"
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                type={showPassword ? "text" : "password"}
-                value={password}
-              />
-              <button
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute bottom-0 right-1 flex size-11 items-center justify-center rounded-lg text-secondary hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                onClick={() => setShowPassword((visible) => !visible)}
-                type="button"
-              >
-                {showPassword
-                  ? <EyeOff aria-hidden="true" size={18} />
-                  : <Eye aria-hidden="true" size={18} />}
-              </button>
-            </div>
-            <div className="flex justify-end">
-              <Link className="text-sm font-medium text-primary hover:underline" to="/forgot-password">
-                Forgot password?
-              </Link>
-            </div>
+        <div className="relative z-10">
+          <Brand />
+        </div>
+
+        <div className="relative z-10 my-auto max-w-xl pb-7 pt-8">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-blue-100/80">
+            Campus operations, connected
+          </p>
+          <h1 className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-5xl">
+            Report. Track.
+            <br />
+            <span className="text-blue-200">Resolve.</span>
+          </h1>
+          <p className="mt-5 max-w-md text-base leading-7 text-blue-50/85 xl:text-lg">
+            Manage campus complaints and Lost &amp; Found from one place.
+          </p>
+
+          <ul className="mt-8 space-y-4">
+            {features.map(({ icon: Icon, label }) => (
+              <li className="flex items-center gap-3 text-sm font-medium text-white/90" key={label}>
+                <span className="flex size-9 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/10">
+                  <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <CampusIllustration />
+        <footer className="relative z-10 mt-auto border-t border-white/15 pt-5 text-xs font-medium tracking-wide text-blue-100/75">
+          Campus Problem Reporting &amp; Resolution System
+        </footer>
+      </aside>
+
+      <section className="auth-form-panel flex min-h-dvh w-full flex-col bg-background px-5 py-7 sm:px-8 lg:min-h-0 lg:w-[45%] lg:items-center lg:justify-center lg:px-10 lg:py-8">
+        <header className="mb-8 lg:hidden">
+          <Brand compact />
+        </header>
+        <div className="auth-form-content mx-auto w-full max-w-[420px] animate-auth-fade">
+          <div className="mb-7 flex size-12 items-center justify-center rounded-xl bg-blue-100 text-primary">
+            <ShieldCheck aria-hidden="true" size={25} strokeWidth={1.9} />
           </div>
-          {errorMessage && (
-            <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-error" role="alert">
-              {errorMessage}
-            </p>
-          )}
-          {status === "error" && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
-              Your sign-in succeeded, but UniFix couldn't verify the account profile. Check your connection and try again.
-            </p>
-          )}
-          <Button className="w-full" disabled={loading} type="submit">
-            {loading ? "Signing in…" : "Sign in"}
-          </Button>
-        </form>
+          <h2 className="auth-title text-3xl font-bold tracking-tight text-navy">
+            Welcome back
+          </h2>
+          <p className="auth-subtitle mt-2 text-sm leading-6 text-secondary">
+            Sign in to the admin portal
+          </p>
+
+          <form className="mt-7 space-y-5" noValidate onSubmit={submit}>
+            <div>
+              <label className="auth-label mb-2 block text-sm font-semibold text-navy" htmlFor="admin-email">
+                Email address
+              </label>
+              <div className="auth-input-wrap flex h-[46px] items-center gap-3 rounded-[10px] border border-slate-300 bg-white px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-blue-500/20">
+                <Mail aria-hidden="true" className="shrink-0 text-slate-400" size={18} />
+                <input
+                  aria-describedby={emailError ? "admin-email-error" : undefined}
+                  aria-invalid={Boolean(emailError)}
+                  autoComplete="email"
+                  className="auth-input min-w-0 flex-1 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                  id="admin-email"
+                  name="email"
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (emailError) setEmailError(null);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  placeholder="you@campus.edu"
+                  required
+                  type="email"
+                  value={email}
+                />
+              </div>
+              {emailError && (
+                <p className="mt-1.5 text-xs font-medium text-red-600" id="admin-email-error">
+                  {emailError}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="auth-label mb-2 block text-sm font-semibold text-navy" htmlFor="admin-password">
+                Password
+              </label>
+              <div className="auth-input-wrap flex h-[46px] items-center gap-3 rounded-[10px] border border-slate-300 bg-white px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-blue-500/20">
+                <LockKeyhole aria-hidden="true" className="shrink-0 text-slate-400" size={18} />
+                <input
+                  aria-describedby={[
+                    passwordError ? "admin-password-error" : null,
+                    capsLockOn ? "caps-lock-warning" : null,
+                  ].filter(Boolean).join(" ") || undefined}
+                  aria-invalid={Boolean(passwordError)}
+                  autoComplete="current-password"
+                  className="auth-input min-w-0 flex-1 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                  id="admin-password"
+                  name="password"
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (passwordError) setPasswordError(null);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  onKeyDown={updateCapsLock}
+                  onKeyUp={updateCapsLock}
+                  placeholder="Enter your password"
+                  required
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                />
+                <button
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="auth-icon-button flex size-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  type="button"
+                >
+                  {showPassword
+                    ? <EyeOff aria-hidden="true" size={18} />
+                    : <Eye aria-hidden="true" size={18} />}
+                </button>
+              </div>
+              {passwordError && (
+                <p className="mt-1.5 text-xs font-medium text-red-600" id="admin-password-error">
+                  {passwordError}
+                </p>
+              )}
+              {capsLockOn && (
+                <p className="mt-1.5 text-xs font-medium text-amber-700" id="caps-lock-warning" role="status">
+                  Caps Lock is on.
+                </p>
+              )}
+              <div className="mt-2 flex justify-end">
+                <Link
+                  className="auth-link inline-flex min-h-8 items-center text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  to="/forgot-password"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            </div>
+
+            {errorMessage && (
+              <div className="auth-alert auth-alert--error flex gap-2.5 rounded-[10px] border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+                <AlertCircle aria-hidden="true" className="mt-0.5 shrink-0" size={17} />
+                <p>{errorMessage}</p>
+              </div>
+            )}
+            {status === "error" && (
+              <div className="auth-alert auth-alert--warning flex gap-2.5 rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                <AlertCircle aria-hidden="true" className="mt-0.5 shrink-0" size={17} />
+                <p>
+                  Your sign-in succeeded, but UniFix couldn&apos;t verify the account profile.
+                  Check your connection and try again.
+                </p>
+              </div>
+            )}
+            {status === "offline" && !errorMessage && (
+              <div className="auth-alert auth-alert--warning flex gap-2.5 rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                <AlertCircle aria-hidden="true" className="mt-0.5 shrink-0" size={17} />
+                <p>{authStatusMessage ?? "Check your connection and try again."}</p>
+              </div>
+            )}
+
+            <Button
+              aria-busy={loading}
+              className="auth-submit h-[46px] min-h-[46px] w-full rounded-[10px] text-sm font-semibold"
+              disabled={loading}
+              type="submit"
+            >
+              {loading ? (
+                <>
+                  <span className="auth-spinner" aria-hidden="true" />
+                  Signing in…
+                </>
+              ) : (
+                "Sign in"
+              )}
+            </Button>
+          </form>
+          <p className="auth-footnote mt-6 text-center text-xs leading-5 text-secondary">
+            Access is limited to authorized, active UniFix administrators.
+          </p>
+        </div>
       </section>
     </main>
   );
