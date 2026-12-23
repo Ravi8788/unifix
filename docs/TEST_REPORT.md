@@ -242,6 +242,7 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | --- | --- |
 | Web typecheck, ESLint, production build | **PASS** — all completed; Vite reported the existing large JavaScript chunk advisory. |
 | Responsive layout | **PASS** — inspected at 360×800, 768×900, 1366×768, and 1920×1080. Left panel is hidden below 1024px; desktop proportions, 46px controls, and 420px form width are correct. No document overflow at these viewports after the fade-in. |
+| Supplied UniFix logo | **PASS** — the provided artwork loads in the web login at all four viewports; Android login, splash, system splash, and launcher resources compile with the shared logo asset. |
 | Login interactions | **PASS** — required and malformed-email inline validation, password visibility toggle, and `/forgot-password` route checked in browser. |
 | Theme and motion | **PASS** — dark theme colors and reduced-motion setting inspected. |
 | Existing Firebase sign-in, authorization, password reset, and deployment | **PRESERVED / NOT DEPLOYED** — no AuthContext, role/activation checks, route, or reset service was changed; no live sign-in or deployment was performed. |

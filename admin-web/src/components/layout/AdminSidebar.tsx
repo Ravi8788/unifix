@@ -1,4 +1,4 @@
-import { Building2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { adminNavigationGroups } from "../../constants/navigation";
 
@@ -30,12 +30,13 @@ export default function AdminSidebar({
         className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-border bg-white transition-[width,transform] duration-200 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:w-18" : "lg:w-64"}`}
       >
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-5">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-white">
-            <Building2 aria-hidden="true" size={20} />
-          </span>
+          <img
+            alt="UniFix"
+            className={`${collapsed ? "size-8" : "size-12"} shrink-0 object-contain`}
+            src="/unifix-logo.png"
+          />
           <div className="min-w-0">
-            <p className="text-sm font-bold tracking-wide text-navy">UniFix</p>
-            <p className="text-xs text-secondary">Campus administration</p>
+            {!collapsed && <p className="text-xs text-secondary">Campus administration</p>}
           </div>
         </div>
 

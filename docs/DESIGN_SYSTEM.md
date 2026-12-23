@@ -2,6 +2,8 @@
 
 Android XML and the React admin web app share the approved palette and concise, accessible campus-product styling.
 
+Use the supplied UniFix logo artwork for Android and web brand surfaces, including login, navigation, splash, and launcher icons. Preserve its aspect ratio and provide an accessible name when the image conveys the brand.
+
 ## Colors
 
 | Role | Light | Dark |

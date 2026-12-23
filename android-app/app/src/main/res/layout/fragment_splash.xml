@@ -13,17 +13,10 @@
         android:padding="@dimen/space_4">
 
         <ImageView
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_launcher" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:text="@string/home_title"
-            android:textAppearance="@style/TextAppearance.UniFix.Display" />
+            android:layout_width="176dp"
+            android:layout_height="176dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/unifix_logo" />
 
         <com.google.android.material.textview.MaterialTextView
             android:layout_width="wrap_content"

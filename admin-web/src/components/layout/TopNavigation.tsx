@@ -41,7 +41,7 @@ export default function TopNavigation({
           <div className="hidden min-w-0 sm:block">
             <Breadcrumbs />
           </div>
-          <span className="truncate text-sm font-semibold text-navy sm:hidden">UniFix</span>
+          <img alt="UniFix" className="size-10 shrink-0 object-contain sm:hidden" src="/unifix-logo.png" />
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <button

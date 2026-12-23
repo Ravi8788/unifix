@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  Building2,
   ClipboardList,
   Eye,
   EyeOff,
@@ -23,19 +22,11 @@ const features = [
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={`flex size-11 items-center justify-center rounded-xl ${
-        compact ? "bg-primary text-white" : "bg-white/10 text-white ring-1 ring-white/15"
-      }`}>
-        <Building2 aria-hidden="true" size={23} strokeWidth={1.8} />
-      </span>
-      <span className="leading-tight">
-        <span className={`block text-xl font-bold tracking-tight ${
-          compact ? "text-navy" : "text-white"
-        }`}>UniFix</span>
-        {!compact && <span className="mt-1 block text-xs font-medium text-blue-100/80">ADMIN PORTAL</span>}
-      </span>
-    </div>
+    <img
+      alt="UniFix - Report, Track, Resolve"
+      className={`${compact ? "size-16" : "size-24"} object-contain`}
+      src="/unifix-logo.png"
+    />
   );
 }
 

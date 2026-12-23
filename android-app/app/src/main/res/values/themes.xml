@@ -43,7 +43,7 @@
 
     <style name="Theme.UniFix.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/primary</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_unifix_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/unifix_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.UniFix</item>
     </style>
 
