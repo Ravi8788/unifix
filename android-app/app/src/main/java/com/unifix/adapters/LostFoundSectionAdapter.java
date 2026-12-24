@@ -73,6 +73,7 @@ public final class LostFoundSectionAdapter extends ListAdapter<
         public final String status;
         @Nullable public final String foundItemId;
         @Nullable public final String requesterUid;
+        @Nullable public final String requestId;
 
         public SectionRow(
                 @NonNull String id,
@@ -82,12 +83,25 @@ public final class LostFoundSectionAdapter extends ListAdapter<
                 @Nullable String foundItemId,
                 @Nullable String requesterUid
         ) {
+            this(id, title, subtitle, status, foundItemId, requesterUid, null);
+        }
+
+        public SectionRow(
+                @NonNull String id,
+                @NonNull String title,
+                @NonNull String subtitle,
+                @NonNull String status,
+                @Nullable String foundItemId,
+                @Nullable String requesterUid,
+                @Nullable String requestId
+        ) {
             this.id = id;
             this.title = title;
             this.subtitle = subtitle;
             this.status = status;
             this.foundItemId = foundItemId;
             this.requesterUid = requesterUid;
+            this.requestId = requestId;
         }
 
         @Override
@@ -100,12 +114,13 @@ public final class LostFoundSectionAdapter extends ListAdapter<
                     && subtitle.equals(other.subtitle)
                     && status.equals(other.status)
                     && Objects.equals(foundItemId, other.foundItemId)
-                    && Objects.equals(requesterUid, other.requesterUid);
+                    && Objects.equals(requesterUid, other.requesterUid)
+                    && Objects.equals(requestId, other.requestId);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(id, title, subtitle, status, foundItemId, requesterUid);
+            return Objects.hash(id, title, subtitle, status, foundItemId, requesterUid, requestId);
         }
     }
 

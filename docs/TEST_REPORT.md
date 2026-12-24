@@ -66,13 +66,28 @@ The local changes add campus-wide realtime paging to Browse while keeping My Rep
 | Interactive web admin review | **NOT RUN** — no browser session or authorized admin account was used. |
 | Live Firebase/rules publication | **NOT RUN** — no live project data, rules, or Hosting deployment was performed. |
 
-The Batch 4 web page implements the existing admin guard and Lost & Found Found Items, Matching, Claims, and Office Settings workflows. Evidence requests are limited to pending claims, and repeat fixed-ID notification writes are not attempted while a claim is `more_evidence`. Receipt, match, claim decision, winner, and return actions are server-confirmed atomic RTDB updates. Emulator and browser interactions remain manual or blocked until an emulator-compatible Java runtime is available.
+The Batch 4 web page implements the existing admin guard and Lost & Found Found Items, Matching, Claims, and Office Settings workflows. Follow-up evidence requests now append unique verification-history records and refresh the fixed notification safely. Receipt, match, claim decision, winner, and return actions are server-confirmed atomic RTDB updates. Emulator and browser interactions remain manual or blocked until an emulator-compatible Java runtime is available.
 
 ## Security checks and deployment boundary
 
-The local rule suite uses Auth and Realtime Database emulators only. The RTDB root remains deny-by-default. Students may create one claim against any open Found item they did not report, without requiring an `itemMatches` record; the claim and their `myClaims` index must be written atomically. Multiple students may claim one item, but duplicate claims by one student are denied. While a claim is `more_evidence`, its claimant may update only `additionalEvidence`. Claims remain unreadable at the parent node and private evidence is readable only by its claimant and active admins. Students cannot create matches, decide claims, or write return/winner outcomes.
+The local rule suite uses Auth and Realtime Database emulators only. The RTDB root remains deny-by-default. Students may create one claim against any open Found item they did not report, without requiring an `itemMatches` record; the claim and their `myClaims` index must be written atomically. Multiple students may claim one item, but duplicate claims by one student are denied. While a claim is `more_evidence`, its claimant may update only `additionalEvidence` and respond once to each matching pending verification request. Request prompts and prior responses are immutable. Claims remain unreadable at the parent node and private evidence is readable only by its claimant and active admins. Students cannot create matches, decide claims, or write return/winner outcomes.
 
 The updated rules are in [`../firebase/database.rules.json`](../firebase/database.rules.json). Review and publish them manually in Firebase Console only when authorized. No Firebase CLI command targeted the live project; the emulator used `demo-unifix-campus`.
+
+## Lost & Found matching and repeatable verification — latest verification
+
+| Check | Result |
+| --- | --- |
+| Android JDK 17 `testDebugUnitTest lintDebug assembleDebug` | **PASS** — all tasks completed, including matcher tests. |
+| Admin Web strict typecheck and ESLint | **PASS** — both completed. |
+| Admin Web matching tests | **PASS** — 4 tests, 0 failures. |
+| Admin Web production build | **PASS** — `admin-web/dist` generated; Vite reported only its >500 kB bundle advisory. |
+| Firebase static validation | **PASS** — 14 checks, 0 failures, including schema and root deny-by-default paths. |
+| Firebase Auth/RTDB emulator suite | **PASS** — 21 tests, 0 failures on demo project `demo-unifix-campus`; includes multiple evidence requests, one-time replies, owner/admin reads, immutable request text, and unauthorized-write denial. |
+| Device/browser interactive verification | **NOT RUN** — latest APK build was not installed for a screen walkthrough; no browser session or authorized production account was used. |
+| Production RTDB rules/data or Hosting deployment | **NOT RUN** — no live project was accessed or changed. |
+
+Match scores/reasons and student/dashboard filtering are implemented in both Android and Admin Web. `verificationRequests/{claimantUid}/{requestId}` retains each admin prompt and one student response; old claim `adminRequest` and `additionalEvidence` fields remain supported for legacy data. Review the local schema/rule diff before any manual publication.
 
 ## Manual verification still needed
 

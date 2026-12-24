@@ -394,11 +394,16 @@
     <string name="admin_lf_lost_tab">Lost Reports</string>
     <string name="admin_lf_found_tab">Found Items</string>
     <string name="admin_lf_matches_tab">Matching</string>
+    <string name="admin_lf_refresh_matches">Refresh matches</string>
     <string name="admin_lf_claims_tab">Claims</string>
     <string name="admin_lf_settings_tab">Office Settings</string>
     <string name="admin_lf_review_match">Review possible match</string>
     <string name="admin_lf_match_status">Status: %1$s · %2$s</string>
-    <string name="admin_lf_existing_match_details">Lost report: %1$s\nFound report: %2$s\nStatus: %3$s\nMatch ID: %4$s\n\nA possible match is not proof of ownership; review ownership claims separately.</string>
+    <string name="admin_lf_existing_match_details">Lost report: %1$s\nFound report: %2$s\nStatus: %3$s\nMatch ID: %4$s\nScore: %5$s\n\nMatch reasons:\n• %6$s\n\nA possible match is not proof of ownership; review ownership claims separately.</string>
+    <string name="admin_lf_match_score">%1$d/100</string>
+    <string name="admin_lf_match_score_unavailable">Not scored (legacy match)</string>
+    <string name="admin_lf_match_candidate_score">Score: %1$d/100 · %2$s</string>
+    <string name="admin_lf_match_reasons_unavailable">No stored scoring details.</string>
     <string name="admin_lf_start_match_review">Start Review</string>
     <string name="admin_lf_verify_match">Verify Match</string>
     <string name="admin_lf_dismiss_match">Dismiss Match</string>
@@ -603,7 +608,7 @@
     <string name="lost_found_claim_submitted">Your verification request was saved.</string>
     <string name="lost_found_claim_duplicate">A request already exists for this item.</string>
     <string name="lost_found_claim_evidence_error">Enter at least 10 characters of private ownership evidence.</string>
-    <string name="lost_found_matches_empty">No possible matches are available yet. Matching is managed by administrators; this build does not generate matches.</string>
+    <string name="lost_found_matches_empty">No active possible matches are available right now.</string>
     <string name="lost_found_requests_empty">You have no verification requests yet.</string>
     <string name="lost_found_match_not_available">This match is not available to your account.</string>
     <string name="lost_found_section_meta">%1$s · %2$s · %3$s</string>
@@ -613,7 +618,11 @@
     <string name="lost_found_match_verified">Verified</string>
     <string name="lost_found_match_rejected">Rejected</string>
     <string name="lost_found_match_returned">Returned</string>
+    <string name="lost_found_match_score">Match score: %1$d/100</string>
+    <string name="lost_found_match_score_unavailable">Score unavailable for this older match.</string>
+    <string name="lost_found_match_reasons_unavailable">No scoring details were saved for this match.</string>
     <string name="lost_found_request_pending">Pending</string>
+    <string name="lost_found_request_responded">Response sent</string>
     <string name="lost_found_request_approved">Approved</string>
     <string name="lost_found_request_rejected">Rejected</string>
     <string name="lost_found_request_date">Submitted: %1$s</string>
@@ -625,6 +634,7 @@
     <string name="lost_found_request_rejection_reason">Reason: %1$s</string>
     <string name="lost_found_request_more_evidence">More evidence needed</string>
     <string name="lost_found_admin_evidence_request">Additional information requested: %1$s</string>
+    <string name="lost_found_student_evidence_response">Your response: %1$s</string>
     <string name="lost_found_additional_evidence_label">Additional private evidence</string>
     <string name="lost_found_additional_evidence_submit">Send additional evidence</string>
     <string name="lost_found_additional_evidence_saved">Your additional evidence was sent.</string>

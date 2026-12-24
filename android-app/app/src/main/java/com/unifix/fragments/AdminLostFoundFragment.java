@@ -43,6 +43,7 @@ import com.unifix.services.AuthErrorMessages;
 import com.unifix.services.AuthNavigator;
 import com.unifix.services.FirebaseServices;
 import com.unifix.services.UserSession;
+import com.unifix.utils.LostFoundMatcher;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -53,8 +54,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public final class AdminLostFoundFragment extends Fragment {
     private static final int TAB_LOST = 0;
@@ -62,8 +61,6 @@ public final class AdminLostFoundFragment extends Fragment {
     private static final int TAB_MATCHES = 2;
     private static final int TAB_CLAIMS = 3;
     private static final int TAB_SETTINGS = 4;
-    private static final long MATCH_WINDOW_MS = 14L * 24L * 60L * 60L * 1000L;
-    private static final Pattern NAME_TOKEN_PATTERN = Pattern.compile("[a-z0-9]+");
     private static final String TAG = "AdminLostFound";
 
     private FragmentAdminLostFoundBinding binding;
@@ -177,6 +174,7 @@ public final class AdminLostFoundFragment extends Fragment {
             }
         });
         binding.adminLfRetry.setOnClickListener(ignored -> loadSelectedTab());
+        binding.adminLfRefreshMatches.setOnClickListener(ignored -> loadMatches());
         binding.adminLfSaveSettings.setOnClickListener(ignored -> saveSettings());
         startRealtimeReportListeners();
         startAppConfigListener();
@@ -310,6 +308,8 @@ public final class AdminLostFoundFragment extends Fragment {
     private void loadSelectedTab() {
         if (binding == null) return;
         clearError();
+        binding.adminLfRefreshMatches.setVisibility(
+                selectedTab == TAB_MATCHES ? View.VISIBLE : View.GONE);
         binding.adminLfProgress.setVisibility(View.VISIBLE);
         binding.adminLfSearchLayout.setVisibility(
                 selectedTab == TAB_SETTINGS ? View.GONE : View.VISIBLE);
@@ -423,18 +423,20 @@ public final class AdminLostFoundFragment extends Fragment {
         for (LostFoundItem lost : lostItems) {
             if (!LostFoundItem.STATUS_OPEN.equals(lost.getStatus())) continue;
             for (LostFoundItem found : foundItems) {
-                if (!LostFoundItem.STATUS_OPEN.equals(found.getStatus())) continue;
+                if (!LostFoundItem.STATUS_OPEN.equals(found.getStatus())
+                        || !"received".equals(found.getCustodyStatus())) continue;
                 String matchId = lost.getItemId() + "_" + found.getItemId();
                 if (existing.contains(matchId)) continue;
-                List<String> reasons = matchingReasons(lost, found);
-                if (reasons.isEmpty()) continue;
-                MatchCandidate candidate = new MatchCandidate(lost, found, reasons);
+                LostFoundMatcher.MatchScore score = LostFoundMatcher.score(lost, found);
+                if (!LostFoundMatcher.meetsThreshold(score, matchThreshold)) continue;
+                MatchCandidate candidate = new MatchCandidate(lost, found, score);
                 candidates.add(candidate);
                 allRows.add(new SectionRow(
                         matchId,
                         displayName(lost) + " ↔ " + displayName(found),
-                        getString(R.string.admin_lf_match_reasons,
-                                android.text.TextUtils.join("; ", reasons)),
+                        getString(R.string.admin_lf_match_candidate_score,
+                                score.getScore(),
+                                android.text.TextUtils.join("; ", score.getReasons().values())),
                         getString(R.string.admin_lf_confirm_match),
                         found.getItemId(),
                         lost.getReporterId()));
@@ -449,44 +451,38 @@ public final class AdminLostFoundFragment extends Fragment {
                     ? value(match, "lostItemId") : displayName(lost);
             String foundName = found == null
                     ? value(match, "foundItemId") : displayName(found);
+            Object scoreValue = match.child("score").getValue();
+            String scoreLabel = scoreValue instanceof Number
+                    ? getString(R.string.admin_lf_match_score, ((Number) scoreValue).intValue())
+                    : getString(R.string.admin_lf_match_score_unavailable);
+            refreshPossibleMatchScore(match, lost, found);
             allRows.add(new SectionRow(matchId, lostName + " ↔ " + foundName,
                     getString(R.string.admin_lf_match_status,
-                            value(match, "status"), matchId),
+                            value(match, "status"), matchId + " · " + scoreLabel),
                     getString(R.string.admin_lf_review_match), matchId,
                     found == null ? "" : found.getReporterId()));
         }
         finishRows();
     }
 
-    private List<String> matchingReasons(LostFoundItem lost, LostFoundItem found) {
-        List<String> reasons = new ArrayList<>();
-        if (isBlank(lost.getItemCategory())
-                || !lost.getItemCategory().equals(found.getItemCategory())) return reasons;
-        if (isBlank(lost.getLocationId())
-                || !lost.getLocationId().equals(found.getLocationId())) return reasons;
-        String lostName = normalize(lost.getNameNormalized() == null
-                ? lost.getName() : lost.getNameNormalized());
-        String foundName = normalize(found.getNameNormalized() == null
-                ? found.getName() : found.getNameNormalized());
-        if (lostName.isEmpty() || foundName.isEmpty()) return reasons;
-        int similarity = nameSimilarity(lostName, foundName);
-        if (similarity < matchThreshold) return reasons;
-        if (lost.getLostAt() == null || found.getFoundAt() == null) return reasons;
-        long lostAt = lost.getLostAt();
-        long foundAt = found.getFoundAt();
-        if (lostAt <= 0 || foundAt < lostAt || foundAt - lostAt > MATCH_WINDOW_MS) {
-            return reasons;
-        }
-        Set<String> shared = sharedKeywords(lostName, foundName);
-        reasons.add("Same category: " + categoryLabel(lost.getItemCategory()));
-        reasons.add("Item name similarity: " + similarity + "% (threshold "
-                + matchThreshold + "%)");
-        reasons.add("Same campus location: " + locationLabel(lost.getLocationId()));
-        reasons.add("Found within 14 days after loss");
-        if (!shared.isEmpty()) {
-            reasons.add("Shared keywords: " + android.text.TextUtils.join(", ", shared));
-        }
-        return reasons;
+    private void refreshPossibleMatchScore(
+            DataSnapshot match,
+            LostFoundItem lost,
+            LostFoundItem found
+    ) {
+        if (lost == null || found == null
+                || !"possible".equals(value(match, "status"))
+                || !LostFoundItem.STATUS_OPEN.equals(lost.getStatus())
+                || !LostFoundItem.STATUS_OPEN.equals(found.getStatus())
+                || !"received".equals(found.getCustodyStatus())) return;
+        LostFoundMatcher.MatchScore score = LostFoundMatcher.score(lost, found);
+        if (!LostFoundMatcher.meetsThreshold(score, matchThreshold)) return;
+        repository.updatePossibleMatchScore(
+                match.getKey(), score.getScore(), score.getReasons())
+                .addOnFailureListener(error -> {
+                    if (isCurrentView()) showError(error, "itemMatches/" + match.getKey()
+                            + " match score refresh");
+                });
     }
 
     private void loadClaims() {
@@ -665,10 +661,14 @@ public final class AdminLostFoundFragment extends Fragment {
         String status = value(match, "status");
         LostFoundItem lost = lostById.get(value(match, "lostItemId"));
         LostFoundItem found = foundById.get(value(match, "foundItemId"));
+        Object scoreValue = match.child("score").getValue();
+        String score = scoreValue instanceof Number
+                ? getString(R.string.admin_lf_match_score, ((Number) scoreValue).intValue())
+                : getString(R.string.admin_lf_match_score_unavailable);
         String message = getString(R.string.admin_lf_existing_match_details,
                 lost == null ? value(match, "lostItemId") : displayName(lost),
                 found == null ? value(match, "foundItemId") : displayName(found),
-                status, matchId);
+                status, matchId, score, matchReasons(match));
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.admin_lf_review_match)
                 .setMessage(message)
@@ -700,6 +700,20 @@ public final class AdminLostFoundFragment extends Fragment {
             }
         });
         dialog.show();
+    }
+
+    private String matchReasons(DataSnapshot match) {
+        DataSnapshot reasons = match.child("reasons");
+        List<String> values = new ArrayList<>();
+        for (String key : new String[] {
+                "category", "name", "description", "location", "time"
+        }) {
+            String value = reasons.child(key).getValue(String.class);
+            if (!isBlank(value)) values.add(value);
+        }
+        return values.isEmpty()
+                ? getString(R.string.admin_lf_match_reasons_unavailable)
+                : android.text.TextUtils.join("\n• ", values);
     }
 
     private void changeMatchStatus(
@@ -956,9 +970,11 @@ public final class AdminLostFoundFragment extends Fragment {
     }
 
     private void showMatchCandidate(MatchCandidate candidate) {
-        String reasons = android.text.TextUtils.join("\n• ", candidate.reasons);
+        String reasons = android.text.TextUtils.join(
+                "\n• ", candidate.score.getReasons().values());
         String message = displayName(candidate.lost) + " (Lost)\n"
                 + displayName(candidate.found) + " (Found)\n\n• " + reasons
+                + "\n\n" + getString(R.string.admin_lf_match_score, candidate.score.getScore())
                 + "\n\nA possible match is not proof of ownership.";
         AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.admin_lf_confirm_match)
@@ -970,7 +986,11 @@ public final class AdminLostFoundFragment extends Fragment {
                 .setOnClickListener(button ->
                         runAdminAction("itemMatches/" + candidate.matchId(),
                                 () -> repository.confirmMatch(
-                                        candidate.lost, candidate.found, adminUid), dialog)));
+                                        candidate.lost,
+                                        candidate.found,
+                                        candidate.score.getScore(),
+                                        candidate.score.getReasons(),
+                                        adminUid), dialog)));
         dialog.show();
     }
 
@@ -983,6 +1003,7 @@ public final class AdminLostFoundFragment extends Fragment {
         tasks.add(repository.getClaimWinner(claim.item.getItemId()));
         if (!isBlank(claim.lostItemId)) tasks.add(repository.getLostItem(claim.lostItemId));
         if (!isBlank(claim.matchId)) tasks.add(repository.getMatch(claim.matchId));
+        tasks.add(repository.getVerificationRequests(claim.claimantUid));
         Tasks.whenAll(tasks).addOnCompleteListener(requireActivity(), result -> {
             if (!isCurrentView()) return;
             if (!result.isSuccessful()) {
@@ -1000,9 +1021,11 @@ public final class AdminLostFoundFragment extends Fragment {
             DataSnapshot linked = !isBlank(claim.lostItemId)
                     ? tasks.get(index++).getResult() : null;
             DataSnapshot match = !isBlank(claim.matchId)
-                    ? tasks.get(index).getResult() : null;
+                    ? tasks.get(index++).getResult() : null;
+            DataSnapshot verificationRequests = tasks.get(index).getResult();
             String message = claimDetailsMessage(
-                    claim, claimant, custody, history, otherClaims, winner, linked, match);
+                    claim, claimant, custody, history, otherClaims, winner, linked, match,
+                    verificationRequests);
             MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(displayName(claim.item))
                     .setMessage(message)
@@ -1016,7 +1039,7 @@ public final class AdminLostFoundFragment extends Fragment {
             } else if (actionable) {
                 builder.setPositiveButton(R.string.admin_lf_approve_claim, null);
             }
-            if (actionable && "pending".equals(claim.status)) {
+            if (actionable) {
                 builder.setNeutralButton(R.string.admin_lf_request_evidence,
                         (dialog, which) -> showEvidenceRequestDialog(claim));
             }
@@ -1042,7 +1065,8 @@ public final class AdminLostFoundFragment extends Fragment {
             DataSnapshot otherClaims,
             DataSnapshot winner,
             @Nullable DataSnapshot linked,
-            @Nullable DataSnapshot match
+            @Nullable DataSnapshot match,
+            DataSnapshot verificationRequests
     ) {
         StringBuilder text = new StringBuilder();
         text.append("Reference: ").append(labelOr(claim.item.getReference(), "—"));
@@ -1057,6 +1081,21 @@ public final class AdminLostFoundFragment extends Fragment {
                     R.string.admin_lf_additional_evidence, claim.additionalEvidence));
         }
         if (!isBlank(claim.adminRequest)) text.append("\nAdmin request: ").append(claim.adminRequest);
+        text.append("\nVerification request history:");
+        if (!verificationRequests.hasChildren()) {
+            text.append("\nNo saved request history.");
+        } else {
+            for (DataSnapshot request : verificationRequests.getChildren()) {
+                if (!claim.item.getItemId().equals(
+                        value(request, "foundItemId"))) continue;
+                text.append("\n• ")
+                        .append(labelOr(value(request, "message"), "Request unavailable"))
+                        .append(" [").append(labelOr(value(request, "status"), "unknown"))
+                        .append("]");
+                String response = value(request, "response");
+                if (!isBlank(response)) text.append("\n  Response: ").append(response);
+            }
+        }
         if (!isBlank(claim.rejectionReason)) {
             text.append("\nRejection reason: ").append(claim.rejectionReason);
         }
@@ -1380,30 +1419,6 @@ public final class AdminLostFoundFragment extends Fragment {
                 .toLowerCase(Locale.ROOT);
     }
 
-    private static Set<String> sharedKeywords(String first, String second) {
-        Set<String> firstWords = words(first);
-        Set<String> secondWords = words(second);
-        firstWords.retainAll(secondWords);
-        return firstWords;
-    }
-
-    private static int nameSimilarity(String first, String second) {
-        Set<String> firstWords = words(first);
-        Set<String> secondWords = words(second);
-        Set<String> union = new HashSet<>(firstWords);
-        union.addAll(secondWords);
-        if (union.isEmpty()) return 0;
-        firstWords.retainAll(secondWords);
-        return (int) Math.round(100.0d * firstWords.size() / union.size());
-    }
-
-    private static Set<String> words(String value) {
-        Set<String> result = new HashSet<>();
-        Matcher matcher = NAME_TOKEN_PATTERN.matcher(normalize(value));
-        while (matcher.find()) result.add(matcher.group());
-        return result;
-    }
-
     private static String labelOr(@Nullable String value, @Nullable String fallback) {
         return isBlank(value) ? (isBlank(fallback) ? "—" : fallback) : value;
     }
@@ -1475,16 +1490,16 @@ public final class AdminLostFoundFragment extends Fragment {
     private static final class MatchCandidate {
         private final LostFoundItem lost;
         private final LostFoundItem found;
-        private final List<String> reasons;
+        private final LostFoundMatcher.MatchScore score;
 
         private MatchCandidate(
                 LostFoundItem lost,
                 LostFoundItem found,
-                List<String> reasons
+                LostFoundMatcher.MatchScore score
         ) {
             this.lost = lost;
             this.found = found;
-            this.reasons = reasons;
+            this.score = score;
         }
 
         private String matchId() {

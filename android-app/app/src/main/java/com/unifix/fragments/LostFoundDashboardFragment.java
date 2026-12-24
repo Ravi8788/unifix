@@ -238,10 +238,11 @@ public final class LostFoundDashboardFragment extends Fragment {
         setCount(R.id.possible_matches_row, getString(R.string.value_unavailable));
         setCount(R.id.verification_requests_row, getString(R.string.value_unavailable));
         int generation = ++countLoadGeneration;
-        pendingCountLoads = 3;
+        pendingCountLoads = 4;
         loadBrowseCount(generation);
         loadMyReportsCount(user.getUid(), generation);
         loadMatchCounts(user.getUid(), generation);
+        loadVerificationRequestCount(user.getUid(), generation);
     }
 
     private void loadBrowseCount(int generation) {
@@ -302,7 +303,6 @@ public final class LostFoundDashboardFragment extends Fragment {
             }
             if (matchTasks.isEmpty()) {
                 setCount(R.id.possible_matches_row, "0");
-                setCount(R.id.verification_requests_row, "0");
                 finishCountLoad();
                 return;
             }
@@ -312,23 +312,108 @@ public final class LostFoundDashboardFragment extends Fragment {
                 if (!matchResult.isSuccessful()) {
                     showDashboardError(AuthErrorMessages.fromDatabase(
                             matchResult.getException(), "itemMatches (verification requests)"));
+                    finishCountLoad();
                 } else {
-                    int matches = 0;
-                    int requests = 0;
+                    List<DataSnapshot> activeMatches = new ArrayList<>();
                     for (Task<DataSnapshot> matchTask : matchTasks) {
                         DataSnapshot match = matchTask.getResult();
                         if (match == null || !match.exists()) continue;
-                        matches++;
                         String status = match.child("status").getValue(String.class);
-                        if ("verified".equals(status) || "under_review".equals(status)) {
-                            requests++;
-                        }
+                        if ("possible".equals(status) || "under_review".equals(status)
+                                || "verified".equals(status)) activeMatches.add(match);
                     }
-                    setCount(R.id.possible_matches_row, String.valueOf(matches));
-                    setCount(R.id.verification_requests_row, String.valueOf(requests));
+                    countAvailableMatches(activeMatches, generation);
                 }
-                finishCountLoad();
             });
+        });
+    }
+
+    private void countAvailableMatches(List<DataSnapshot> matches, int generation) {
+        if (matches.isEmpty()) {
+            setCount(R.id.possible_matches_row, "0");
+            finishCountLoad();
+            return;
+        }
+        List<Task<DataSnapshot>> itemTasks = new ArrayList<>();
+        for (DataSnapshot match : matches) {
+            String lostId = match.child("lostItemId").getValue(String.class);
+            String foundId = match.child("foundItemId").getValue(String.class);
+            if (lostId == null || foundId == null) continue;
+            itemTasks.add(repository.getItem("lostItems", lostId));
+            itemTasks.add(repository.getItem("foundItems", foundId));
+        }
+        if (itemTasks.isEmpty()) {
+            setCount(R.id.possible_matches_row, "0");
+            finishCountLoad();
+            return;
+        }
+        Tasks.whenAll(itemTasks).addOnCompleteListener(requireActivity(), result -> {
+            if (!isCurrentCountLoad(generation)) return;
+            if (!result.isSuccessful()) {
+                showDashboardError(AuthErrorMessages.fromDatabase(
+                        result.getException(), "matched lostItems/foundItems"));
+            } else {
+                int count = 0;
+                for (int index = 0; index + 1 < itemTasks.size(); index += 2) {
+                    DataSnapshot lost = itemTasks.get(index).getResult();
+                    DataSnapshot found = itemTasks.get(index + 1).getResult();
+                    String lostStatus = lost == null ? null
+                            : lost.child("status").getValue(String.class);
+                    String foundStatus = found == null ? null
+                            : found.child("status").getValue(String.class);
+                    String custodyStatus = found == null ? null
+                            : found.child("custodyStatus").getValue(String.class);
+                    if (lost != null && lost.exists() && found != null && found.exists()
+                            && !"returned".equals(lostStatus)
+                            && !"returned".equals(foundStatus)
+                            && "received".equals(custodyStatus)) count++;
+                }
+                setCount(R.id.possible_matches_row, String.valueOf(count));
+            }
+            finishCountLoad();
+        });
+    }
+
+    private void loadVerificationRequestCount(String uid, int generation) {
+        repository.getMyVerificationRequests(uid).addOnCompleteListener(
+                requireActivity(), task -> {
+            if (!isCurrentCountLoad(generation)) return;
+            if (!task.isSuccessful() || task.getResult() == null) {
+                showDashboardError(AuthErrorMessages.fromDatabase(
+                        task.getException(), "verificationRequests/" + uid));
+                finishCountLoad();
+            } else {
+                List<Task<DataSnapshot>> claimTasks = new ArrayList<>();
+                for (DataSnapshot request : task.getResult().getChildren()) {
+                    if (!"pending".equals(
+                            request.child("status").getValue(String.class))) continue;
+                    String foundItemId = request.child("foundItemId").getValue(String.class);
+                    if (foundItemId != null) claimTasks.add(
+                            repository.getClaim(foundItemId, uid));
+                }
+                if (claimTasks.isEmpty()) {
+                    setCount(R.id.verification_requests_row, "0");
+                    finishCountLoad();
+                    return;
+                }
+                Tasks.whenAll(claimTasks.toArray(new Task<?>[0]))
+                        .addOnCompleteListener(requireActivity(), claimsResult -> {
+                    if (!isCurrentCountLoad(generation)) return;
+                    if (!claimsResult.isSuccessful()) {
+                        showDashboardError(AuthErrorMessages.fromDatabase(
+                                claimsResult.getException(), "claims for pending requests"));
+                    } else {
+                        int pending = 0;
+                        for (Task<DataSnapshot> claimTask : claimTasks) {
+                            DataSnapshot claim = claimTask.getResult();
+                            if (claim != null && "more_evidence".equals(
+                                    claim.child("status").getValue(String.class))) pending++;
+                        }
+                        setCount(R.id.verification_requests_row, String.valueOf(pending));
+                    }
+                    finishCountLoad();
+                });
+            }
         });
     }
 

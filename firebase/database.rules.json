@@ -490,10 +490,53 @@
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
           },
           "isRead": {
+            ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && data.parent().child('type').val() === 'claim_more_evidence' && data.parent().child('notificationId').val() === 'claim_more_evidence_' + data.parent().child('relatedRecordId').val() + '_' + $uid && newData.isBoolean() && newData.val() === false && root.child('claims').child(data.parent().child('relatedRecordId').val()).child($uid).child('status').val() === 'more_evidence'",
             ".validate": "newData.isBoolean()"
           },
           "createdAt": {
+            ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && data.parent().child('type').val() === 'claim_more_evidence' && data.parent().child('notificationId').val() === 'claim_more_evidence_' + data.parent().child('relatedRecordId').val() + '_' + $uid && newData.isNumber() && newData.val() > data.val() && root.child('claims').child(data.parent().child('relatedRecordId').val()).child($uid).child('status').val() === 'more_evidence'",
             ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "verificationRequests": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
+      "$uid": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (auth.uid === $uid && root.child('users').child(auth.uid).child('role').val() === 'student' || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".indexOn": ["foundItemId", "status", "createdAt"],
+        "$requestId": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && ((root.child('users').child(auth.uid).child('role').val() === 'admin' && !data.exists() && newData.child('requestId').val() === $requestId && newData.child('claimantUid').val() === $uid && newData.child('createdBy').val() === auth.uid && newData.child('status').val() === 'pending' && !newData.child('response').exists() && !newData.child('respondedAt').exists() && (root.child('claims').child(newData.child('foundItemId').val()).child($uid).child('status').val() === 'pending' || root.child('claims').child(newData.child('foundItemId').val()).child($uid).child('status').val() === 'more_evidence') && newData.parent().parent().parent().child('notifications').child($uid).child('claim_more_evidence_' + newData.child('foundItemId').val() + '_' + $uid).exists()) || (auth.uid === $uid && root.child('users').child(auth.uid).child('role').val() === 'student' && data.exists() && data.child('status').val() === 'pending' && !data.child('response').exists() && newData.child('status').val() === 'responded' && newData.child('requestId').val() === data.child('requestId').val() && newData.child('foundItemId').val() === data.child('foundItemId').val() && newData.child('claimantUid').val() === data.child('claimantUid').val() && newData.child('message').val() === data.child('message').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('createdBy').val() === data.child('createdBy').val() && newData.child('response').isString() && newData.child('respondedAt').isNumber() && newData.child('respondedAt').val() >= data.child('createdAt').val() && newData.child('respondedAt').val() <= now && newData.parent().parent().parent().child('claims').child(data.child('foundItemId').val()).child($uid).child('status').val() === 'more_evidence'))",
+          ".validate": "newData.hasChildren(['requestId', 'foundItemId', 'claimantUid', 'message', 'status', 'createdAt', 'createdBy']) && newData.child('requestId').val() === $requestId && newData.child('claimantUid').val() === $uid && newData.child('foundItemId').isString() && root.child('foundItems').child(newData.child('foundItemId').val()).exists()",
+          "requestId": {
+            ".validate": "newData.isString() && newData.val() === $requestId"
+          },
+          "foundItemId": {
+            ".validate": "newData.isString()"
+          },
+          "claimantUid": {
+            ".validate": "newData.isString() && newData.val() === $uid"
+          },
+          "message": {
+            ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 1000 && !newData.val().matches(/^data:image\\//)"
+          },
+          "status": {
+            ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'responded')"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "createdBy": {
+            ".validate": "newData.isString() && root.child('users').child(newData.val()).child('role').val() === 'admin'"
+          },
+          "response": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000 && !newData.val().matches(/^data:image\\//) && newData.parent().child('status').val() === 'responded'"
+          },
+          "respondedAt": {
+            ".validate": "newData.isNumber() && newData.parent().child('status').val() === 'responded'"
           },
           "$other": {
             ".validate": false
@@ -650,7 +693,7 @@
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true",
       "$matchId": {
         ".read": "auth != null && root.child('users').child(auth.uid).child('isActive').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('lostItems').child(data.child('lostItemId').val()).child('reporterId').val() === auth.uid || root.child('foundItems').child(data.child('foundItemId').val()).child('reporterId').val() === auth.uid)",
-        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && newData.child('matchId').val() === $matchId && ((!data.exists() && newData.child('status').val() === 'possible' && root.child('lostItems').child(newData.child('lostItemId').val()).child('status').val() === 'open' && root.child('foundItems').child(newData.child('foundItemId').val()).child('status').val() === 'open' && root.child('lostItems').child(newData.child('lostItemId').val()).child('itemCategory').val() === root.child('foundItems').child(newData.child('foundItemId').val()).child('itemCategory').val() && root.child('lostItems').child(newData.child('lostItemId').val()).child('locationId').val() === root.child('foundItems').child(newData.child('foundItemId').val()).child('locationId').val() && root.child('lostItems').child(newData.child('lostItemId').val()).child('nameNormalized').val() === root.child('foundItems').child(newData.child('foundItemId').val()).child('nameNormalized').val() && root.child('foundItems').child(newData.child('foundItemId').val()).child('foundAt').val() >= root.child('lostItems').child(newData.child('lostItemId').val()).child('lostAt').val() && root.child('foundItems').child(newData.child('foundItemId').val()).child('foundAt').val() <= root.child('lostItems').child(newData.child('lostItemId').val()).child('lostAt').val() + 1209600000) || (data.exists() && newData.child('lostItemId').val() === data.child('lostItemId').val() && newData.child('foundItemId').val() === data.child('foundItemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() > data.child('updatedAt').val() && ((data.child('status').val() === 'possible' && (newData.child('status').val() === 'under_review' || newData.child('status').val() === 'rejected')) || (data.child('status').val() === 'under_review' && (newData.child('status').val() === 'verified' || newData.child('status').val() === 'rejected')) || ((data.child('status').val() === 'possible' || data.child('status').val() === 'under_review' || data.child('status').val() === 'verified') && newData.child('status').val() === 'returned' && newData.parent().parent().child('foundItems').child(data.child('foundItemId').val()).child('status').val() === 'returned' && newData.parent().parent().child('custody').child(data.child('foundItemId').val()).child('returnedAt').isNumber() && newData.parent().parent().child('claimWinners').child(data.child('foundItemId').val()).isString() && newData.parent().parent().child('claims').child(data.child('foundItemId').val()).child(newData.parent().parent().child('claimWinners').child(data.child('foundItemId').val()).val()).child('status').val() === 'approved' && newData.parent().parent().child('lostItems').child(data.child('lostItemId').val()).child('status').val() === 'returned') || (data.child('status').val() === 'verified' && newData.child('status').val() === 'rejected'))))",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin' && root.child('users').child(auth.uid).child('isActive').val() === true && newData.exists() && newData.child('matchId').val() === $matchId && ((!data.exists() && newData.child('status').val() === 'possible' && newData.child('score').isNumber() && newData.child('reasons').exists() && newData.child('matchingVersion').val() === 'weighted-v1' && root.child('lostItems').child(newData.child('lostItemId').val()).child('status').val() === 'open' && root.child('foundItems').child(newData.child('foundItemId').val()).child('status').val() === 'open' && root.child('foundItems').child(newData.child('foundItemId').val()).child('custodyStatus').val() === 'received' && root.child('foundItems').child(newData.child('foundItemId').val()).child('foundAt').val() >= root.child('lostItems').child(newData.child('lostItemId').val()).child('lostAt').val() && root.child('foundItems').child(newData.child('foundItemId').val()).child('foundAt').val() <= root.child('lostItems').child(newData.child('lostItemId').val()).child('lostAt').val() + 1209600000) || (data.exists() && newData.child('lostItemId').val() === data.child('lostItemId').val() && newData.child('foundItemId').val() === data.child('foundItemId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() > data.child('updatedAt').val() && ((data.child('status').val() === 'possible' && newData.child('status').val() === 'possible' && newData.child('score').isNumber() && newData.child('reasons').exists() && newData.child('matchingVersion').val() === 'weighted-v1') || (data.child('status').val() === 'possible' && (newData.child('status').val() === 'under_review' || newData.child('status').val() === 'rejected')) || (data.child('status').val() === 'under_review' && (newData.child('status').val() === 'verified' || newData.child('status').val() === 'rejected')) || ((data.child('status').val() === 'possible' || data.child('status').val() === 'under_review' || data.child('status').val() === 'verified') && newData.child('status').val() === 'returned' && newData.parent().parent().child('foundItems').child(data.child('foundItemId').val()).child('status').val() === 'returned' && newData.parent().parent().child('custody').child(data.child('foundItemId').val()).child('returnedAt').isNumber() && newData.parent().parent().child('claimWinners').child(data.child('foundItemId').val()).isString() && newData.parent().parent().child('claims').child(data.child('foundItemId').val()).child(newData.parent().parent().child('claimWinners').child(data.child('foundItemId').val()).val()).child('status').val() === 'approved' && newData.parent().parent().child('lostItems').child(data.child('lostItemId').val()).child('status').val() === 'returned') || (data.child('status').val() === 'verified' && newData.child('status').val() === 'rejected'))))",
         ".validate": "newData.hasChildren(['matchId', 'lostItemId', 'foundItemId', 'status', 'createdAt', 'updatedAt']) && newData.child('matchId').val() === $matchId && newData.child('matchId').val() === newData.child('lostItemId').val() + '_' + newData.child('foundItemId').val()",
         "matchId": {
           ".validate": "newData.isString()"
@@ -669,6 +712,33 @@
         },
         "updatedAt": {
           ".validate": "newData.isNumber()"
+        },
+        "score": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "reasons": {
+          ".validate": "newData.hasChildren()",
+          "category": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "description": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "location": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "time": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "matchingVersion": {
+          ".validate": "newData.isString() && newData.val() === 'weighted-v1'"
         },
         "$other": {
           ".validate": false

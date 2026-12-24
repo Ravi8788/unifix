@@ -26,6 +26,15 @@
         android:layout_marginTop="@dimen/space_2"
         app:tabMode="scrollable" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/admin_lf_refresh_matches"
+        style="@style/Widget.UniFix.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_2"
+        android:text="@string/admin_lf_refresh_matches"
+        android:visibility="gone" />
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/admin_lf_search_layout"
         style="@style/Widget.UniFix.TextInput"

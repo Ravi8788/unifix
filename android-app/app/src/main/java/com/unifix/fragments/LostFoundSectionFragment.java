@@ -68,8 +68,10 @@ public final class LostFoundSectionFragment extends Fragment {
     private String foundItemId;
     private String linkedLostItemId = "";
     private String requesterUid;
+    private String verificationRequestId;
     private String selectedLostItemId = "";
     private String currentClaimStatus;
+    private boolean canReplyToRequest;
     private int screen;
     private int generation;
     private String savedEvidence = "";
@@ -127,6 +129,8 @@ public final class LostFoundSectionFragment extends Fragment {
             foundItemId = arguments.getString(LostFoundArguments.FOUND_ITEM_ID);
             linkedLostItemId = arguments.getString(LostFoundArguments.LOST_ITEM_ID, "");
             requesterUid = arguments.getString(LostFoundArguments.REQUESTER_UID);
+            verificationRequestId =
+                    arguments.getString(LostFoundArguments.VERIFICATION_REQUEST_ID);
         }
         int destinationId = destination.getId();
         if (destinationId == R.id.lostFoundPossibleMatches) {
@@ -212,15 +216,25 @@ public final class LostFoundSectionFragment extends Fragment {
                                 : LostFoundRepository.mapItem(lostSnapshot, false);
                         LostFoundItem found = foundSnapshot == null ? null
                                 : LostFoundRepository.mapItem(foundSnapshot, true);
-                        if (lost == null || found == null) continue;
+                        if (lost == null || found == null
+                                || LostFoundItem.STATUS_RETURNED.equals(lost.getStatus())
+                                || LostFoundItem.STATUS_RETURNED.equals(found.getStatus())
+                                || !"received".equals(found.getCustodyStatus())
+                                || (!currentUid.equals(lost.getReporterId())
+                                        && !currentUid.equals(found.getReporterId()))) continue;
                         MatchRecord match = records.get(index);
                         String status = matchStatusLabel(match.status);
+                        String score = match.score == null
+                                ? "" : getString(R.string.lost_found_match_score, match.score);
+                        String reasons = isBlank(match.reasons) ? ""
+                                : " · " + match.reasons.replace("\n• ", ", ");
                         rows.add(new SectionRow(
                                 match.matchId,
                                 getString(R.string.lost_found_match_row_title,
                                         displayName(lost), displayName(found)),
                                 getString(R.string.lost_found_match_row_subtitle,
-                                        itemMeta(lost), itemMeta(found)),
+                                        itemMeta(lost), itemMeta(found))
+                                        + (score.isEmpty() ? "" : " · " + score) + reasons,
                                 status,
                                 match.foundItemId,
                                 currentUid));
@@ -260,7 +274,12 @@ public final class LostFoundSectionFragment extends Fragment {
                                 : LostFoundRepository.mapItem(lostSnapshot, false);
                         LostFoundItem found = foundSnapshot == null ? null
                                 : LostFoundRepository.mapItem(foundSnapshot, true);
-                        if (lost == null || found == null) {
+                        if (lost == null || found == null
+                                || LostFoundItem.STATUS_RETURNED.equals(lost.getStatus())
+                                || LostFoundItem.STATUS_RETURNED.equals(found.getStatus())
+                                || !"received".equals(found.getCustodyStatus())
+                                || (!currentUid.equals(lost.getReporterId())
+                                        && !currentUid.equals(found.getReporterId()))) {
                             showError(getString(R.string.lost_found_match_not_available), false);
                             return;
                         }
@@ -286,9 +305,15 @@ public final class LostFoundSectionFragment extends Fragment {
         binding.matchStatus.setText(getString(
                 R.string.lost_found_match_status, matchStatusLabel(match.status)));
         BadgeStyler.applyWorkflowStatus(binding.matchStatus, match.status);
+        binding.matchScore.setText(match.score == null
+                ? getString(R.string.lost_found_match_score_unavailable)
+                : getString(R.string.lost_found_match_score, match.score));
+        binding.matchReasons.setText(isBlank(match.reasons)
+                ? getString(R.string.lost_found_match_reasons_unavailable) : match.reasons);
         binding.matchClaimAction.setVisibility(
                 claim != null && claim.exists()
                         || !LostFoundItem.STATUS_OPEN.equals(found.getStatus())
+                        || !"received".equals(found.getCustodyStatus())
                         || currentUid.equals(found.getReporterId())
                         ? View.GONE : View.VISIBLE);
         binding.matchClaimExists.setVisibility(
@@ -452,91 +477,124 @@ public final class LostFoundSectionFragment extends Fragment {
 
     private void loadRequestRows() {
         int requestGeneration = ++generation;
-        loadMyMatchRecords(requestGeneration, matches -> {
-            if (!isCurrent(requestGeneration)) return;
-            repository.getMyClaims(currentUid).addOnCompleteListener(requireActivity(), result -> {
-                if (!isCurrent(requestGeneration)) return;
-                if (!result.isSuccessful() || result.getResult() == null) {
-                    showError(AuthErrorMessages.fromDatabase(
-                            result.getException(), "myClaims/" + currentUid), true);
-                    return;
-                }
-                LinkedHashSet<String> foundItemIds = new LinkedHashSet<>();
-                for (MatchRecord match : matches) foundItemIds.add(match.foundItemId);
-                for (DataSnapshot child : result.getResult().getChildren()) {
-                    if (child.getKey() != null
-                            && Boolean.TRUE.equals(child.getValue(Boolean.class))) {
-                        foundItemIds.add(child.getKey());
-                    }
-                }
-                if (foundItemIds.isEmpty()) {
-                    showEmptyList(getString(R.string.lost_found_requests_empty), false);
-                    return;
-                }
-                loadRequestRowsForItems(new ArrayList<>(foundItemIds), requestGeneration);
-            });
-        });
-    }
-
-    private void loadRequestRowsForItems(List<String> foundItemIds, int requestGeneration) {
-        List<Task<DataSnapshot>> claimTasks = new ArrayList<>();
-        for (String id : foundItemIds) claimTasks.add(repository.getClaim(id, currentUid));
-        Tasks.whenAll(claimTasks).addOnCompleteListener(requireActivity(), result -> {
+        Task<DataSnapshot> requestsTask = repository.getMyVerificationRequests(currentUid);
+        Task<DataSnapshot> claimIndexTask = repository.getMyClaims(currentUid);
+        Tasks.whenAll(requestsTask, claimIndexTask).addOnCompleteListener(
+                requireActivity(), result -> {
             if (!isCurrent(requestGeneration)) return;
             if (!result.isSuccessful()) {
                 showError(AuthErrorMessages.fromDatabase(
-                        result.getException(), "claims/{foundItemId}/" + currentUid), true);
+                        result.getException(), "verificationRequests/" + currentUid
+                                + " and myClaims/" + currentUid), true);
                 return;
             }
-            List<String> requestedIds = new ArrayList<>();
-            List<DataSnapshot> claimSnapshots = new ArrayList<>();
-            for (int index = 0; index < claimTasks.size(); index++) {
-                DataSnapshot snapshot = claimTasks.get(index).getResult();
-                if (snapshot != null && snapshot.exists()) {
-                    requestedIds.add(foundItemIds.get(index));
-                    claimSnapshots.add(snapshot);
-                }
-            }
-            if (requestedIds.isEmpty()) {
-                showEmptyList(getString(R.string.lost_found_requests_empty), false);
-                return;
-            }
-            List<Task<DataSnapshot>> itemTasks = new ArrayList<>();
-            for (String id : requestedIds) itemTasks.add(repository.getItem("foundItems", id));
-            Tasks.whenAll(itemTasks).addOnCompleteListener(requireActivity(), itemResult -> {
-                if (!isCurrent(requestGeneration)) return;
-                if (!itemResult.isSuccessful()) {
-                    showError(AuthErrorMessages.fromDatabase(
-                            itemResult.getException(), "foundItems for verification requests"), true);
+            List<RequestRowData> requestRows = new ArrayList<>();
+            LinkedHashSet<String> requestedItemIds = new LinkedHashSet<>();
+            for (DataSnapshot child : requestsTask.getResult().getChildren()) {
+                String requestId = child.getKey();
+                String itemId = child.child("foundItemId").getValue(String.class);
+                String status = child.child("status").getValue(String.class);
+                if (isBlank(requestId) || isBlank(itemId)
+                        || (!"pending".equals(status) && !"responded".equals(status))) {
+                    Log.e(TAG, "Invalid verification request at verificationRequests/"
+                            + currentUid + "/" + child.getKey());
+                    showError(getString(R.string.lost_found_request_not_available), false);
                     return;
                 }
-                loadCatalogs(requestGeneration, () -> {
-                    List<SectionRow> rows = new ArrayList<>();
-                    for (int index = 0; index < requestedIds.size(); index++) {
-                        DataSnapshot itemSnapshot = itemTasks.get(index).getResult();
-                        LostFoundItem item = itemSnapshot == null ? null
-                                : LostFoundRepository.mapItem(itemSnapshot, true);
-                        DataSnapshot claim = claimSnapshots.get(index);
-                        if (item == null) continue;
-                        long createdAt = valueLong(claim.child("createdAt"));
-                        String date = createdAt <= 0 ? getString(R.string.value_unavailable)
-                                : formatDate(createdAt);
-                        String status = requestStatusLabel(
-                                claim.child("status").getValue(String.class));
-                        rows.add(new SectionRow(
-                                item.getItemId(),
-                                getString(R.string.lost_found_request_row_title,
-                                        displayName(item)),
-                                getString(R.string.lost_found_request_date, date),
-                                status,
-                                item.getItemId(),
-                                currentUid));
+                requestRows.add(new RequestRowData(
+                        requestId,
+                        itemId,
+                        child.child("message").getValue(String.class),
+                        status,
+                        valueLong(child.child("createdAt"))));
+                requestedItemIds.add(itemId);
+            }
+            List<String> legacyClaimIds = new ArrayList<>();
+            for (DataSnapshot child : claimIndexTask.getResult().getChildren()) {
+                if (child.getKey() != null
+                        && Boolean.TRUE.equals(child.getValue(Boolean.class))
+                        && !requestedItemIds.contains(child.getKey())) {
+                    legacyClaimIds.add(child.getKey());
+                }
+            }
+            List<Task<DataSnapshot>> legacyClaimTasks = new ArrayList<>();
+            for (String id : legacyClaimIds) legacyClaimTasks.add(repository.getClaim(id, currentUid));
+            Task<?>[] legacyTasks = legacyClaimTasks.toArray(new Task<?>[0]);
+            Tasks.whenAll(legacyTasks).addOnCompleteListener(requireActivity(), legacyResult -> {
+                if (!isCurrent(requestGeneration)) return;
+                if (!legacyResult.isSuccessful()) {
+                    showError(AuthErrorMessages.fromDatabase(
+                            legacyResult.getException(), "claims legacy request history"), true);
+                    return;
+                }
+                for (int index = 0; index < legacyClaimTasks.size(); index++) {
+                    DataSnapshot claim = legacyClaimTasks.get(index).getResult();
+                    if (claim == null || !"more_evidence".equals(
+                            claim.child("status").getValue(String.class))) continue;
+                    String itemId = legacyClaimIds.get(index);
+                    requestRows.add(new RequestRowData(
+                            null,
+                            itemId,
+                            claim.child("adminRequest").getValue(String.class),
+                            "more_evidence",
+                            valueLong(claim.child("createdAt"))));
+                    requestedItemIds.add(itemId);
+                }
+                if (requestRows.isEmpty()) {
+                    showEmptyList(getString(R.string.lost_found_requests_empty), false);
+                    return;
+                }
+                List<Task<DataSnapshot>> itemTasks = new ArrayList<>();
+                for (String id : requestedItemIds) {
+                    itemTasks.add(repository.getItem("foundItems", id));
+                }
+                Tasks.whenAll(itemTasks).addOnCompleteListener(requireActivity(), itemResult -> {
+                    if (!isCurrent(requestGeneration)) return;
+                    if (!itemResult.isSuccessful()) {
+                        showError(AuthErrorMessages.fromDatabase(
+                                itemResult.getException(),
+                                "foundItems for verification requests"), true);
+                        return;
                     }
-                    if (rows.isEmpty()) {
-                        showEmptyList(getString(R.string.lost_found_requests_empty), false);
-                    } else {
-                        showRows(rows);
-                    }
+                    loadCatalogs(requestGeneration, () -> {
+                        Map<String, LostFoundItem> items = new HashMap<>();
+                        int index = 0;
+                        for (String id : requestedItemIds) {
+                            DataSnapshot snapshot = itemTasks.get(index++).getResult();
+                            LostFoundItem item = snapshot == null ? null
+                                    : LostFoundRepository.mapItem(snapshot, true);
+                            if (item != null) items.put(id, item);
+                        }
+                        requestRows.sort((left, right) ->
+                                Long.compare(right.createdAt, left.createdAt));
+                        List<SectionRow> rows = new ArrayList<>();
+                        for (RequestRowData request : requestRows) {
+                            LostFoundItem item = items.get(request.foundItemId);
+                            if (item == null) continue;
+                            String date = request.createdAt <= 0
+                                    ? getString(R.string.value_unavailable)
+                                    : formatDate(request.createdAt);
+                            String subtitle = getString(
+                                    R.string.lost_found_request_date, date);
+                            if (!isBlank(request.message)) subtitle += " · " + request.message;
+                            String rowId = request.requestId == null
+                                    ? "legacy_" + request.foundItemId : request.requestId;
+                            rows.add(new SectionRow(
+                                    rowId,
+                                    getString(R.string.lost_found_request_row_title,
+                                            displayName(item)),
+                                    subtitle,
+                                    requestStatusLabel(request.status),
+                                    request.foundItemId,
+                                    currentUid,
+                                    request.requestId));
+                        }
+                        if (rows.isEmpty()) {
+                            showEmptyList(getString(R.string.lost_found_requests_empty), false);
+                        } else {
+                            showRows(rows);
+                        }
+                    });
                 });
             });
         });
@@ -566,12 +624,48 @@ public final class LostFoundSectionFragment extends Fragment {
                 showError(getString(R.string.lost_found_request_not_available), false);
                 return;
             }
-            loadCatalogs(requestGeneration, () -> {
-                renderRequestDetails(item, claim);
-                if ("approved".equals(currentClaimStatus)) {
-                    loadCollectionInstructions(requestGeneration);
+            if (isBlank(verificationRequestId)) {
+                renderRequestDetailsWithCatalogs(requestGeneration, item, claim, null);
+                return;
+            }
+            repository.getVerificationRequest(currentUid, verificationRequestId)
+                    .addOnCompleteListener(requireActivity(), requestTask -> {
+                if (!isCurrent(requestGeneration)) return;
+                if (!requestTask.isSuccessful()) {
+                    showError(AuthErrorMessages.fromDatabase(
+                            requestTask.getException(),
+                            "verificationRequests/" + currentUid + "/" + verificationRequestId),
+                            true);
+                    return;
                 }
+                DataSnapshot request = requestTask.getResult();
+                if (request == null || !request.exists()
+                        || !foundItemId.equals(
+                                request.child("foundItemId").getValue(String.class))
+                        || !currentUid.equals(
+                                request.child("claimantUid").getValue(String.class))
+                        || !verificationRequestId.equals(
+                                request.child("requestId").getValue(String.class))) {
+                    showError(getString(R.string.lost_found_request_not_available), false);
+                    return;
+                }
+                renderRequestDetailsWithCatalogs(
+                        requestGeneration, item, claim, request);
             });
+        });
+    }
+
+    private void renderRequestDetailsWithCatalogs(
+            int requestGeneration,
+            LostFoundItem item,
+            DataSnapshot claim,
+            @Nullable DataSnapshot request
+    ) {
+        loadCatalogs(requestGeneration, () -> {
+            renderRequestDetails(item, claim, request);
+            if ("approved".equals(currentClaimStatus)) {
+                loadCollectionInstructions(requestGeneration);
+            }
         });
     }
 
@@ -602,7 +696,11 @@ public final class LostFoundSectionFragment extends Fragment {
         });
     }
 
-    private void renderRequestDetails(LostFoundItem item, DataSnapshot claim) {
+    private void renderRequestDetails(
+            LostFoundItem item,
+            DataSnapshot claim,
+            @Nullable DataSnapshot request
+    ) {
         binding.requestItemName.setText(displayName(item));
         binding.requestItemMeta.setText(itemMeta(item));
         long createdAt = valueLong(claim.child("createdAt"));
@@ -610,9 +708,15 @@ public final class LostFoundSectionFragment extends Fragment {
                 R.string.lost_found_request_date,
                 createdAt <= 0 ? getString(R.string.value_unavailable) : formatDate(createdAt)));
         currentClaimStatus = claim.child("status").getValue(String.class);
+        String displayedRequestStatus = request == null
+                ? currentClaimStatus : request.child("status").getValue(String.class);
+        if ("pending".equals(displayedRequestStatus)
+                && !"more_evidence".equals(currentClaimStatus)) {
+            displayedRequestStatus = currentClaimStatus;
+        }
         binding.requestStatus.setText(getString(
-                R.string.lost_found_request_status, requestStatusLabel(currentClaimStatus)));
-        BadgeStyler.applyWorkflowStatus(binding.requestStatus, currentClaimStatus);
+                R.string.lost_found_request_status, requestStatusLabel(displayedRequestStatus)));
+        BadgeStyler.applyWorkflowStatus(binding.requestStatus, displayedRequestStatus);
         binding.requestCollectionInstructions.setVisibility(View.GONE);
         String rejectionReason = claim.child("rejectionReason").getValue(String.class);
         if (!isBlank(rejectionReason)) {
@@ -622,7 +726,9 @@ public final class LostFoundSectionFragment extends Fragment {
         } else {
             binding.requestRejectionReason.setVisibility(View.GONE);
         }
-        String adminRequest = claim.child("adminRequest").getValue(String.class);
+        String adminRequest = request != null && request.exists()
+                ? request.child("message").getValue(String.class)
+                : claim.child("adminRequest").getValue(String.class);
         if (!isBlank(adminRequest)) {
             binding.requestAdminMessage.setText(getString(
                     R.string.lost_found_admin_evidence_request, adminRequest));
@@ -630,7 +736,19 @@ public final class LostFoundSectionFragment extends Fragment {
         } else {
             binding.requestAdminMessage.setVisibility(View.GONE);
         }
-        boolean canReply = "more_evidence".equals(currentClaimStatus);
+        String response = request == null
+                ? null : request.child("response").getValue(String.class);
+        if (!isBlank(response)) {
+            binding.requestStudentResponse.setText(getString(
+                    R.string.lost_found_student_evidence_response, response));
+            binding.requestStudentResponse.setVisibility(View.VISIBLE);
+        } else {
+            binding.requestStudentResponse.setVisibility(View.GONE);
+        }
+        canReplyToRequest = "more_evidence".equals(currentClaimStatus)
+                && (request == null
+                        || "pending".equals(request.child("status").getValue(String.class)));
+        boolean canReply = canReplyToRequest;
         binding.requestAdditionalEvidenceWarning.setVisibility(
                 canReply ? View.VISIBLE : View.GONE);
         binding.requestAdditionalEvidenceLayout.setVisibility(
@@ -638,15 +756,15 @@ public final class LostFoundSectionFragment extends Fragment {
         binding.requestAdditionalEvidenceSubmit.setVisibility(
                 canReply ? View.VISIBLE : View.GONE);
         binding.requestAdditionalEvidenceResult.setVisibility(View.GONE);
-        String additionalEvidence =
-                claim.child("additionalEvidence").getValue(String.class);
+        String additionalEvidence = request == null
+                ? claim.child("additionalEvidence").getValue(String.class) : response;
         binding.requestAdditionalEvidence.setText(
                 additionalEvidence == null ? "" : additionalEvidence);
         binding.requestDetailContent.setVisibility(View.VISIBLE);
     }
 
     private void submitAdditionalEvidence() {
-        if (binding == null || !"more_evidence".equals(currentClaimStatus)
+        if (binding == null || !canReplyToRequest
                 || isBlank(foundItemId) || isBlank(currentUid)) return;
         String evidence = binding.requestAdditionalEvidence.getText() == null
                 ? "" : binding.requestAdditionalEvidence.getText().toString().trim();
@@ -666,7 +784,8 @@ public final class LostFoundSectionFragment extends Fragment {
                         getString(R.string.offline_submission_blocked), true);
                 return;
             }
-            repository.submitAdditionalEvidence(foundItemId, currentUid, evidence)
+            repository.submitAdditionalEvidence(
+                    foundItemId, currentUid, verificationRequestId, evidence)
                     .addOnCompleteListener(requireActivity(), result -> {
                 if (binding == null) return;
                 binding.requestAdditionalEvidenceSubmit.setEnabled(true);
@@ -681,6 +800,9 @@ public final class LostFoundSectionFragment extends Fragment {
                 }
                 showAdditionalEvidenceResult(
                         getString(R.string.lost_found_additional_evidence_saved), false);
+                binding.requestAdditionalEvidence.setEnabled(false);
+                binding.requestAdditionalEvidenceSubmit.setVisibility(View.GONE);
+                canReplyToRequest = false;
             });
         });
     }
@@ -879,6 +1001,8 @@ public final class LostFoundSectionFragment extends Fragment {
         } else if (screen == SCREEN_REQUESTS) {
             arguments.putString(LostFoundArguments.FOUND_ITEM_ID, row.foundItemId);
             arguments.putString(LostFoundArguments.REQUESTER_UID, row.requesterUid);
+            arguments.putString(
+                    LostFoundArguments.VERIFICATION_REQUEST_ID, row.requestId);
             NavHostFragment.findNavController(this).navigate(
                     R.id.action_lostFoundVerificationRequests_to_lostFoundRequestDetails,
                     arguments);
@@ -959,9 +1083,23 @@ public final class LostFoundSectionFragment extends Fragment {
         String lostId = snapshot.child("lostItemId").getValue(String.class);
         String foundId = snapshot.child("foundItemId").getValue(String.class);
         String status = snapshot.child("status").getValue(String.class);
-        if (isBlank(lostId) || isBlank(foundId)) return null;
+        if (isBlank(lostId) || isBlank(foundId)
+                || !("possible".equals(status) || "under_review".equals(status)
+                        || "verified".equals(status))) return null;
+        Object scoreValue = snapshot.child("score").getValue();
+        Integer score = scoreValue instanceof Number
+                ? ((Number) scoreValue).intValue() : null;
+        List<String> reasons = new ArrayList<>();
+        DataSnapshot reasonSnapshot = snapshot.child("reasons");
+        for (String reasonKey : new String[] {
+                "category", "name", "description", "location", "time"
+        }) {
+            String reason = reasonSnapshot.child(reasonKey).getValue(String.class);
+            if (!isBlank(reason)) reasons.add(reason);
+        }
         return new MatchRecord(
-                isBlank(id) ? key : id, lostId, foundId, status);
+                isBlank(id) ? key : id, lostId, foundId, status, score,
+                android.text.TextUtils.join("\n• ", reasons));
     }
 
     private String itemMeta(LostFoundItem item) {
@@ -998,6 +1136,9 @@ public final class LostFoundSectionFragment extends Fragment {
 
     private String requestStatusLabel(@Nullable String status) {
         if ("pending".equals(status)) return getString(R.string.lost_found_request_pending);
+        if ("responded".equals(status)) {
+            return getString(R.string.lost_found_request_responded);
+        }
         if ("more_evidence".equals(status)) {
             return getString(R.string.lost_found_request_more_evidence);
         }
@@ -1073,17 +1214,45 @@ public final class LostFoundSectionFragment extends Fragment {
         private final String lostItemId;
         private final String foundItemId;
         @Nullable private final String status;
+        @Nullable private final Integer score;
+        @Nullable private final String reasons;
 
         private MatchRecord(
                 String matchId,
                 String lostItemId,
                 String foundItemId,
-                @Nullable String status
+                @Nullable String status,
+                @Nullable Integer score,
+                @Nullable String reasons
         ) {
             this.matchId = matchId;
             this.lostItemId = lostItemId;
             this.foundItemId = foundItemId;
             this.status = status;
+            this.score = score;
+            this.reasons = reasons;
+        }
+    }
+
+    private static final class RequestRowData {
+        @Nullable private final String requestId;
+        private final String foundItemId;
+        @Nullable private final String message;
+        private final String status;
+        private final long createdAt;
+
+        private RequestRowData(
+                @Nullable String requestId,
+                String foundItemId,
+                @Nullable String message,
+                String status,
+                long createdAt
+        ) {
+            this.requestId = requestId;
+            this.foundItemId = foundItemId;
+            this.message = message;
+            this.status = status;
+            this.createdAt = createdAt;
         }
     }
 

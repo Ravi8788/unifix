@@ -12,7 +12,7 @@
 | Phase 6 | Android admin dashboard, complaint operations, catalogs, and staff management | Implemented; UI smoke test pending |
 | Phase 7 | Maintenance staff assigned-work dashboard, work flow, and history | Implemented; automated gates pass, interactive UI smoke pending |
 | Phase 8 | Web admin dashboard, complaint table/details/workflow, management, and profile | Implemented; responsive build gates pass, live UI smoke pending |
-| Phase 9 | Lost & Found reporting, browse, matches, claims, and requests | Android student flows and Android Lost & Found admin workflow implemented; emulator gates pass; device interaction remains unverified |
+| Phase 9 | Lost & Found reporting, browse, matches, claims, and requests | Matching and repeatable verification history implemented across Android, Admin Web, and RTDB rules; automated gates pass; interactive review remains unverified |
 | Phase 10 | Notifications, closure, feedback, and reports | Implemented; automated notification/feedback tests pending final gate |
 | Phase 11 | Integration and final verification | In progress; automated Android, Web, and Firebase gates pass; final phone confirmation remains blocked |
 | Phase 12 | Deployment | Not started; no production deployment or rules publication performed |
@@ -99,6 +99,8 @@
 - [x] A student can claim any open Found item not reported by them without a match; private claim plus `myClaims` index is written atomically, and duplicate claims are blocked.
 - [x] The claim form can optionally link a claimant-owned Lost report; match-origin claims are linked to their matching Lost report, so its timeline can show the related verification stage.
 - [x] Verification Requests merges the claimant's private index with legacy match records, shows status/rejection reason/admin request, and permits only `additionalEvidence` replies while status is `more_evidence`.
+- [x] Match records display weighted score/reasons and hide rejected, returned, or unavailable items; dashboard match and pending-request counters now use live item/claim/request records.
+- [x] Admin evidence requests append immutable per-claimant history; students can reply once per request, and admins can review all bounded request/response history. Legacy claim request/reply fields remain readable.
 - Admin match creation is added in the Android Lost & Found admin batch below; students still only consume authorized match records.
 - [x] Private claim evidence remains separate and readable only by claimants/admins; student screens never write claim decisions, return state, or claim winners.
 - [x] RTDB rules enforce public text fields, future-date denial, student-owned lost/found reports, and admin-only match/claim outcome control.
@@ -136,12 +138,21 @@
 - [ ] Admin screens/actions were not visually exercised; Android lint/unit tests were not part of this batch.
 - [ ] Firebase rules remain unpublished. Web admin implementation is Batch 4 and has not started.
 
+## Campus-wide Lost & Found expansion — Batch 5: matching and verification history
+
+- [x] Added aligned weighted match scoring and explainable reasons in Android and Admin Web; admin confirmation remains explicit, and students see only active, received-custody matches.
+- [x] Corrected dashboard counters to count currently available matches and pending evidence requests rather than inferring requests from match statuses.
+- [x] Added `verificationRequests/{claimantUid}/{requestId}` with admin-created immutable prompts, a single claimant response, per-user indexes, and owner/admin read access. Existing `adminRequest` and `additionalEvidence` remain compatible.
+- [x] Android student screens list and answer unique requests; Android Admin and Admin Web show bounded request/response history and allow repeated follow-ups.
+- [x] Android JDK 17 `testDebugUnitTest lintDebug assembleDebug` passed; Admin Web typecheck, lint, matching tests, and production build passed; Firebase static validation passed 14/14 and Auth/RTDB emulator tests passed 21/21 on `demo-unifix-campus`.
+- [ ] Latest APK was not installed for interactive visual verification. Firebase rules are local only; no production rules, data, or Hosting deployment were changed.
+
 ## Campus-wide Lost & Found expansion — Batch 4: web admin
 
 - [x] Replaced the placeholder Lost & Found web surface with Found Items, Matching, Claims, and Office Settings administration using the existing React layout and admin guard.
 - [x] Added bounded RTDB readers, per-Found claim listeners, catalog/location labels, custody/reporter details, matching candidates, office settings, and atomic receipt/match/claim/return writes.
 - [x] The web matching flow requires the same category, normalized name, location, and 14-day found-after-lost constraints as Android. Approval reserves one claim winner only after physical receipt and does not mark the item returned.
-- [x] Evidence requests are available only while a claim is pending, preventing repeated fixed-ID notification writes after a claim has entered `more_evidence`.
+- [x] Evidence requests support repeated admin follow-ups through unique request history; each response is immutable, while fixed-ID notifications are safely refreshed for later requests.
 - [x] Web strict typecheck, ESLint, and production build pass. Firebase static validation passes 13/13. No live project, rule publication, deployment, or emulator suite is claimed until the local emulator runtime is available.
 
 ## Phase 10 notifications, closure, feedback, and reports

@@ -1283,11 +1283,45 @@ test("Lost & Found reports and private claim evidence follow current catalog and
     },
   });
 
+  const receipt = {
+    receivedAt: now + 1,
+    receivedBy: "admin_1",
+    storageLocation: "Administration office, cabinet A",
+    internalNotes: "",
+  };
+  await expectAllowed("PATCH", "", {
+    uid: "admin_1",
+    body: {
+      "foundItems/found_1/custodyStatus": "received",
+      "custody/found_1": receipt,
+      "custodyHistory/found_1/received": {
+        action: "received",
+        actorUid: "admin_1",
+        createdAt: now + 1,
+      },
+      "notifications/student_1/found_received_found_1": notification(
+        "found_received_found_1",
+        "found_received",
+        now + 1,
+        "found_1",
+      ),
+    },
+  });
+
   const match = {
     matchId: "lost_1_found_1",
     lostItemId: "lost_1",
     foundItemId: "found_1",
     status: "possible",
+    score: 90,
+    reasons: {
+      category: "Category (+25/25)",
+      name: "Name similarity 100% (+30/30)",
+      description: "Description similarity 75% (+15/20)",
+      location: "Same location (+15/15)",
+      time: "Found 0 day(s) after loss (+10/10)",
+    },
+    matchingVersion: "weighted-v1",
     createdAt: now,
     updatedAt: now,
   };
@@ -1304,13 +1338,34 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       ),
     },
   });
+  await expectDenied("PUT", "itemMatches/lost_1_found_1_missing_score", {
+    uid: "admin_1",
+    body: {
+      ...match,
+      matchId: "lost_1_found_1_missing_score",
+      score: undefined,
+    },
+  });
+  await expectDenied("PUT", "itemMatches/lost_1_found_1_bad_score", {
+    uid: "admin_1",
+    body: {
+      ...match,
+      matchId: "lost_1_found_1_bad_score",
+      score: 101,
+    },
+  });
+  const refreshedMatch = { ...match, score: 92, updatedAt: now + 1 };
   await expectAllowed("PUT", "itemMatches/lost_1_found_1", {
     uid: "admin_1",
-    body: { ...match, status: "under_review", updatedAt: now + 1 },
+    body: refreshedMatch,
+  });
+  await expectAllowed("PUT", "itemMatches/lost_1_found_1", {
+    uid: "admin_1",
+    body: { ...refreshedMatch, status: "under_review", updatedAt: now + 2 },
   });
   await expectDenied("PUT", "itemMatches/lost_1_found_1", {
     uid: "admin_1",
-    body: { ...match, status: "returned", updatedAt: now + 2 },
+    body: { ...refreshedMatch, status: "returned", updatedAt: now + 3 },
   });
   await expectDenied("PUT", "itemMatches/lost_2_found_1", {
     uid: "student_2",
@@ -1408,6 +1463,15 @@ test("Lost & Found reports and private claim evidence follow current catalog and
     body: {
       "claims/found_1/student_3/status": "more_evidence",
       "claims/found_1/student_3/adminRequest": "Please describe another identifying detail.",
+      "verificationRequests/student_3/request_1": {
+        requestId: "request_1",
+        foundItemId: "found_1",
+        claimantUid: "student_3",
+        message: "Please describe another identifying detail.",
+        status: "pending",
+        createdAt: now + 2,
+        createdBy: "admin_1",
+      },
       "notifications/student_3/claim_more_evidence_found_1_student_3": notification(
         "claim_more_evidence_found_1_student_3",
         "claim_more_evidence",
@@ -1440,16 +1504,40 @@ test("Lost & Found reports and private claim evidence follow current catalog and
   await expectDenied("GET", "claims", { uid: "admin_1" });
   await expectAllowed("GET", "claims/found_1/student_2", { uid: "admin_1" });
   await expectDenied("PUT", "claims/found_1/student_2", { uid: "student_2", body: { ...claim, status: "approved" } });
+  await expectDenied("GET", "verificationRequests/student_2", { uid: "student_1" });
+  await expectAllowed("GET", "verificationRequests/student_2", { uid: "admin_1" });
+  await expectDenied("PUT", "verificationRequests/student_2/forged_request", {
+    uid: "student_2",
+    body: {
+      requestId: "forged_request",
+      foundItemId: "found_1",
+      claimantUid: "student_2",
+      message: "Please add one identifying detail.",
+      status: "pending",
+      createdAt: now + 2,
+      createdBy: "admin_1",
+    },
+  });
+  const firstEvidenceRequest = {
+    requestId: "request_1",
+    foundItemId: "found_1",
+    claimantUid: "student_2",
+    message: "Please describe the scratch near the charging port.",
+    status: "pending",
+    createdAt: now + 3,
+    createdBy: "admin_1",
+  };
   const moreEvidenceClaim = {
     ...studentTwoClaim,
     status: "more_evidence",
-    adminRequest: "Please describe the scratch near the charging port.",
+    adminRequest: firstEvidenceRequest.message,
   };
   await expectAllowed("PATCH", "", {
     uid: "admin_1",
     body: {
       "claims/found_1/student_2/status": "more_evidence",
       "claims/found_1/student_2/adminRequest": moreEvidenceClaim.adminRequest,
+      "verificationRequests/student_2/request_1": firstEvidenceRequest,
       "notifications/student_2/claim_more_evidence_found_1_student_2": notification(
         "claim_more_evidence_found_1_student_2",
         "claim_more_evidence",
@@ -1458,10 +1546,47 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       ),
     },
   });
+  await expectAllowed("GET", "verificationRequests/student_2", { uid: "student_2" });
+  await expectDenied("GET", "verificationRequests/student_2", { uid: "student_1" });
+  await expectDenied("PUT", "verificationRequests/student_2/request_1/message", {
+    uid: "admin_1",
+    body: "An admin cannot rewrite prior request history.",
+  });
   const additionalEvidence = "The scratch is a small diagonal mark beside the charging port.";
-  await expectAllowed("PUT", "claims/found_1/student_2/additionalEvidence", {
+  await expectAllowed("PATCH", "", {
     uid: "student_2",
-    body: additionalEvidence,
+    body: {
+      "claims/found_1/student_2/additionalEvidence": additionalEvidence,
+      "verificationRequests/student_2/request_1/status": "responded",
+      "verificationRequests/student_2/request_1/response": additionalEvidence,
+      "verificationRequests/student_2/request_1/respondedAt": now + 4,
+    },
+  });
+  await expectDenied("PUT", "verificationRequests/student_2/request_1/response", {
+    uid: "student_2",
+    body: "A second response that should not replace the first.",
+  });
+  await expectDenied("PUT", "verificationRequests/student_2/request_1/message", {
+    uid: "student_2",
+    body: "Changed admin request.",
+  });
+  await expectAllowed("PATCH", "", {
+    uid: "admin_1",
+    body: {
+      "claims/found_1/student_2/status": "more_evidence",
+      "claims/found_1/student_2/adminRequest": "Please share one additional identifying detail.",
+      "verificationRequests/student_2/request_2": {
+        requestId: "request_2",
+        foundItemId: "found_1",
+        claimantUid: "student_2",
+        message: "Please share one additional identifying detail.",
+        status: "pending",
+        createdAt: now + 5,
+        createdBy: "admin_1",
+      },
+      "notifications/student_2/claim_more_evidence_found_1_student_2/isRead": false,
+      "notifications/student_2/claim_more_evidence_found_1_student_2/createdAt": now + 5,
+    },
   });
   await expectDenied("PUT", "claims/found_1/student_2/evidence", {
     uid: "student_2",
@@ -1481,30 +1606,6 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       lostAt: 3000000000000,
       status: "open",
       createdAt: now,
-    },
-  });
-  const receipt = {
-    receivedAt: now + 4,
-    receivedBy: "admin_1",
-    storageLocation: "Administration office, cabinet A",
-    internalNotes: "",
-  };
-  await expectAllowed("PATCH", "", {
-    uid: "admin_1",
-    body: {
-      "foundItems/found_1/custodyStatus": "received",
-      "custody/found_1": receipt,
-      "custodyHistory/found_1/received": {
-        action: "received",
-        actorUid: "admin_1",
-        createdAt: now + 4,
-      },
-      "notifications/student_1/found_received_found_1": notification(
-        "found_received_found_1",
-        "found_received",
-        now + 4,
-        "found_1",
-      ),
     },
   });
   await expectDenied("PATCH", "", {

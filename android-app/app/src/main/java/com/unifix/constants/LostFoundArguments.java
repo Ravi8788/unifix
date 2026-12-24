@@ -15,6 +15,7 @@ public final class LostFoundArguments {
     public static final String FOUND_ITEM_ID = "foundItemId";
     public static final String LOST_ITEM_ID = "lostItemId";
     public static final String REQUESTER_UID = "requesterUid";
+    public static final String VERIFICATION_REQUEST_ID = "verificationRequestId";
 
     private LostFoundArguments() {
     }

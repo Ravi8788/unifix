@@ -23,12 +23,14 @@
     "itemMatches",
     "userMatches",
     "claims",
+    "verificationRequests",
     "claimWinners",
     "auditLogs",
     "settings"
   ],
   "privateNodes": [
     "claims",
+    "verificationRequests",
     "images",
     "imageThumbs"
   ],
@@ -129,6 +131,21 @@
     "rejected": [],
     "returned": []
   },
+  "verificationRequestStatuses": [
+    "pending",
+    "responded"
+  ],
+  "verificationRequestFields": [
+    "requestId",
+    "foundItemId",
+    "claimantUid",
+    "message",
+    "status",
+    "createdAt",
+    "createdBy",
+    "response",
+    "respondedAt"
+  ],
   "notificationTypes": [
     "complaint_submitted",
     "complaint_under_review",

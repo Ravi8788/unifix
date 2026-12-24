@@ -26,6 +26,7 @@ import {
   requestClaimEvidence,
   resolveReturnContext,
   saveOfficeSettings,
+  updatePossibleMatchScore,
   type CampusLocation,
   type ClaimDetails,
   type ClaimRecord,
@@ -40,6 +41,11 @@ import {
   type ReturnContext,
 } from "../services/lostFoundAdminService";
 import { auth } from "../config/firebase";
+import {
+  meetsLostFoundMatchThreshold,
+  scoreLostFoundPair,
+  type MatchReasons,
+} from "../utils/lostFoundMatching";
 
 type TabId = "lost" | "found" | "matches" | "claims" | "settings";
 type DataSource = "lost" | "found" | "matches" | "categories" | "locations" | "settings" | "matchThreshold";
@@ -47,7 +53,8 @@ type MatchCandidate = {
   lostItem: LostItem;
   foundItem: FoundItem;
   matchId: string;
-  reasons: string[];
+  score: number;
+  reasons: MatchReasons;
 };
 type ReturnTarget = {
   foundItem: FoundItem;
@@ -70,19 +77,8 @@ const EMPTY_SETTINGS: OfficeSettings = {
   handoverInstructions: "",
   collectionInstructions: "",
 };
-const MATCH_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
-
 function normalize(value: string) {
-  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-}
-
-function nameSimilarity(left: string, right: string) {
-  const leftWords = new Set(normalize(left).match(/[a-z0-9]+/g) ?? []);
-  const rightWords = new Set(normalize(right).match(/[a-z0-9]+/g) ?? []);
-  const union = new Set([...leftWords, ...rightWords]);
-  if (union.size === 0) return 0;
-  const intersection = [...leftWords].filter((word) => rightWords.has(word)).length;
-  return Math.round(intersection / union.size * 100);
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 function formatTime(value?: number) {
@@ -288,30 +284,15 @@ export default function LostFoundPage() {
       for (const foundItem of foundItems) {
         const matchId = `${lostItem.itemId}_${foundItem.itemId}`;
         if (existing.has(matchId) || foundItem.status !== "open"
-          || lostItem.itemCategory !== foundItem.itemCategory
-          || lostItem.locationId !== foundItem.locationId
-          || !lostItem.lostAt || !foundItem.foundAt) continue;
-        const lostName = lostItem.nameNormalized ?? lostItem.name;
-        const foundName = foundItem.nameNormalized ?? foundItem.name;
-        const similarity = nameSimilarity(lostName, foundName);
-        if (similarity < matchThreshold) continue;
-        const elapsed = foundItem.foundAt - lostItem.lostAt;
-        if (elapsed < 0 || elapsed > MATCH_WINDOW_MS) continue;
-        const lostWords = new Set(normalize(lostName).match(/[a-z0-9]+/g) ?? []);
-        const foundWords = new Set(normalize(foundName).match(/[a-z0-9]+/g) ?? []);
-        const sharedKeywords = [...lostWords].filter((word) => foundWords.has(word));
-        if (sharedKeywords.length === 0) continue;
+          || foundItem.custodyStatus !== "received") continue;
+        const score = scoreLostFoundPair(lostItem, foundItem);
+        if (!meetsLostFoundMatchThreshold(score, matchThreshold) || !score) continue;
         results.push({
           lostItem,
           foundItem,
           matchId,
-          reasons: [
-            `Same category: ${categoryNames.get(lostItem.itemCategory) ?? lostItem.itemCategory}`,
-            `Item name similarity: ${similarity}% (threshold ${matchThreshold}%)`,
-            `Same location: ${getLocationLabel(locationLookup.get(lostItem.locationId), lostItem.locationId)}`,
-            `Found ${Math.floor(elapsed / 86400000)} day(s) after loss`,
-            `Shared keywords: ${sharedKeywords.join(", ")}`,
-          ],
+          score: score.score,
+          reasons: score.reasons,
         });
       }
     }
@@ -429,9 +410,39 @@ export default function LostFoundPage() {
     if (!candidateToConfirm || busy) return;
     setBusy(true);
     try {
-      await confirmPossibleMatch(candidateToConfirm.lostItem, candidateToConfirm.foundItem);
+      await confirmPossibleMatch(
+        candidateToConfirm.lostItem,
+        candidateToConfirm.foundItem,
+        candidateToConfirm.score,
+        candidateToConfirm.reasons,
+      );
       setCandidateToConfirm(null);
       toast("Possible match saved by the server.");
+    } catch (error) {
+      toast(authErrorMessage(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshMatching() {
+    if (busy) return;
+    setBusy(true);
+    let updated = 0;
+    try {
+      for (const match of matches) {
+        if (match.status !== "possible") continue;
+        const lostItem = lostLookup.get(match.lostItemId);
+        const foundItem = foundLookup.get(match.foundItemId);
+        if (!lostItem || !foundItem || lostItem.status !== "open"
+          || foundItem.status !== "open" || foundItem.custodyStatus !== "received") continue;
+        const score = scoreLostFoundPair(lostItem, foundItem);
+        if (!meetsLostFoundMatchThreshold(score, matchThreshold) || !score) continue;
+        await updatePossibleMatchScore(match, score.score, score.reasons);
+        updated += 1;
+      }
+      retryData();
+      toast(`Matching data refreshed. ${candidates.length} candidate(s); ${updated} existing match score(s) checked.`);
     } catch (error) {
       toast(authErrorMessage(error), "error");
     } finally {
@@ -708,10 +719,13 @@ export default function LostFoundPage() {
           <section className="overflow-hidden rounded-xl border border-border bg-white">
             <div className="border-b border-border px-4 py-4 sm:px-5">
               <h2 className="font-semibold text-navy">Candidate matches</h2>
-              <p className="mt-1 text-sm text-secondary">Candidates require matching category, normalized name, location, and a Found date within 14 days after loss. A match is not proof of ownership.</p>
+              <p className="mt-1 text-sm text-secondary">Weighted scores compare category, name, description, location, and event time. Found items must be received by an administrator. A score is a lead, not proof of ownership.</p>
+              <Button className="mt-3" disabled={busy || loading} onClick={() => void refreshMatching()} size="small" variant="secondary">
+                {busy ? "Refreshing…" : "Refresh matches"}
+              </Button>
             </div>
             {visibleCandidates.length === 0 ? (
-              <EmptyState description="No unconfirmed candidates meet all matching conditions." title="No possible matches" />
+              <EmptyState description="No unconfirmed pairs meet the configured score threshold and event-time window." title="No possible matches" />
             ) : (
               <ul className="divide-y divide-border">
                 {visibleCandidates.map((candidate) => (
@@ -721,7 +735,8 @@ export default function LostFoundPage() {
                       <p className="mt-1 text-sm text-secondary">
                         Lost {formatTime(candidate.lostItem.lostAt)} · Found {formatTime(candidate.foundItem.foundAt)}
                       </p>
-                      <p className="mt-2 text-sm leading-5 text-secondary">{candidate.reasons.join(" · ")}</p>
+                      <p className="mt-2 text-sm font-medium text-navy">Score: {candidate.score}/100</p>
+                      <p className="mt-1 text-sm leading-5 text-secondary">{Object.values(candidate.reasons).join(" · ")}</p>
                     </div>
                     <Button disabled={busy} onClick={() => setCandidateToConfirm(candidate)} size="small" variant="secondary">
                       Confirm possible match
@@ -747,7 +762,9 @@ export default function LostFoundPage() {
                         {" ↔ "}
                         {foundLookup.get(match.foundItemId)?.name ?? match.foundItemId}
                       </p>
-                      <p className="mt-1 text-sm text-secondary">{match.matchId}</p>
+                      <p className="mt-1 text-sm text-secondary">
+                        {match.matchId} · {match.score === undefined ? "Legacy match" : `Score ${match.score}/100`}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-secondary">{formatStatus(match.status)}</span>
@@ -930,7 +947,7 @@ export default function LostFoundPage() {
             <Button disabled={busy} onClick={() => setSelectedClaim(null)} variant="secondary">Close</Button>
             {selectedClaimCanDecide && selectedClaim && (
               <>
-                {selectedClaim.status === "pending" && (
+                {(selectedClaim.status === "pending" || selectedClaim.status === "more_evidence") && (
                   <Button
                     disabled={busy}
                     onClick={() => {
@@ -998,6 +1015,26 @@ export default function LostFoundPage() {
                 <p className="break-words"><strong>Private evidence:</strong> {selectedClaim.evidence}</p>
                 {selectedClaim.additionalEvidence && <p className="break-words"><strong>Additional evidence:</strong> {selectedClaim.additionalEvidence}</p>}
                 {selectedClaim.adminRequest && <p className="break-words"><strong>Last evidence request:</strong> {selectedClaim.adminRequest}</p>}
+                <div>
+                  <strong>Verification request history</strong>
+                  {claimDetails.verificationRequests.length === 0 ? (
+                    <p className="text-secondary">No saved request history.</p>
+                  ) : (
+                    <ol className="mt-1 list-decimal space-y-2 pl-5 text-secondary">
+                      {claimDetails.verificationRequests.map((request) => (
+                        <li key={request.requestId}>
+                          <p className="break-words">
+                            {formatTime(request.createdAt)} · {formatStatus(request.status)}
+                          </p>
+                          <p className="break-words"><strong>Request:</strong> {request.message}</p>
+                          {request.response && (
+                            <p className="break-words"><strong>Response:</strong> {request.response}</p>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
                 {selectedClaim.rejectionReason && <p className="break-words"><strong>Rejection reason:</strong> {selectedClaim.rejectionReason}</p>}
                 <p><strong>Custody:</strong> {selectedClaimFound?.custodyStatus === "received" ? "Received by Admin" : "Awaiting Handover"}</p>
                 {claimDetails.custody?.storageLocation && <p><strong>Storage:</strong> {claimDetails.custody.storageLocation}</p>}
@@ -1061,6 +1098,12 @@ export default function LostFoundPage() {
             <p><strong>Lost:</strong> {lostLookup.get(selectedMatch.lostItemId)?.name ?? selectedMatch.lostItemId}</p>
             <p><strong>Found:</strong> {foundLookup.get(selectedMatch.foundItemId)?.name ?? selectedMatch.foundItemId}</p>
             <p><strong>Status:</strong> {formatStatus(selectedMatch.status)}</p>
+            <p><strong>Score:</strong> {selectedMatch.score === undefined ? "Unavailable for this legacy match" : `${selectedMatch.score}/100`}</p>
+            {selectedMatch.reasons && (
+              <ul className="list-inside list-disc text-secondary">
+                {Object.values(selectedMatch.reasons).map((reason) => <li key={reason}>{reason}</li>)}
+              </ul>
+            )}
             <p><strong>Created:</strong> {formatTime(selectedMatch.createdAt)}</p>
             <p className="text-secondary">A match is a possible lead, not proof of ownership. Physical verification requires a separate claim decision.</p>
           </div>
@@ -1158,8 +1201,9 @@ export default function LostFoundPage() {
           <div className="space-y-3 text-sm leading-6">
             <p><strong>Lost:</strong> {candidateToConfirm.lostItem.name}</p>
             <p><strong>Found:</strong> {candidateToConfirm.foundItem.name}</p>
+            <p><strong>Weighted score:</strong> {candidateToConfirm.score}/100</p>
             <ul className="list-inside list-disc text-secondary">
-              {candidateToConfirm.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+              {Object.values(candidateToConfirm.reasons).map((reason) => <li key={reason}>{reason}</li>)}
             </ul>
             <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">A possible match is not proof of ownership.</p>
           </div>

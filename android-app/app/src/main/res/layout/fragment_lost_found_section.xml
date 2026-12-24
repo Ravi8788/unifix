@@ -212,6 +212,21 @@
                     android:textAppearance="@style/TextAppearance.UniFix.Body"
                     android:textColor="@color/primary_link" />
 
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/match_score"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1"
+                    android:textAppearance="@style/TextAppearance.UniFix.Body" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/match_reasons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1"
+                    android:textAppearance="@style/TextAppearance.UniFix.Caption"
+                    android:textColor="@color/secondary_text" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/match_claim_action"
                     style="@style/Widget.UniFix.Button.Primary"
@@ -422,6 +437,14 @@
                     android:layout_marginTop="@dimen/space_2"
                     android:textAppearance="@style/TextAppearance.UniFix.Body"
                     android:textColor="@color/warning"
+                    android:visibility="gone" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/request_student_response"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:textAppearance="@style/TextAppearance.UniFix.Body"
                     android:visibility="gone" />
 
                 <com.google.android.material.textview.MaterialTextView

@@ -142,6 +142,16 @@ public final class LostFoundRepository {
                 .limitToLast(50).get();
     }
 
+    public Task<DataSnapshot> getMyVerificationRequests(String uid) {
+        return FirebaseServices.database().getReference("verificationRequests")
+                .child(uid).orderByChild("createdAt").limitToLast(100).get();
+    }
+
+    public Task<DataSnapshot> getVerificationRequest(String uid, String requestId) {
+        return FirebaseServices.database().getReference("verificationRequests")
+                .child(uid).child(requestId).get();
+    }
+
     public Task<DataSnapshot> getMatch(String matchId) {
         return FirebaseServices.database().getReference("itemMatches").child(matchId).get();
     }
@@ -588,11 +598,25 @@ public final class LostFoundRepository {
     public Task<Void> submitAdditionalEvidence(
             @NonNull String foundItemId,
             @NonNull String claimantUid,
+            @Nullable String requestId,
             @NonNull String additionalEvidence
     ) {
+        if (requestId == null || requestId.trim().isEmpty()) {
+            return FirebaseServices.database().getReference("claims")
+                    .child(foundItemId).child(claimantUid).child("additionalEvidence")
+                    .setValue(additionalEvidence.trim());
+        }
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("claims/" + foundItemId + "/" + claimantUid + "/additionalEvidence",
+                additionalEvidence.trim());
+        updates.put("verificationRequests/" + claimantUid + "/" + requestId + "/status",
+                "responded");
+        updates.put("verificationRequests/" + claimantUid + "/" + requestId + "/response",
+                additionalEvidence.trim());
+        updates.put("verificationRequests/" + claimantUid + "/" + requestId + "/respondedAt",
+                ServerValue.TIMESTAMP);
         return FirebaseServices.database().getReference("claims")
-                .child(foundItemId).child(claimantUid).child("additionalEvidence")
-                .setValue(additionalEvidence.trim());
+                .getRoot().updateChildren(updates);
     }
 
     public Task<DataSnapshot> getClaimWinner(String foundItemId) {

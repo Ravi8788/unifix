@@ -12,6 +12,7 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ServerValue;
 import com.unifix.models.LostFoundItem;
 import com.unifix.services.FirebaseServices;
+import com.unifix.utils.LostFoundMatcher;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +49,11 @@ public final class LostFoundAdminRepository {
 
     public Task<DataSnapshot> getClaims(String foundItemId) {
         return FirebaseServices.database().getReference("claims").child(foundItemId).get();
+    }
+
+    public Task<DataSnapshot> getVerificationRequests(String claimantUid) {
+        return FirebaseServices.database().getReference("verificationRequests")
+                .child(claimantUid).orderByChild("createdAt").limitToLast(100).get();
     }
 
     public Task<DataSnapshot> getLostItem(String lostItemId) {
@@ -107,15 +113,19 @@ public final class LostFoundAdminRepository {
     public Task<Void> confirmMatch(
             @NonNull LostFoundItem lost,
             @NonNull LostFoundItem found,
+            int score,
+            @NonNull Map<String, String> reasons,
             @NonNull String adminUid
     ) {
-        DatabaseReference root = FirebaseServices.database().getReference();
         String matchId = lost.getItemId() + "_" + found.getItemId();
         Map<String, Object> match = new HashMap<>();
         match.put("matchId", matchId);
         match.put("lostItemId", lost.getItemId());
         match.put("foundItemId", found.getItemId());
         match.put("status", "possible");
+        match.put("score", score);
+        match.put("reasons", reasons);
+        match.put("matchingVersion", LostFoundMatcher.ENGINE_VERSION);
         match.put("createdAt", ServerValue.TIMESTAMP);
         match.put("updatedAt", ServerValue.TIMESTAMP);
         Map<String, Object> updates = new HashMap<>();
@@ -129,7 +139,94 @@ public final class LostFoundAdminRepository {
                 + "/match_found_" + matchId, matchNotification);
         updates.put("notifications/" + found.getReporterId()
                 + "/match_found_" + matchId, matchNotification);
-        return commitAdminUpdate(updates);
+        return commitAdminUpdate(updates).continueWithTask(writeTask -> {
+            if (writeTask.isSuccessful()) return Tasks.forResult(null);
+            Exception writeError = writeTask.getException();
+            return getMatch(matchId).continueWithTask(readTask -> {
+                if (readTask.isSuccessful() && readTask.getResult() != null
+                        && readTask.getResult().exists()
+                        && lost.getItemId().equals(readTask.getResult()
+                                .child("lostItemId").getValue(String.class))
+                        && found.getItemId().equals(readTask.getResult()
+                                .child("foundItemId").getValue(String.class))) {
+                    String status = readTask.getResult().child("status").getValue(String.class);
+                    if ("possible".equals(status) || "under_review".equals(status)
+                            || "verified".equals(status)) {
+                        return Tasks.forResult(null);
+                    }
+                }
+                return Tasks.forException(writeError == null
+                        ? new IllegalStateException("Possible match could not be saved.")
+                        : writeError);
+            });
+        });
+    }
+
+    public Task<Void> updatePossibleMatchScore(
+            @NonNull String matchId,
+            int score,
+            @NonNull Map<String, String> reasons
+    ) {
+        return getMatch(matchId).continueWithTask(readTask -> {
+            if (!readTask.isSuccessful()) throw readTask.getException();
+            DataSnapshot snapshot = readTask.getResult();
+            if (snapshot == null || !snapshot.exists()
+                    || !"possible".equals(snapshot.child("status").getValue(String.class))) {
+                return Tasks.forResult(null);
+            }
+            Object previousValue = snapshot.child("score").getValue();
+            Number previousScore = previousValue instanceof Number
+                    ? (Number) previousValue : null;
+            boolean changed = previousScore == null || previousScore.intValue() != score;
+            for (Map.Entry<String, String> reason : reasons.entrySet()) {
+                String previous = snapshot.child("reasons").child(reason.getKey())
+                        .getValue(String.class);
+                if (!reason.getValue().equals(previous)) changed = true;
+            }
+            if (!changed) return Tasks.forResult(null);
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("itemMatches/" + matchId + "/score", score);
+            updates.put("itemMatches/" + matchId + "/reasons", reasons);
+            updates.put("itemMatches/" + matchId + "/matchingVersion",
+                    LostFoundMatcher.ENGINE_VERSION);
+            updates.put("itemMatches/" + matchId + "/updatedAt", ServerValue.TIMESTAMP);
+            return commitAdminUpdate(updates).continueWithTask(writeTask -> {
+                if (writeTask.isSuccessful()) return Tasks.forResult(null);
+                Exception writeError = writeTask.getException();
+                return getMatch(matchId).continueWithTask(latestTask -> {
+                    if (!latestTask.isSuccessful()) {
+                        return Tasks.forException(writeError == null
+                                ? latestTask.getException() : writeError);
+                    }
+                    DataSnapshot latest = latestTask.getResult();
+                    if (latest == null || !latest.exists()
+                            || !"possible".equals(latest.child("status").getValue(String.class))
+                            || hasMatchScore(latest, score, reasons)) {
+                        return Tasks.forResult(null);
+                    }
+                    return Tasks.forException(writeError == null
+                            ? new IllegalStateException(
+                                    "Possible match score could not be refreshed.")
+                            : writeError);
+                });
+            });
+        });
+    }
+
+    private static boolean hasMatchScore(
+            DataSnapshot snapshot,
+            int score,
+            Map<String, String> reasons
+    ) {
+        Object value = snapshot.child("score").getValue();
+        if (!(value instanceof Number) || ((Number) value).intValue() != score
+                || snapshot.child("reasons").getChildrenCount() != reasons.size()) return false;
+        for (Map.Entry<String, String> reason : reasons.entrySet()) {
+            if (!reason.getValue().equals(snapshot.child("reasons")
+                    .child(reason.getKey()).getValue(String.class))) return false;
+        }
+        return LostFoundMatcher.ENGINE_VERSION.equals(
+                snapshot.child("matchingVersion").getValue(String.class));
     }
 
     public Task<Void> changeMatchStatus(
@@ -159,15 +256,48 @@ public final class LostFoundAdminRepository {
             @NonNull String claimantUid,
             @NonNull String message
     ) {
+        FirebaseUser actor = FirebaseServices.auth().getCurrentUser();
+        if (actor == null) throw new IllegalStateException("An active administrator is required.");
+        DatabaseReference requestReference = FirebaseServices.database()
+                .getReference("verificationRequests").child(claimantUid).push();
+        String requestId = requestReference.getKey();
+        if (requestId == null) throw new IllegalStateException("Could not create request ID.");
         Map<String, Object> updates = new HashMap<>();
         updates.put("claims/" + foundItemId + "/" + claimantUid + "/status", "more_evidence");
         updates.put("claims/" + foundItemId + "/" + claimantUid + "/adminRequest",
                 message.trim());
+        Map<String, Object> request = new HashMap<>();
+        request.put("requestId", requestId);
+        request.put("foundItemId", foundItemId);
+        request.put("claimantUid", claimantUid);
+        request.put("message", message.trim());
+        request.put("status", "pending");
+        request.put("createdAt", ServerValue.TIMESTAMP);
+        request.put("createdBy", actor.getUid());
+        updates.put("verificationRequests/" + claimantUid + "/" + requestId, request);
         String notificationId = "claim_more_evidence_" + foundItemId + "_" + claimantUid;
-        updates.put("notifications/" + claimantUid + "/" + notificationId,
-                notification(notificationId, "claim_more_evidence", foundItemId,
-                        "The administrator requested more ownership evidence."));
-        return commitAdminUpdate(updates);
+        DatabaseReference notificationReference = FirebaseServices.database()
+                .getReference("notifications").child(claimantUid).child(notificationId);
+        return notificationReference.get().continueWithTask(notificationTask -> {
+            if (!notificationTask.isSuccessful()) {
+                Exception error = notificationTask.getException();
+                return Tasks.forException(error == null
+                        ? new IllegalStateException("Could not read the claim notification.")
+                        : error);
+            }
+            if (notificationTask.getResult() != null
+                    && notificationTask.getResult().exists()) {
+                updates.put("notifications/" + claimantUid + "/" + notificationId + "/isRead",
+                        false);
+                updates.put("notifications/" + claimantUid + "/" + notificationId + "/createdAt",
+                        ServerValue.TIMESTAMP);
+            } else {
+                updates.put("notifications/" + claimantUid + "/" + notificationId,
+                        notification(notificationId, "claim_more_evidence", foundItemId,
+                                "The administrator requested more ownership evidence."));
+            }
+            return commitAdminUpdate(updates);
+        });
     }
 
     public Task<Void> rejectClaim(
