@@ -4,6 +4,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -17,20 +18,13 @@ import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.unifix.R;
 import com.unifix.databinding.ActivityMainBinding;
 import com.unifix.utils.ThemePreferences;
 
-import java.util.Map;
-import java.util.WeakHashMap;
-
 public final class MainActivity extends AppCompatActivity {
-    private static final String EDGE_TO_EDGE_HEADER_TAG = "unifix-edge-to-edge-header";
     private ActivityMainBinding binding;
-    private final Map<View, ToolbarInsetPadding> toolbarInsetPaddings =
-            new WeakHashMap<>();
     private int selectedTabId = View.NO_ID;
     private int activeGraphId = View.NO_ID;
     private int systemTopInset;
@@ -47,6 +41,20 @@ public final class MainActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        int bottomNavigationMinimumHeight = binding.bottomNavigation.getMinimumHeight();
+        ViewCompat.setOnApplyWindowInsetsListener(
+                binding.bottomNavigation,
+                (view, windowInsets) -> {
+                    int navigationBarInset = windowInsets.getInsets(
+                            WindowInsetsCompat.Type.navigationBars()).bottom;
+                    view.setPadding(
+                            view.getPaddingLeft(),
+                            view.getPaddingTop(),
+                            view.getPaddingRight(),
+                            navigationBarInset);
+                    view.setMinimumHeight(bottomNavigationMinimumHeight + navigationBarInset);
+                    return WindowInsetsCompat.CONSUMED;
+                });
         NavHostFragment navHost = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
         if (navHost == null) {
@@ -82,7 +90,7 @@ public final class MainActivity extends AppCompatActivity {
                 new WindowInsetsControllerCompat(getWindow(), binding.getRoot());
         boolean lightSystemBarIcons = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        insetsController.setAppearanceLightStatusBars(false);
+        insetsController.setAppearanceLightStatusBars(lightSystemBarIcons);
         insetsController.setAppearanceLightNavigationBars(lightSystemBarIcons);
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, windowInsets) -> {
             Insets systemInsets = windowInsets.getInsets(
@@ -94,7 +102,7 @@ public final class MainActivity extends AppCompatActivity {
                     systemInsets.left,
                     0,
                     systemInsets.right,
-                    Math.max(systemInsets.bottom, imeInsets.bottom));
+                    keyboardVisible ? imeInsets.bottom : 0);
             applyScreenTopInset(systemInsets.top);
             return windowInsets;
         });
@@ -102,53 +110,8 @@ public final class MainActivity extends AppCompatActivity {
 
     private void applyScreenTopInset(int topInset) {
         systemTopInset = topInset;
-        if (binding == null) return;
-        binding.navHostFragment.post(() -> {
-            if (binding == null) return;
-            boolean hasEdgeHeader = applyToolbarTopInset(binding.navHostFragment, topInset);
-            binding.navHostFragment.setPadding(0, hasEdgeHeader ? 0 : topInset, 0, 0);
-        });
-    }
-
-    private boolean applyToolbarTopInset(View view, int topInset) {
-        boolean foundToolbar = false;
-        if (view instanceof MaterialToolbar
-                || EDGE_TO_EDGE_HEADER_TAG.equals(view.getTag())) {
-            ToolbarInsetPadding original = toolbarInsetPaddings.get(view);
-            if (original == null) {
-                original = new ToolbarInsetPadding(view);
-                toolbarInsetPaddings.put(view, original);
-            }
-            view.setMinimumHeight(original.minimumHeight);
-            view.setPadding(
-                    original.left,
-                    original.top + topInset,
-                    original.right,
-                    original.bottom);
-            foundToolbar = view.getVisibility() == View.VISIBLE;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int index = 0; index < group.getChildCount(); index++) {
-                foundToolbar |= applyToolbarTopInset(group.getChildAt(index), topInset);
-            }
-        }
-        return foundToolbar;
-    }
-
-    private static final class ToolbarInsetPadding {
-        private final int left;
-        private final int top;
-        private final int right;
-        private final int bottom;
-        private final int minimumHeight;
-
-        private ToolbarInsetPadding(View view) {
-            left = view.getPaddingLeft();
-            top = view.getPaddingTop();
-            right = view.getPaddingRight();
-            bottom = view.getPaddingBottom();
-            minimumHeight = view.getMinimumHeight();
+        if (binding != null) {
+            binding.navHostFragment.setPadding(0, topInset, 0, 0);
         }
     }
 
@@ -184,8 +147,31 @@ public final class MainActivity extends AppCompatActivity {
                     && binding.bottomNavigation.getMenu().findItem(selectedTabId) != null) {
                 binding.bottomNavigation.setSelectedItemId(selectedTabId);
             }
+            if (selectedTabId != View.NO_ID) {
+                android.view.MenuItem selectedItem =
+                        binding.bottomNavigation.getMenu().findItem(selectedTabId);
+                if (selectedItem != null) {
+                    selectedItem.setChecked(true);
+                }
+            }
         } finally {
             syncingBottomNavigation = false;
+        }
+        configureBottomNavigationLabels(binding.bottomNavigation);
+        binding.bottomNavigation.requestLayout();
+    }
+
+    private void configureBottomNavigationLabels(View view) {
+        if (view instanceof TextView) {
+            TextView label = (TextView) view;
+            label.setSingleLine(true);
+            label.setLetterSpacing(0f);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) {
+                configureBottomNavigationLabels(group.getChildAt(index));
+            }
         }
     }
 

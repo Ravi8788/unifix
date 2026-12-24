@@ -69,6 +69,7 @@
     </style>
     <style name="TextAppearance.UniFix.BottomNavigation" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">@dimen/text_chip</item>
+        <item name="android:letterSpacing">0</item>
         <item name="fontFamily">@font/inter</item>
     </style>
 

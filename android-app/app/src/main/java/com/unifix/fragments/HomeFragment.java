@@ -1,11 +1,8 @@
 package com.unifix.fragments;
 
-import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -45,7 +42,6 @@ public final class HomeFragment extends Fragment {
     private ComplaintAdapter complaintAdapter;
     private final Map<String, String> categoryNames = new HashMap<>();
     private final Map<String, String> locationNames = new HashMap<>();
-    private boolean countsAnimated;
 
     public HomeFragment() {
         super(R.layout.fragment_home);
@@ -175,12 +171,10 @@ public final class HomeFragment extends Fragment {
                         binding.dashboardProgress.setVisibility(View.GONE);
                         ComplaintMetrics.StudentCounts counts =
                                 ComplaintMetrics.forStudent(complaints);
-                        boolean animateCounts = !countsAnimated && animationsEnabled();
-                        setCount(binding.totalCount.value, counts.total, animateCounts);
-                        setCount(binding.pendingCount.value, counts.pending, animateCounts);
-                        setCount(binding.inProgressCount.value, counts.inProgress, animateCounts);
-                        setCount(binding.resolvedCount.value, counts.resolved, animateCounts);
-                        countsAnimated = true;
+                        setCount(binding.totalCount.value, counts.total);
+                        setCount(binding.pendingCount.value, counts.pending);
+                        setCount(binding.inProgressCount.value, counts.inProgress);
+                        setCount(binding.resolvedCount.value, counts.resolved);
                         List<Complaint> recent = new ArrayList<>(
                                 complaints.subList(0, Math.min(3, complaints.size())));
                         complaintAdapter.submitList(recent);
@@ -283,26 +277,9 @@ public final class HomeFragment extends Fragment {
 
     private static void setCount(
             com.google.android.material.textview.MaterialTextView view,
-            int count,
-            boolean animate
+            int count
     ) {
-        if (!animate) {
-            view.setText(String.valueOf(count));
-            return;
-        }
-        ValueAnimator animator = ValueAnimator.ofInt(0, count);
-        animator.setDuration(500);
-        animator.setInterpolator(new DecelerateInterpolator());
-        animator.addUpdateListener(value -> view.setText(
-                String.valueOf(value.getAnimatedValue())));
-        animator.start();
-    }
-
-    private boolean animationsEnabled() {
-        return Settings.Global.getFloat(
-                requireContext().getContentResolver(),
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f) > 0f;
+        view.setText(String.valueOf(count));
     }
 
     private String greeting() {
