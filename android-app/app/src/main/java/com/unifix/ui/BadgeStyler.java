@@ -1,6 +1,7 @@
 package com.unifix.ui;
 
 import android.content.res.ColorStateList;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
 
@@ -20,10 +21,13 @@ public final class BadgeStyler {
     public static void applyComplaintStatus(@NonNull TextView badge, String status) {
         int background;
         int foreground;
-        if (Complaint.STATUS_UNDER_REVIEW.equals(status)
-                || Complaint.STATUS_IN_PROGRESS.equals(status)) {
+        if (Complaint.STATUS_UNDER_REVIEW.equals(status)) {
             background = R.color.warning_soft;
             foreground = R.color.warning;
+        } else if (Complaint.STATUS_IN_PROGRESS.equals(status)
+                || Complaint.STATUS_ASSIGNED.equals(status)) {
+            background = R.color.info_soft;
+            foreground = R.color.info;
         } else if (Complaint.STATUS_RESOLVED.equals(status)) {
             background = R.color.success_soft;
             foreground = R.color.success;
@@ -34,15 +38,14 @@ public final class BadgeStyler {
             background = R.color.error_soft;
             foreground = R.color.error;
         } else {
-            background = R.color.primary_soft;
-            foreground = R.color.primary_link;
+            background = R.color.info_soft;
+            foreground = R.color.info;
         }
         applyPalette(badge, background, foreground);
     }
 
     public static void applyPriority(
             @NonNull TextView label,
-            @NonNull View dot,
             String priority
     ) {
         int background;
@@ -58,8 +61,7 @@ public final class BadgeStyler {
             foreground = R.color.warning;
         }
         applyPalette(label, background, foreground);
-        dot.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(dot.getContext(), foreground)));
+        label.setGravity(Gravity.CENTER);
     }
 
     public static void applyActiveState(@NonNull TextView badge, boolean active) {
@@ -74,7 +76,7 @@ public final class BadgeStyler {
             applyPalette(badge, R.color.success_soft, R.color.success);
         } else if (LostFoundItem.STATUS_OPEN.equals(status)
                 || LostFoundItem.STATUS_MATCHED.equals(status)) {
-            applyPalette(badge, R.color.primary_soft, R.color.primary_link);
+            applyPalette(badge, R.color.info_soft, R.color.info);
         } else {
             applyPalette(badge, R.color.elevated_surface, R.color.secondary_text);
         }
@@ -89,13 +91,15 @@ public final class BadgeStyler {
                 || normalized.contains("received") || normalized.contains("approved")
                 || normalized.contains("resolved") || normalized.contains("accepted")) {
             applyPalette(badge, R.color.success_soft, R.color.success);
+        } else if (normalized.contains("progress")) {
+            applyPalette(badge, R.color.info_soft, R.color.info);
         } else if (normalized.contains("pending") || normalized.contains("review")
-                || normalized.contains("evidence") || normalized.contains("progress")) {
+                || normalized.contains("evidence")) {
             applyPalette(badge, R.color.warning_soft, R.color.warning);
         } else if (normalized.isEmpty()) {
             applyPalette(badge, R.color.elevated_surface, R.color.secondary_text);
         } else {
-            applyPalette(badge, R.color.primary_soft, R.color.primary_link);
+            applyPalette(badge, R.color.info_soft, R.color.info);
         }
     }
 

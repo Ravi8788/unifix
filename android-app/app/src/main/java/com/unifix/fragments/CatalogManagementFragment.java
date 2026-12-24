@@ -86,11 +86,19 @@ public final class CatalogManagementFragment extends Fragment {
                 : getArguments().getString("catalogType", "categories");
         categoryMode = !"locations".equals(catalogType);
         itemCategoryMode = "itemCategories".equals(catalogType);
-        binding.toolbar.setTitle(itemCategoryMode
+        binding.toolbar.getRoot().setTitle(itemCategoryMode
                 ? R.string.manage_item_categories
                 : categoryMode ? R.string.manage_categories : R.string.manage_locations);
-        binding.toolbar.setNavigationOnClickListener(
+        binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
+        binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
+        binding.toolbar.getRoot().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_notifications) {
+                NavHostFragment.findNavController(this).navigate(R.id.adminNotifications);
+                return true;
+            }
+            return false;
+        });
         binding.addItemButton.setText(categoryMode ? R.string.category_add_action
                 : R.string.location_add_action);
         binding.addDefaultsButton.setVisibility(View.VISIBLE);

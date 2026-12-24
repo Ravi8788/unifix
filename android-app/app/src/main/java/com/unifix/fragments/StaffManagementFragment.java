@@ -1,6 +1,8 @@
 package com.unifix.fragments;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class StaffManagementFragment extends Fragment {
@@ -43,6 +46,7 @@ public final class StaffManagementFragment extends Fragment {
     private final StaffRepository staffRepository = new StaffRepository();
     private final ComplaintRepository complaintRepository = new ComplaintRepository();
     private StaffAdapter staffAdapter;
+    private final List<User> staffDirectory = new ArrayList<>();
     private boolean createInProgress;
     private boolean staffUpdateInProgress;
 
@@ -71,8 +75,17 @@ public final class StaffManagementFragment extends Fragment {
             return;
         }
 
-        binding.toolbar.setNavigationOnClickListener(
+        binding.toolbar.getRoot().setTitle(R.string.staff_management_title);
+        binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
+        binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
+        binding.toolbar.getRoot().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_notifications) {
+                NavHostFragment.findNavController(this).navigate(R.id.adminNotifications);
+                return true;
+            }
+            return false;
+        });
         staffAdapter = new StaffAdapter(new StaffAdapter.OnStaffActionListener() {
             @Override
             public void onEdit(@NonNull User staff) {
@@ -86,6 +99,20 @@ public final class StaffManagementFragment extends Fragment {
         });
         binding.staffList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.staffList.setAdapter(staffAdapter);
+        binding.staffSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence value, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                renderStaffDirectory();
+            }
+
+            @Override
+            public void afterTextChanged(Editable value) {
+            }
+        });
         binding.createStaffButton.setOnClickListener(ignored -> createStaff());
         binding.retryStaffListButton.setOnClickListener(ignored -> loadStaff());
         loadStaff();
@@ -363,9 +390,11 @@ public final class StaffManagementFragment extends Fragment {
                 requireActivity(),
                 task -> {
                     if (!isAdded() || binding == null) return;
-                    staffAdapter.submitList(staff);
+                    staffDirectory.clear();
+                    staffDirectory.addAll(staff);
                     if (!task.isSuccessful() || task.getResult() == null) {
                         staffAdapter.setWorkloads(null);
+                        renderStaffDirectory();
                         showListError(AuthErrorMessages.fromDatabase(task.getException()));
                         return;
                     }
@@ -385,12 +414,44 @@ public final class StaffManagementFragment extends Fragment {
                         }
                     }
                     staffAdapter.setWorkloads(workloads);
+                    renderStaffDirectory();
                     binding.retryStaffListButton.setVisibility(View.GONE);
-                    if (staff.isEmpty()) {
-                        binding.staffListMessage.setText(R.string.staff_list_empty);
-                        binding.staffListMessage.setVisibility(View.VISIBLE);
-                    }
                 });
+    }
+
+    private void renderStaffDirectory() {
+        if (binding == null || staffAdapter == null) return;
+        String query = binding.staffSearch.getText() == null
+                ? ""
+                : binding.staffSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
+        List<User> visible = new ArrayList<>();
+        for (User staff : staffDirectory) {
+            String name = staff.getName() == null
+                    ? ""
+                    : staff.getName().toLowerCase(Locale.ROOT);
+            String email = staff.getEmail() == null
+                    ? ""
+                    : staff.getEmail().toLowerCase(Locale.ROOT);
+            String department = staff.getDepartment() == null
+                    ? ""
+                    : staff.getDepartment().toLowerCase(Locale.ROOT);
+            if (query.isEmpty()
+                    || name.contains(query)
+                    || email.contains(query)
+                    || department.contains(query)) {
+                visible.add(staff);
+            }
+        }
+        staffAdapter.submitList(visible);
+        if (visible.isEmpty()) {
+            binding.staffListMessage.setText(
+                    staffDirectory.isEmpty()
+                            ? R.string.staff_list_empty
+                            : R.string.staff_no_matches);
+            binding.staffListMessage.setVisibility(View.VISIBLE);
+        } else {
+            binding.staffListMessage.setVisibility(View.GONE);
+        }
     }
 
     private boolean hasValidationErrors() {

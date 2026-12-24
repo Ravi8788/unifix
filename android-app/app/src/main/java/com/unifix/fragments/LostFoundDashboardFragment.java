@@ -12,12 +12,15 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.textview.MaterialTextView;
 import com.google.firebase.database.DataSnapshot;
 import com.unifix.R;
 import com.unifix.databinding.FragmentLostFoundDashboardBinding;
@@ -57,6 +60,7 @@ public final class LostFoundDashboardFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        binding.dashboardToolbar.getRoot().setTitle(R.string.lost_found_title);
         setupActions();
         setupRows();
         setupNotificationAction();
@@ -89,6 +93,7 @@ public final class LostFoundDashboardFragment extends Fragment {
                 params.weight = 0;
                 params.leftMargin = 0;
                 params.rightMargin = 0;
+                params.setMarginStart(0);
                 params.topMargin = index == 0 ? 0
                         : getResources().getDimensionPixelSize(R.dimen.space_2);
                 child.setLayoutParams(params);
@@ -96,14 +101,12 @@ public final class LostFoundDashboardFragment extends Fragment {
         }
         setupActionCard(
                 R.id.report_lost_action_card,
-                R.color.primary,
                 R.drawable.ic_search,
                 R.string.lost_found_action_lost_title,
                 R.string.lost_found_action_lost_description,
                 R.id.action_studentLostFound_to_lostFoundReportLost);
         setupActionCard(
                 R.id.report_found_action_card,
-                R.color.success_action,
                 R.drawable.ic_check_circle,
                 R.string.lost_found_action_found_title,
                 R.string.lost_found_action_found_description,
@@ -112,15 +115,18 @@ public final class LostFoundDashboardFragment extends Fragment {
 
     private void setupActionCard(
             int cardId,
-            int backgroundColor,
             int icon,
             int title,
             int description,
             int destinationAction
     ) {
         MaterialCardView card = binding.getRoot().findViewById(cardId);
-        card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), backgroundColor));
-        ((ImageView) card.findViewById(R.id.action_icon)).setImageResource(icon);
+        card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.surface));
+        ImageView actionIcon = card.findViewById(R.id.action_icon);
+        actionIcon.setImageResource(icon);
+        ImageViewCompat.setImageTintList(actionIcon,
+                android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(requireContext(), R.color.primary)));
         ((TextView) card.findViewById(R.id.action_title)).setText(title);
         ((TextView) card.findViewById(R.id.action_description)).setText(description);
         card.setOnClickListener(ignored -> navigate(destinationAction));
@@ -170,10 +176,20 @@ public final class LostFoundDashboardFragment extends Fragment {
     }
 
     private void setupNotificationAction() {
-        MenuItem notificationItem = binding.dashboardToolbar.getMenu()
+        MaterialToolbar toolbar = binding.dashboardToolbar.getRoot();
+        toolbar.getMenu().clear();
+        toolbar.inflateMenu(R.menu.menu_lost_found_dashboard);
+        MenuItem notificationItem = toolbar.getMenu()
                 .findItem(R.id.action_lost_found_notifications);
+        if (notificationItem == null || notificationItem.getActionView() == null) {
+            throw new IllegalStateException("Lost & Found notification action is not configured.");
+        }
         View actionView = notificationItem.getActionView();
-        actionView.findViewById(R.id.notification_icon).setOnClickListener(
+        View notificationIcon = actionView.findViewById(R.id.notification_icon);
+        if (notificationIcon == null) {
+            throw new IllegalStateException("Lost & Found notification icon is not configured.");
+        }
+        notificationIcon.setOnClickListener(
                 ignored -> navigate(R.id.action_studentLostFound_to_studentNotifications));
     }
 
@@ -187,7 +203,7 @@ public final class LostFoundDashboardFragment extends Fragment {
                     @Override
                     public void onChanged(int unreadCount) {
                         if (!isAdded() || binding == null) return;
-                        TextView badge = binding.dashboardToolbar.getMenu()
+                        TextView badge = binding.dashboardToolbar.getRoot().getMenu()
                                 .findItem(R.id.action_lost_found_notifications)
                                 .getActionView().findViewById(R.id.notification_badge);
                         if (unreadCount == 0) {

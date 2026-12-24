@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { onValue, ref, update } from "@firebase/database";
 import AdminSidebar from "../components/layout/AdminSidebar";
 import TopNavigation from "../components/layout/TopNavigation";
@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { database } from "../config/firebase";
 import { authErrorMessage } from "../services/authErrors";
 import { useToast } from "../components/ui/ToastProvider";
+import { applyTheme, getInitialTheme } from "../utils/theme";
 
 type AdminNotification = {
   notificationId: string;
@@ -20,14 +21,13 @@ type AdminNotification = {
 };
 
 export default function AdminShell() {
-  const [theme, setTheme] = useState<"light" | "dark">(
-    () => localStorage.getItem("unifix-admin-theme") === "dark" ? "dark" : "light",
-  );
+  const [theme, setTheme] = useState(getInitialTheme);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
@@ -35,8 +35,7 @@ export default function AdminShell() {
   const [markingAllRead, setMarkingAllRead] = useState(false);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("unifix-admin-theme", theme);
+    applyTheme(theme);
   }, [theme]);
 
   useEffect(() => {
@@ -118,8 +117,10 @@ export default function AdminShell() {
           {...(profile?.email ? { userEmail: profile.email } : {})}
           unreadCount={notifications.filter((item) => !item.isRead).length}
         />
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+        <main className="admin-main mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="admin-page-enter" key={location.pathname}>
+            <Outlet />
+          </div>
         </main>
       </div>
       <Dialog

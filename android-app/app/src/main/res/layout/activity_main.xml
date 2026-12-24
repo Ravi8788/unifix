@@ -28,6 +28,8 @@
         app:itemIconSize="@dimen/icon_size"
         app:itemIconTint="@color/bottom_nav_icon"
         app:itemTextColor="@color/bottom_nav_text"
+        app:itemTextAppearanceActive="@style/TextAppearance.UniFix.BottomNavigation"
+        app:itemTextAppearanceInactive="@style/TextAppearance.UniFix.BottomNavigation"
         app:labelVisibilityMode="labeled"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

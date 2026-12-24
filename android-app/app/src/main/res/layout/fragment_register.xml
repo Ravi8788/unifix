@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_brand_curves"
     android:fillViewport="true">
 
     <LinearLayout
@@ -52,7 +53,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_6"
             android:hint="@string/full_name_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_profile"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/full_name_value"
@@ -61,7 +64,8 @@
                 android:autofillHints="name"
                 android:inputType="textPersonName|textCapWords"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -71,7 +75,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/email_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_email"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/email_value"
@@ -80,7 +86,8 @@
                 android:autofillHints="emailAddress"
                 android:inputType="textEmailAddress"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -90,7 +97,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/mobile_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_phone"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/phone_value"
@@ -99,7 +108,8 @@
                 android:autofillHints="phone"
                 android:inputType="phone"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -109,7 +119,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/department_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_school"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/department_value"
@@ -117,7 +129,8 @@
                 android:layout_height="wrap_content"
                 android:inputType="textCapWords"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -127,7 +140,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/roll_number_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_badge"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/roll_number_value"
@@ -136,7 +151,8 @@
                 android:autofillHints="username"
                 android:inputType="text"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -146,7 +162,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
             android:hint="@string/academic_year_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_calendar"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/academic_year_value"
@@ -154,7 +172,8 @@
                 android:layout_height="wrap_content"
                 android:inputType="text"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -166,7 +185,9 @@
             android:hint="@string/password_label"
             app:boxBackgroundMode="outline"
             app:endIconContentDescription="@string/password_toggle"
-            app:endIconMode="password_toggle">
+            app:endIconMode="password_toggle"
+            app:startIconDrawable="@drawable/ic_lock"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/password_value"
@@ -175,7 +196,8 @@
                 android:autofillHints="newPassword"
                 android:inputType="textPassword"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -187,7 +209,9 @@
             android:hint="@string/confirm_password_label"
             app:boxBackgroundMode="outline"
             app:endIconContentDescription="@string/password_toggle"
-            app:endIconMode="password_toggle">
+            app:endIconMode="password_toggle"
+            app:startIconDrawable="@drawable/ic_lock"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/confirm_password_value"
@@ -197,7 +221,8 @@
                 android:imeOptions="actionDone"
                 android:inputType="textPassword"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -205,7 +230,7 @@
             style="@style/Widget.UniFix.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_5"
+            android:layout_marginTop="@dimen/space_6"
             android:text="@string/register_action" />
 
         <ProgressBar

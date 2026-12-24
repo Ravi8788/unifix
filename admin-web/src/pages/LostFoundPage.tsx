@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { SearchField, TextField } from "../components/ui/FormControls";
 import Button from "../components/ui/Button";
 import Dialog from "../components/ui/Dialog";
@@ -104,8 +105,23 @@ function eventLabel(event: CustodyEvent) {
   return event.action === "received" ? "Item received" : "Item returned";
 }
 
+function requestedTab(value: string | null): TabId | null {
+  switch (value) {
+    case "lost":
+    case "found":
+    case "matches":
+    case "claims":
+    case "settings":
+      return value;
+    default:
+      return null;
+  }
+}
+
 export default function LostFoundPage() {
   const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const tabFromUrl = requestedTab(searchParams.get("tab"));
   const [lostItems, setLostItems] = useState<LostItem[]>([]);
   const [foundItems, setFoundItems] = useState<FoundItem[]>([]);
   const [matches, setMatches] = useState<MatchRecord[]>([]);
@@ -145,6 +161,13 @@ export default function LostFoundPage() {
   const [returnNotes, setReturnNotes] = useState("");
 
   const loading = Object.values(ready).some((value) => !value);
+
+  useEffect(() => {
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+      setSearch("");
+    }
+  }, [tabFromUrl]);
 
   useEffect(() => {
     setReady(INITIAL_READY);

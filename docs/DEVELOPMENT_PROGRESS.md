@@ -14,7 +14,8 @@
 | Phase 8 | Web admin dashboard, complaint table/details/workflow, management, and profile | Implemented; responsive build gates pass, live UI smoke pending |
 | Phase 9 | Lost & Found reporting, browse, matches, claims, and requests | Android student flows and Android Lost & Found admin workflow implemented; emulator gates pass; device interaction remains unverified |
 | Phase 10 | Notifications, closure, feedback, and reports | Implemented; automated notification/feedback tests pending final gate |
-| Phases 11–12 | Integration, final verification, and deployment | Not started; current local catalog/photo verification completed |
+| Phase 11 | Integration and final verification | In progress; automated Android, Web, and Firebase gates pass; final phone confirmation remains blocked |
+| Phase 12 | Deployment | Not started; no production deployment or rules publication performed |
 
 ## Phase 3 decisions
 
@@ -231,3 +232,72 @@
 - [ ] A signed-in, interactive profile-photo selection/upload on the physical phone still needs an authorized account and image-picker interaction. Production Firebase rules were not deployed.
 
 Complete role-based and visual UI smoke tests with authorized test accounts before relying on live account behavior. Do not deploy rules or Hosting without explicit approval. Photos are stored as compressed Base64 values in protected Realtime Database paths; do not move them to Firebase Storage.
+
+## Phase 11 integration — latest verification
+
+- [x] Android `assembleDebug lintDebug testDebugUnitTest` passed with JDK 17; 6 unit tests passed.
+- [x] Web `npm run build` (including strict TypeScript checking) and `npm run lint` passed. Vite emitted a non-blocking large-bundle advisory.
+- [x] Firebase static validation passed 14/14 checks; Auth/Realtime Database emulator suite passed 21/21 on the demo project.
+- [x] Firebase emulators used the existing JDK 26 only in the emulator process because Firebase CLI requires Java 21 or newer; Android Gradle builds remain explicitly on JDK 17. No tools were installed and no system environment was changed.
+- [ ] Final Profile-tab highlight and bottom-navigation label visibility remain unverified; device interaction stopped while the phone showed an active-call screen.
+- [ ] Full visual walkthrough, live role-account checks, and cross-client live synchronization remain unverified. No production data, rules, app data, deployment, or push was changed.
+
+## UniFix premium rebrand — latest status
+
+- [x] Added the approved supplied logo and symbol assets, bundled Plus Jakarta Sans and Inter, and centralized Android light/dark palette, typography, spacing, shape, and semantic status tokens.
+- [x] Applied the shared brand system to Android authentication, splash, dashboard and profile surfaces; shared toolbar, status, navigation and form resources; Web authentication, shell, dashboard, page headings, metric cards and status badges.
+- [x] Preserved Firebase authentication, role/isActive checks, Realtime Database services/rules, existing photo compression/storage paths, and app dependencies.
+- [x] Android build, lint and unit tests pass with JDK 17; Web typecheck, lint and production build pass.
+- [x] Authenticated Web route smoke test covered Dashboard, complaint list/detail, staff, students, catalogs, locations, settings, profile, Lost & Found, feedback and reports. Desktop routes and 360px Lost & Found/Reports had no horizontal overflow.
+- [x] Latest debug APK installed to connected device `RZCY717AXGB`; `MainActivity` remained foreground after the splash-to-AppCompat theme handoff fix, with no fatal log entries.
+- [ ] Full Android page-by-page visual verification and Web interactive write actions were not exercised.
+- [ ] No About screen or route exists in the current project. No deploy or push was performed.
+
+## Maintenance Staff Android UI refresh
+
+- [x] Rebuilt the Staff dashboard hierarchy with a shared edge-to-edge app bar, greeting, compact real-data assignment counts, and refreshed task cards.
+- [x] Reworked assigned-work and history screens with search, status chips, a priority-filter bottom sheet, and clear filter state.
+- [x] Reworked task details with summary/history cards and one status-appropriate primary action; update and resolution notes use a bottom sheet while preserving existing validation and RTDB mutations.
+- [x] Updated the shared complaint card with an optional Staff-only Update action; other roles and history cards retain their previous actions.
+- [x] JDK 17 Android `assembleDebug lintDebug testDebugUnitTest` passed. Device installation, interactive role flow, screenshots, and Logcat checks were not run because no Android device was connected.
+
+## Admin Android UI redesign
+
+- [x] Rebuilt the Admin dashboard hierarchy with a full-width shared app bar, real-data 2x2 summary cards, role destinations as quick actions, recent complaints, and review/assignment queues.
+- [x] Reworked complaints around a searchable status-chip row, active filter chips, and a bottom sheet for priority, category, location, staff, and date filters; existing Firebase listeners and complaint-detail navigation remain in use.
+- [x] Refreshed management navigation, student/staff directory search and status controls, catalog management, Lost & Found, feedback, and reports. Removed the obsolete “coming soon” panel for modules that already have routes.
+- [x] Shared notification navigation is available from the refreshed Admin app bars; existing role checks, repository calls, data paths, and mutation flows are retained.
+- [x] JDK 17 Android `assembleDebug lintDebug testDebugUnitTest` passed. Device installation, screenshots, and interactive visual verification were not run because no Android device was connected.
+
+## Admin Web layout refresh — current batch
+
+- [x] Reworked the live-data dashboard into a welcome panel, four equal complaint metrics, status/category analytics, recent activity, and a real review/claims attention area.
+- [x] Unified the shared page heading, responsive shell transitions, 52px form controls, card surfaces, light/dark styling, dialog entry motion, and reduced-motion behavior without changing Firebase services or authorization.
+- [x] Added a direct dashboard action to the existing Lost & Found Claims tab; it still uses the existing `/lost-found` route and RTDB listeners.
+- [x] Web `npm run typecheck`, `npm run lint`, and production `npm run build` passed. Vite reports the existing advisory for the 686 kB minified JavaScript bundle.
+- [x] Authenticated browser route checks rendered all 12 admin routes at 360px without horizontal overflow. Dashboard checks at 360/768/1024/1440px, dark theme contrast, complaint detail at 360px, Claims-tab navigation, and console errors were checked.
+- [ ] Login/Forgot password/Unauthorized visual checks, admin write actions, dialogs, and full per-screen dark-mode walkthrough remain **NOT TESTED**. No Firebase writes, app-data clearing, deployment, or push occurred.
+
+## Post-Web Android install and final check
+
+- [x] Built the Android debug APK with JDK 17; `assembleDebug` succeeded.
+- [x] Installed with `adb install -r` on the connected `SM_S931B` (`RZCY717AXGB`), preserving existing app data.
+- [x] Launched `com.unifix/.activities.MainActivity`; the app process remained alive and no fatal app crash matched the captured Logcat sample.
+- [x] Android `lintDebug` and `testDebugUnitTest` passed; 6 unit tests, 0 failures/errors.
+- [ ] Physical-device screen-by-screen visual and role-flow checks remain **NOT TESTED**. No Firebase writes, app-data clearing, deployment, or push occurred.
+
+## Android crash investigation — latest device check
+
+- [x] Fixed the observed Lost & Found notification action-view null reference by using its dedicated menu and actual action item ID.
+- [x] Fixed the complaint-detail priority badge lookup by preserving the included component's `priority_label` ID.
+- [x] Bounded the startup Realtime Database profile read to 15 seconds; a timeout now presents the existing retryable profile-load error. Firebase paths, rules, and data were not changed.
+- [x] JDK 17 `assembleDebug lintDebug testDebugUnitTest` passed; 6 unit tests passed with no failures or errors.
+- [x] Reinstalled with `adb install -r` and preserved app data. Student Home, Lost & Found dashboard, complaint list, and an existing complaint detail were opened on `RZCY717AXGB`; expected view IDs appeared and no fatal exception was logged.
+- [ ] Other Android screens, visual states, and full live Firebase authorization/synchronization remain **NOT TESTED**. Device startup and complaint reads succeeded, but this is not a full backend certification. No database writes, app-data clearing, deployment, or push occurred.
+
+## Student UI smoke test and Profile tab synchronization
+
+- [x] On the preceding installed build, opened Student Notifications and the complaint form; their view trees loaded without a crash. No notification was opened, no form was submitted, and the existing photo picker was not launched.
+- [x] Reproduced the Profile screen retaining Home as the selected bottom tab. `MainActivity` now lets Material apply the checked state when synchronizing a destination-driven selection.
+- [x] JDK 17 `assembleDebug lintDebug testDebugUnitTest` passed; 6 unit tests passed with no failures or errors. The updated APK was installed with `adb install -r`.
+- [ ] Final on-device confirmation of the Profile highlight and bottom-nav label visibility is **NOT TESTED**. The phone switched to an active-call screen during the final check, so further interaction stopped. No database writes, app-data clearing, deployment, or push occurred.

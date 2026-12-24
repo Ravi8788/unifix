@@ -102,7 +102,9 @@ public final class ComplaintDetailFragment extends Fragment {
             showError(getString(R.string.complaint_detail_missing));
             return;
         }
-        binding.toolbar.setNavigationOnClickListener(
+        binding.toolbar.getRoot().setTitle(R.string.complaint_details_title);
+        binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
+        binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
         binding.detailRetryButton.setOnClickListener(ignored -> load());
         binding.complaintPhotoRetry.setOnClickListener(ignored -> {
@@ -296,10 +298,7 @@ public final class ComplaintDetailFragment extends Fragment {
         BadgeStyler.applyComplaintStatus(status, complaint.getStatus());
         MaterialTextView priority = binding.getRoot().findViewById(R.id.priority_label);
         priority.setText(priorityString(complaint.getPriority()));
-        BadgeStyler.applyPriority(
-                priority,
-                binding.getRoot().findViewById(R.id.priority_dot),
-                complaint.getPriority());
+        BadgeStyler.applyPriority(priority, complaint.getPriority());
 
         if (complaint.getAssignedStaffName() != null
                 && !complaint.getAssignedStaffName().isEmpty()) {

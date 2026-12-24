@@ -121,6 +121,13 @@ public final class AdminLostFoundFragment extends Fragment {
         binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
         binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
+        binding.toolbar.getRoot().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_notifications) {
+                NavHostFragment.findNavController(this).navigate(R.id.adminNotifications);
+                return true;
+            }
+            return false;
+        });
         binding.adminLfList.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new LostFoundSectionAdapter(this::openRow);
         binding.adminLfList.setAdapter(adapter);

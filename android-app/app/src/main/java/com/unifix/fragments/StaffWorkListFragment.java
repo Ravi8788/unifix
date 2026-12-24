@@ -6,20 +6,24 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.unifix.R;
 import com.unifix.adapters.ComplaintAdapter;
+import com.unifix.databinding.DialogStaffWorkFiltersBinding;
 import com.unifix.databinding.FragmentStaffWorkListBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Complaint;
@@ -42,6 +46,8 @@ public final class StaffWorkListFragment extends Fragment {
     private static final String MODE_HISTORY = "history";
 
     private FragmentStaffWorkListBinding binding;
+    private DialogStaffWorkFiltersBinding activeFilterBinding;
+    private BottomSheetDialog filterDialog;
     private final ComplaintRepository repository = new ComplaintRepository();
     private final CatalogRepository catalogRepository = new CatalogRepository();
     private ComplaintRepository.Subscription subscription;
@@ -50,6 +56,9 @@ public final class StaffWorkListFragment extends Fragment {
     private final Map<String, String> categoryNames = new HashMap<>();
     private final Map<String, String> locationNames = new HashMap<>();
     private boolean historyMode;
+    private boolean changingStatusChip;
+    private int selectedStatusPosition;
+    private int selectedPriorityPosition;
 
     public StaffWorkListFragment() {
         super(R.layout.fragment_staff_work_list);
@@ -85,9 +94,14 @@ public final class StaffWorkListFragment extends Fragment {
             }
             return false;
         });
+        binding.chipStatusPrimary.setText(historyMode
+                ? R.string.staff_filter_resolved : R.string.staff_filter_assigned);
+        binding.chipStatusSecondary.setText(historyMode
+                ? R.string.staff_filter_closed : R.string.staff_filter_in_progress);
         binding.complaintList.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new ComplaintAdapter(this::openWork);
         adapter.setHistoryMode(historyMode);
+        if (!historyMode) adapter.setActionLabel(R.string.staff_update_task);
         binding.complaintList.setAdapter(adapter);
         setupFilters();
         binding.searchInput.addTextChangedListener(new TextWatcher() {
@@ -151,49 +165,57 @@ public final class StaffWorkListFragment extends Fragment {
     }
 
     private void setupFilters() {
-        String[] statuses = historyMode
-                ? new String[]{
-                        getString(R.string.staff_filter_all_statuses),
-                        getString(R.string.staff_filter_resolved),
-                        getString(R.string.staff_filter_closed)}
-                : new String[]{
-                        getString(R.string.staff_filter_all_statuses),
-                        getString(R.string.staff_filter_assigned),
-                        getString(R.string.staff_filter_in_progress)};
-        String[] priorities = {
+        binding.filterButton.setOnClickListener(ignored -> showFilterSheet());
+        binding.statusChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty() || changingStatusChip) return;
+            int checkedId = checkedIds.get(0);
+            selectedStatusPosition = checkedId == R.id.chip_status_primary
+                    ? 1 : checkedId == R.id.chip_status_secondary ? 2 : 0;
+            renderFiltered();
+        });
+    }
+
+    private void showFilterSheet() {
+        if (binding == null) return;
+        filterDialog = new BottomSheetDialog(requireContext());
+        activeFilterBinding = DialogStaffWorkFiltersBinding.inflate(
+                LayoutInflater.from(requireContext()));
+        DialogStaffWorkFiltersBinding sheet = activeFilterBinding;
+        String[] labels = {
                 getString(R.string.staff_filter_all_priorities),
                 getString(R.string.priority_low),
                 getString(R.string.priority_medium),
-                getString(R.string.priority_high)};
-        binding.statusFilter.setAdapter(spinnerAdapter(statuses));
-        binding.priorityFilter.setAdapter(spinnerAdapter(priorities));
-        AdapterView.OnItemSelectedListener filterListener = new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(
-                    AdapterView<?> parent,
-                    View selected,
-                    int position,
-                    long id
-            ) {
-                renderFiltered();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                renderFiltered();
-            }
+                getString(R.string.priority_high)
         };
-        binding.statusFilter.setOnItemSelectedListener(filterListener);
-        binding.priorityFilter.setOnItemSelectedListener(filterListener);
-    }
-
-    private ArrayAdapter<String> spinnerAdapter(String[] values) {
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_spinner_item,
-                values);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        return adapter;
+        ArrayAdapter<String> priorityAdapter = new ArrayAdapter<>(
+                requireContext(), R.layout.item_lost_found_dropdown, labels);
+        sheet.priorityFilter.setAdapter(priorityAdapter);
+        sheet.priorityFilter.setText(labels[selectedPriorityPosition], false);
+        sheet.priorityFilter.setOnClickListener(
+                ignored -> sheet.priorityFilter.showDropDown());
+        sheet.priorityFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            selectedPriorityPosition = position;
+            updateActiveFilters();
+            renderFiltered();
+        });
+        sheet.clearFilters.setOnClickListener(ignored -> {
+            selectedStatusPosition = 0;
+            selectedPriorityPosition = 0;
+            changingStatusChip = true;
+            binding.statusChips.check(R.id.chip_status_all);
+            changingStatusChip = false;
+            binding.searchInput.setText("");
+            updateActiveFilters();
+            renderFiltered();
+            sheet.priorityFilter.setText(labels[0], false);
+        });
+        sheet.applyFilters.setOnClickListener(ignored -> filterDialog.dismiss());
+        filterDialog.setOnDismissListener(ignored -> {
+            activeFilterBinding = null;
+            filterDialog = null;
+        });
+        filterDialog.setContentView(sheet.getRoot());
+        filterDialog.show();
     }
 
     private void observeAssignments() {
@@ -236,8 +258,8 @@ public final class StaffWorkListFragment extends Fragment {
         String query = binding.searchInput.getText() == null
                 ? ""
                 : binding.searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
-        int statusPosition = binding.statusFilter.getSelectedItemPosition();
-        int priorityPosition = binding.priorityFilter.getSelectedItemPosition();
+        int statusPosition = selectedStatusPosition;
+        int priorityPosition = selectedPriorityPosition;
         List<Complaint> filtered = new ArrayList<>();
         for (Complaint complaint : assignments) {
             if (!matchesMode(complaint) || !matchesStatus(complaint, statusPosition)
@@ -249,6 +271,7 @@ public final class StaffWorkListFragment extends Fragment {
         }
         filtered.sort(Comparator.comparingLong(Complaint::getUpdatedAt).reversed());
         adapter.submitList(filtered);
+        updateActiveFilters();
         boolean empty = filtered.isEmpty();
         binding.listMessage.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
@@ -263,6 +286,48 @@ public final class StaffWorkListFragment extends Fragment {
         if (adapter != null) {
             adapter.setLabels(categoryNames, locationNames);
         }
+    }
+
+    private void updateActiveFilters() {
+        if (binding == null) return;
+        binding.activeFilters.removeAllViews();
+        if (selectedPriorityPosition <= 0) {
+            binding.activeFilters.setVisibility(View.GONE);
+        } else {
+            String priority = priorityLabel(selectedPriorityPosition);
+            Chip chip = new Chip(requireContext());
+            chip.setText(getString(
+                    R.string.staff_priority_filter_selected,
+                    getString(R.string.filter_priority),
+                    priority));
+            chip.setTextAppearance(R.style.TextAppearance_UniFix_Chip);
+            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_text));
+            chip.setChipBackgroundColorResource(R.color.secondary_background);
+            chip.setCloseIconVisible(true);
+            chip.setOnCloseIconClickListener(ignored -> {
+                selectedPriorityPosition = 0;
+                updateActiveFilters();
+                renderFiltered();
+            });
+            binding.activeFilters.addView(chip);
+            binding.activeFilters.setVisibility(View.VISIBLE);
+        }
+        if (activeFilterBinding != null) {
+            String[] labels = {
+                    getString(R.string.staff_filter_all_priorities),
+                    getString(R.string.priority_low),
+                    getString(R.string.priority_medium),
+                    getString(R.string.priority_high)
+            };
+            activeFilterBinding.priorityFilter.setText(
+                    labels[selectedPriorityPosition], false);
+        }
+    }
+
+    private String priorityLabel(int position) {
+        if (position == 1) return getString(R.string.priority_low);
+        if (position == 2) return getString(R.string.priority_medium);
+        return getString(R.string.priority_high);
     }
 
     private boolean matchesMode(Complaint complaint) {
@@ -363,6 +428,11 @@ public final class StaffWorkListFragment extends Fragment {
             subscription.close();
             subscription = null;
         }
+        if (filterDialog != null) {
+            filterDialog.dismiss();
+            filterDialog = null;
+        }
+        activeFilterBinding = null;
         binding = null;
         adapter = null;
         assignments.clear();

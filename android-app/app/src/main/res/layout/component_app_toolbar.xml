@@ -2,8 +2,11 @@
 <com.google.android.material.appbar.MaterialToolbar xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/toolbar_height"
-    android:background="@color/surface"
-    android:minHeight="@dimen/touch_target_minimum"
+    android:layout_height="wrap_content"
+    android:background="@color/dark_brand_navy"
+    android:minHeight="@dimen/toolbar_height"
+    android:theme="@style/ThemeOverlay.UniFix.Toolbar"
+    app:navigationIconTint="@color/on_primary"
     app:menu="@menu/menu_toolbar"
-    app:titleTextAppearance="@style/TextAppearance.UniFix.Title" />
+    app:titleTextColor="@color/on_primary"
+    app:titleTextAppearance="@style/TextAppearance.UniFix.Toolbar" />

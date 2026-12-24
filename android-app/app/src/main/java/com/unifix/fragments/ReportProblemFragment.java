@@ -48,6 +48,7 @@ public final class ReportProblemFragment extends Fragment {
     private boolean referenceReady;
     private boolean categoriesLoaded;
     private boolean locationsLoaded;
+    private String selectedPriority = Complaint.PRIORITY_MEDIUM;
     private String catalogErrorMessage;
     private PhotoAttachmentController photoController;
     private Query categoriesQuery;
@@ -94,16 +95,22 @@ public final class ReportProblemFragment extends Fragment {
             referenceReady = complaintReference != null && !complaintReference.isEmpty();
         }
 
-        binding.toolbar.setNavigationOnClickListener(
+        binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
         binding.retryCatalogButton.setOnClickListener(ignored -> loadCatalogs());
         binding.submitComplaintButton.setOnClickListener(ignored -> submit());
-        setDropdown(binding.priorityDropdown, new String[]{
-                getString(R.string.priority_low),
-                getString(R.string.priority_medium),
-                getString(R.string.priority_high)
+        binding.priorityToggleGroup.check(R.id.priority_medium_button);
+        binding.priorityToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            if (checkedId == R.id.priority_low_button) {
+                selectedPriority = Complaint.PRIORITY_LOW;
+            } else if (checkedId == R.id.priority_high_button) {
+                selectedPriority = Complaint.PRIORITY_HIGH;
+            } else {
+                selectedPriority = Complaint.PRIORITY_MEDIUM;
+            }
+            binding.priorityError.setVisibility(View.GONE);
         });
-        binding.priorityDropdown.setText(getString(R.string.priority_medium), false);
         loadCatalogs();
     }
 
@@ -285,7 +292,7 @@ public final class ReportProblemFragment extends Fragment {
         String description = text(binding.descriptionInput.getEditText()).trim();
         Category category = findCategory(text(binding.categoryDropdown).trim());
         Location location = findLocation(text(binding.locationDropdown).trim());
-        String priority = priorityValue(text(binding.priorityDropdown).trim());
+        String priority = selectedPriority;
 
         binding.titleInput.setError(title.length() < 5
                 ? getString(R.string.complaint_title_error)
@@ -296,16 +303,15 @@ public final class ReportProblemFragment extends Fragment {
         binding.locationInput.setError(location == null
                 ? getString(R.string.complaint_location_error)
                 : null);
-        binding.priorityInput.setError(priority == null
-                ? getString(R.string.complaint_priority_error)
-                : null);
+        binding.priorityError.setText(R.string.complaint_priority_error);
+        binding.priorityError.setVisibility(priority == null ? View.VISIBLE : View.GONE);
         binding.descriptionInput.setError(description.length() < 20 || description.length() > 1000
                 ? getString(R.string.complaint_description_error)
                 : null);
         if (binding.titleInput.getError() != null
                 || binding.categoryInput.getError() != null
                 || binding.locationInput.getError() != null
-                || binding.priorityInput.getError() != null
+                || binding.priorityError.getVisibility() == View.VISIBLE
                 || binding.descriptionInput.getError() != null) {
             showMessage(getString(R.string.validation_review));
             return;
@@ -401,13 +407,6 @@ public final class ReportProblemFragment extends Fragment {
                 return location;
             }
         }
-        return null;
-    }
-
-    private String priorityValue(String label) {
-        if (getString(R.string.priority_low).equals(label)) return Complaint.PRIORITY_LOW;
-        if (getString(R.string.priority_medium).equals(label)) return Complaint.PRIORITY_MEDIUM;
-        if (getString(R.string.priority_high).equals(label)) return Complaint.PRIORITY_HIGH;
         return null;
     }
 

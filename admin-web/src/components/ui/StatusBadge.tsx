@@ -10,10 +10,10 @@ type Status =
   | "rejected";
 
 const statusStyles: Record<Status, string> = {
-  submitted: "border-blue-200 bg-blue-50 text-blue-700",
+  submitted: "border-blue-200 bg-blue-100 text-blue-700",
   under_review: "border-amber-200 bg-amber-50 text-amber-800",
-  assigned: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  in_progress: "border-amber-200 bg-amber-100 text-amber-900",
+  assigned: "border-blue-200 bg-blue-100 text-blue-700",
+  in_progress: "border-blue-200 bg-blue-100 text-blue-700",
   resolved: "border-green-200 bg-green-50 text-green-700",
   closed: "border-slate-200 bg-slate-100 text-slate-700",
   rejected: "border-red-200 bg-red-50 text-red-700",

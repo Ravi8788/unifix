@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.textview.MaterialTextView;
+import com.google.android.material.button.MaterialButton;
 import com.unifix.R;
 import com.unifix.models.Complaint;
 import com.unifix.ui.BadgeStyler;
@@ -31,6 +32,7 @@ public final class ComplaintAdapter
     private Map<String, String> locationNames = new HashMap<>();
     private Map<String, String> staffNames = new HashMap<>();
     private boolean historyMode;
+    private int actionLabelResource;
 
     public ComplaintAdapter(@NonNull OnComplaintClickListener clickListener) {
         super(DIFF_CALLBACK);
@@ -57,6 +59,11 @@ public final class ComplaintAdapter
 
     public void setHistoryMode(boolean historyMode) {
         this.historyMode = historyMode;
+        notifyDataSetChanged();
+    }
+
+    public void setActionLabel(int labelResource) {
+        actionLabelResource = labelResource;
         notifyDataSetChanged();
     }
 
@@ -98,7 +105,7 @@ public final class ComplaintAdapter
         holder.status.setText(statusLabel(complaint.getStatus()));
         holder.priority.setText(priorityLabel(complaint.getPriority()));
         BadgeStyler.applyComplaintStatus(holder.status, complaint.getStatus());
-        BadgeStyler.applyPriority(holder.priority, holder.priorityDot, complaint.getPriority());
+        BadgeStyler.applyPriority(holder.priority, complaint.getPriority());
         String resolutionNotes = complaint.getResolutionNotes();
         if (historyMode && resolutionNotes != null && !resolutionNotes.isEmpty()) {
             holder.resolutionSummary.setText(
@@ -108,6 +115,14 @@ public final class ComplaintAdapter
             holder.resolutionSummary.setVisibility(View.VISIBLE);
         } else {
             holder.resolutionSummary.setVisibility(View.GONE);
+        }
+        if (actionLabelResource == 0) {
+            holder.actionButton.setVisibility(View.GONE);
+        } else {
+            holder.actionButton.setText(actionLabelResource);
+            holder.actionButton.setVisibility(View.VISIBLE);
+            holder.actionButton.setOnClickListener(
+                    ignored -> clickListener.onComplaintClick(complaint));
         }
         holder.itemView.setOnClickListener(ignored -> clickListener.onComplaintClick(complaint));
     }
@@ -163,8 +178,8 @@ public final class ComplaintAdapter
         private final MaterialTextView location;
         private final MaterialTextView status;
         private final MaterialTextView priority;
-        private final View priorityDot;
         private final MaterialTextView resolutionSummary;
+        private final MaterialButton actionButton;
 
         ComplaintViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -173,8 +188,8 @@ public final class ComplaintAdapter
             location = itemView.findViewById(R.id.location);
             status = itemView.findViewById(R.id.status_badge);
             priority = itemView.findViewById(R.id.priority_label);
-            priorityDot = itemView.findViewById(R.id.priority_dot);
             resolutionSummary = itemView.findViewById(R.id.resolution_summary);
+            actionButton = itemView.findViewById(R.id.card_action);
         }
     }
 }

@@ -10,13 +10,17 @@ import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.Query;
@@ -24,6 +28,7 @@ import com.google.firebase.database.ValueEventListener;
 import com.unifix.R;
 import com.unifix.adapters.LostFoundAdapter;
 import com.unifix.constants.LostFoundArguments;
+import com.unifix.databinding.DialogLostFoundFiltersBinding;
 import com.unifix.databinding.FragmentLostFoundItemsBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Location;
@@ -45,6 +50,8 @@ import java.util.Map;
 
 public final class LostFoundItemsFragment extends Fragment {
     private FragmentLostFoundItemsBinding binding;
+    private DialogLostFoundFiltersBinding activeFilterBinding;
+    private BottomSheetDialog filterDialog;
     private final LostFoundRepository repository = new LostFoundRepository();
     private final Map<String, String> categoryNames = new HashMap<>();
     private final Map<String, String> locationNames = new HashMap<>();
@@ -218,7 +225,60 @@ public final class LostFoundItemsFragment extends Fragment {
             }
         });
         binding.clearFilters.setOnClickListener(ignored -> clearFilters());
+        binding.filterButton.setOnClickListener(ignored -> showFilterSheet());
         updateFilterText();
+    }
+
+    private void showFilterSheet() {
+        if (binding == null) return;
+        filterDialog = new BottomSheetDialog(requireContext());
+        activeFilterBinding = DialogLostFoundFiltersBinding.inflate(
+                LayoutInflater.from(requireContext()));
+        DialogLostFoundFiltersBinding sheet = activeFilterBinding;
+        sheet.categoryFilter.setAdapter(categoryFilterAdapter);
+        sheet.locationFilter.setAdapter(locationFilterAdapter);
+        sheet.statusFilter.setAdapter(statusFilterAdapter);
+        sheet.dateSort.setAdapter(dateSortAdapter);
+        sheet.categoryFilter.setOnClickListener(ignored -> sheet.categoryFilter.showDropDown());
+        sheet.locationFilter.setOnClickListener(ignored -> sheet.locationFilter.showDropDown());
+        sheet.statusFilter.setOnClickListener(ignored -> sheet.statusFilter.showDropDown());
+        sheet.dateSort.setOnClickListener(ignored -> sheet.dateSort.showDropDown());
+        sheet.categoryFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            FilterOption option = categoryFilterAdapter.getItem(position);
+            selectedCategoryId = option == null ? "" : option.value;
+            binding.categoryFilter.setText(option == null ? "" : option.label, false);
+            renderItems();
+        });
+        sheet.locationFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            FilterOption option = locationFilterAdapter.getItem(position);
+            selectedLocationId = option == null ? "" : option.value;
+            binding.locationFilter.setText(option == null ? "" : option.label, false);
+            renderItems();
+        });
+        sheet.statusFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            FilterOption option = statusFilterAdapter.getItem(position);
+            selectedStatus = option == null ? "" : option.value;
+            binding.statusFilter.setText(option == null ? "" : option.label, false);
+            renderItems();
+        });
+        sheet.dateSort.setOnItemClickListener((parent, selected, position, id) -> {
+            FilterOption option = dateSortAdapter.getItem(position);
+            oldestFirst = option != null && "oldest".equals(option.value);
+            binding.dateSort.setText(getString(oldestFirst
+                    ? R.string.lost_found_oldest_first : R.string.lost_found_newest_first), false);
+            renderItems();
+        });
+        sheet.clearFilters.setOnClickListener(ignored -> clearFilters());
+        sheet.applyFilters.setOnClickListener(ignored -> filterDialog.dismiss());
+        filterDialog.setOnDismissListener(ignored -> {
+            activeFilterBinding = null;
+            filterDialog = null;
+        });
+        filterDialog.setContentView(sheet.getRoot());
+        updateCategoryFilter();
+        updateLocationFilter();
+        updateFilterText();
+        filterDialog.show();
     }
 
     private void loadCatalogs() {
@@ -299,8 +359,12 @@ public final class LostFoundItemsFragment extends Fragment {
         categoryFilterAdapter.addAll(activeCategories);
         categoryFilterAdapter.notifyDataSetChanged();
         FilterOption selected = findOption(categoryFilterAdapter, selectedCategoryId);
-        binding.categoryFilter.setText(selected == null
-                ? getString(R.string.lost_found_all_categories) : selected.label, false);
+        String label = selected == null
+                ? getString(R.string.lost_found_all_categories) : selected.label;
+        binding.categoryFilter.setText(label, false);
+        if (activeFilterBinding != null) {
+            activeFilterBinding.categoryFilter.setText(label, false);
+        }
     }
 
     private void updateLocationFilter() {
@@ -310,8 +374,12 @@ public final class LostFoundItemsFragment extends Fragment {
         locationFilterAdapter.addAll(activeLocations);
         locationFilterAdapter.notifyDataSetChanged();
         FilterOption selected = findOption(locationFilterAdapter, selectedLocationId);
-        binding.locationFilter.setText(selected == null
-                ? getString(R.string.lost_found_all_locations) : selected.label, false);
+        String label = selected == null
+                ? getString(R.string.lost_found_all_locations) : selected.label;
+        binding.locationFilter.setText(label, false);
+        if (activeFilterBinding != null) {
+            activeFilterBinding.locationFilter.setText(label, false);
+        }
     }
 
     private void loadItems() {
@@ -503,6 +571,7 @@ public final class LostFoundItemsFragment extends Fragment {
         if (visible.isEmpty()) {
             binding.itemsEmpty.setText(emptyMessage());
         }
+        updateActiveFilterChips();
     }
 
     private int emptyMessage() {
@@ -513,6 +582,7 @@ public final class LostFoundItemsFragment extends Fragment {
     }
 
     private void clearFilters() {
+        if (binding == null) return;
         selectedCategoryId = "";
         selectedLocationId = "";
         selectedStatus = "";
@@ -522,6 +592,16 @@ public final class LostFoundItemsFragment extends Fragment {
         binding.locationFilter.setText(getString(R.string.lost_found_all_locations), false);
         binding.statusFilter.setText(getString(R.string.lost_found_all_statuses), false);
         binding.dateSort.setText(getString(R.string.lost_found_newest_first), false);
+        if (activeFilterBinding != null) {
+            activeFilterBinding.categoryFilter.setText(
+                    getString(R.string.lost_found_all_categories), false);
+            activeFilterBinding.locationFilter.setText(
+                    getString(R.string.lost_found_all_locations), false);
+            activeFilterBinding.statusFilter.setText(
+                    getString(R.string.lost_found_all_statuses), false);
+            activeFilterBinding.dateSort.setText(
+                    getString(R.string.lost_found_newest_first), false);
+        }
         renderItems();
     }
 
@@ -537,6 +617,42 @@ public final class LostFoundItemsFragment extends Fragment {
                 : selectedStatusOption.label, false);
         binding.dateSort.setText(getString(oldestFirst
                 ? R.string.lost_found_oldest_first : R.string.lost_found_newest_first), false);
+        if (activeFilterBinding != null) {
+            activeFilterBinding.statusFilter.setText(selectedStatusOption == null
+                    ? getString(R.string.lost_found_all_statuses)
+                    : selectedStatusOption.label, false);
+            activeFilterBinding.dateSort.setText(getString(oldestFirst
+                    ? R.string.lost_found_oldest_first : R.string.lost_found_newest_first), false);
+        }
+        updateActiveFilterChips();
+    }
+
+    private void updateActiveFilterChips() {
+        if (binding == null) return;
+        binding.activeFilters.removeAllViews();
+        List<String> labels = new ArrayList<>();
+        FilterOption category = findOption(categoryFilterAdapter, selectedCategoryId);
+        if (category != null && !category.value.isEmpty()) {
+            labels.add(getString(R.string.lost_found_category_label) + ": " + category.label);
+        }
+        FilterOption location = findOption(locationFilterAdapter, selectedLocationId);
+        if (location != null && !location.value.isEmpty()) {
+            labels.add(getString(R.string.lost_found_location_label) + ": " + location.label);
+        }
+        FilterOption status = findOption(statusFilterAdapter, selectedStatus);
+        if (status != null && !status.value.isEmpty()) labels.add(status.label);
+        if (oldestFirst) labels.add(getString(R.string.lost_found_oldest_first));
+        for (String label : labels) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(label);
+            chip.setTextAppearance(R.style.TextAppearance_UniFix_Chip);
+            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_text));
+            chip.setChipBackgroundColorResource(R.color.secondary_background);
+            chip.setCheckable(false);
+            chip.setClickable(false);
+            binding.activeFilters.addView(chip);
+        }
+        binding.activeFilters.setVisibility(labels.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private List<FilterOption> statusOptions() {
@@ -682,6 +798,11 @@ public final class LostFoundItemsFragment extends Fragment {
         queryGeneration++;
         removeCatalogListeners();
         clearBrowsePages();
+        if (filterDialog != null) {
+            filterDialog.dismiss();
+            filterDialog = null;
+        }
+        activeFilterBinding = null;
         if (binding != null) binding.itemsList.setAdapter(null);
         itemAdapter = null;
         binding = null;

@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_brand_curves"
     android:fillViewport="true">
 
     <LinearLayout
@@ -52,7 +53,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_6"
             android:hint="@string/email_label"
-            app:boxBackgroundMode="outline">
+            app:boxBackgroundMode="outline"
+            app:startIconDrawable="@drawable/ic_email"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/email_value"
@@ -61,7 +64,8 @@
                 android:autofillHints="emailAddress"
                 android:inputType="textEmailAddress"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -73,7 +77,9 @@
             android:hint="@string/password_label"
             app:boxBackgroundMode="outline"
             app:endIconContentDescription="@string/password_toggle"
-            app:endIconMode="password_toggle">
+            app:endIconMode="password_toggle"
+            app:startIconDrawable="@drawable/ic_lock"
+            app:startIconTint="@color/secondary_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/password_value"
@@ -83,7 +89,8 @@
                 android:imeOptions="actionDone"
                 android:inputType="textPassword"
                 android:maxLines="1"
-                android:textSize="@dimen/text_body" />
+                android:minHeight="@dimen/button_height"
+                android:textAppearance="@style/TextAppearance.UniFix.Body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textview.MaterialTextView
@@ -93,7 +100,7 @@
             android:gravity="end|center_vertical"
             android:text="@string/forgot_password_link"
             android:textColor="@color/primary_link"
-            android:textSize="@dimen/text_body" />
+            android:textAppearance="@style/TextAppearance.UniFix.Body" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sign_in_button"

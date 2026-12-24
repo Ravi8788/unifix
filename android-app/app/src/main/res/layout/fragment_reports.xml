@@ -1,112 +1,218 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
-    <LinearLayout
+    android:background="@color/background"
+    android:orientation="vertical">
+
+    <include
+        android:id="@+id/toolbar"
+        layout="@layout/component_app_toolbar" />
+
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/screen_horizontal_padding">
-        <include android:id="@+id/toolbar" layout="@layout/component_app_toolbar" />
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_3"
-            android:text="@string/reports_title"
-            android:textAppearance="@style/TextAppearance.UniFix.Title" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_3"
-            android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/report_from_date"
-                style="@style/Widget.UniFix.Button.Secondary"
-                android:layout_width="0dp"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_horizontal_padding"
+            android:paddingTop="@dimen/space_3"
+            android:paddingEnd="@dimen/screen_horizontal_padding"
+            android:paddingBottom="@dimen/list_bottom_padding">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/report_from_date" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/report_to_date"
-                style="@style/Widget.UniFix.Button.Secondary"
-                android:layout_width="0dp"
+                android:text="@string/reports_overview"
+                android:textAppearance="@style/TextAppearance.UniFix.Title" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.UniFix.Card"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_2"
-                android:layout_weight="1"
-                android:text="@string/report_to_date" />
+                android:layout_marginTop="@dimen/space_3"
+                app:contentPadding="@dimen/space_3">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/report_date_range"
+                        android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/report_from_date"
+                            style="@style/Widget.UniFix.Button.Secondary"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/report_from_date" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/report_to_date"
+                            style="@style/Widget.UniFix.Button.Secondary"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_2"
+                            android:layout_weight="1"
+                            android:text="@string/report_to_date" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/report_clear_dates"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/touch_target_minimum"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="@dimen/space_1"
+                        android:text="@string/report_clear_dates" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <ProgressBar
+                android:id="@+id/report_progress"
+                android:layout_width="@dimen/icon_size_large"
+                android:layout_height="@dimen/icon_size_large"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/space_3"
+                android:indeterminateTint="@color/primary" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/report_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.UniFix.Body"
+                android:textColor="@color/error"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/report_retry"
+                style="@style/Widget.UniFix.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/component_retry"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/report_metrics_card"
+                style="@style/Widget.UniFix.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:visibility="gone"
+                app:contentPadding="@dimen/space_4">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/report_total"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/report_workflow_card"
+                style="@style/Widget.UniFix.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:visibility="gone"
+                app:contentPadding="@dimen/space_4">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/report_workflow_overview"
+                        android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/report_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.UniFix.Body" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/report_priority"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.UniFix.Body" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/report_staff"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.UniFix.Body" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/report_campus_card"
+                style="@style/Widget.UniFix.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:visibility="gone"
+                app:contentPadding="@dimen/space_4">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/report_campus_overview"
+                        android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/report_users"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.UniFix.Body" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/report_feedback"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.UniFix.Body" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/report_lost_found"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.UniFix.Body" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/report_clear_dates"
-            style="@style/Widget.UniFix.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:text="@string/report_clear_dates" />
-        <ProgressBar
-            android:id="@+id/report_progress"
-            android:layout_width="@dimen/icon_size_large"
-            android:layout_height="@dimen/icon_size_large"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/space_3"
-            android:indeterminateTint="@color/primary" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:accessibilityLiveRegion="polite"
-            android:textColor="@color/error"
-            android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/report_retry"
-            style="@style/Widget.UniFix.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:text="@string/component_retry"
-            android:visibility="gone" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_total"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_3"
-            android:textAppearance="@style/TextAppearance.UniFix.Heading" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_users"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_priority"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_staff"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_feedback"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/report_lost_found"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

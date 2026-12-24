@@ -1,6 +1,8 @@
 package com.unifix.fragments;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,9 +25,14 @@ import com.unifix.services.FirebaseServices;
 import com.unifix.services.UserSession;
 
 public final class SplashFragment extends Fragment {
+    private static final long PROFILE_LOAD_TIMEOUT_MS = 15_000L;
+
     private FragmentSplashBinding binding;
     private final UserRepository userRepository = new UserRepository();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String pendingFeedback;
+    private int sessionCheckGeneration;
+    private Runnable profileLoadTimeout;
 
     public SplashFragment() {
         super(R.layout.fragment_splash);
@@ -54,6 +61,8 @@ public final class SplashFragment extends Fragment {
         if (binding == null) {
             return;
         }
+        int requestGeneration = ++sessionCheckGeneration;
+        clearProfileLoadTimeout();
         UserSession.setState(UserSession.State.LOADING);
         binding.retryButton.setVisibility(View.GONE);
         binding.splashProgress.setVisibility(View.VISIBLE);
@@ -72,12 +81,25 @@ public final class SplashFragment extends Fragment {
             showLogin(pendingFeedback);
             return;
         }
+        Runnable timeout = () -> {
+            if (requestGeneration != sessionCheckGeneration || binding == null) {
+                return;
+            }
+            profileLoadTimeout = null;
+            sessionCheckGeneration++;
+            UserSession.setState(UserSession.State.ERROR);
+            showRetry(getString(R.string.profile_load_error));
+        };
+        profileLoadTimeout = timeout;
+        mainHandler.postDelayed(timeout, PROFILE_LOAD_TIMEOUT_MS);
         userRepository.getProfile(firebaseUser.getUid()).addOnCompleteListener(
                 requireActivity(),
                 task -> {
-                    if (!isAdded() || binding == null) {
+                    if (requestGeneration != sessionCheckGeneration
+                            || !isAdded() || binding == null) {
                         return;
                     }
+                    clearProfileLoadTimeout();
                     binding.splashProgress.setVisibility(View.GONE);
                     if (!task.isSuccessful()) {
                         DatabaseError databaseError = DatabaseError.fromException(task.getException());
@@ -146,8 +168,17 @@ public final class SplashFragment extends Fragment {
         return arguments;
     }
 
+    private void clearProfileLoadTimeout() {
+        if (profileLoadTimeout != null) {
+            mainHandler.removeCallbacks(profileLoadTimeout);
+            profileLoadTimeout = null;
+        }
+    }
+
     @Override
     public void onDestroyView() {
+        sessionCheckGeneration++;
+        clearProfileLoadTimeout();
         super.onDestroyView();
         binding = null;
     }

@@ -14,7 +14,7 @@
         android:contentDescription="@string/toolbar_notifications"
         android:padding="12dp"
         android:src="@drawable/ic_notifications"
-        app:tint="@color/primary_link" />
+        app:tint="@color/on_primary" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/notification_badge"
@@ -23,12 +23,11 @@
         android:layout_gravity="top|end"
         android:background="@drawable/bg_unread_badge"
         android:gravity="center"
-        android:minWidth="18dp"
-        android:minHeight="18dp"
+        android:minWidth="20dp"
+        android:minHeight="20dp"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
+        android:textAppearance="@style/TextAppearance.UniFix.Chip"
         android:textColor="@color/on_primary"
-        android:textSize="10sp"
-        android:textStyle="bold"
         android:visibility="gone" />
 </FrameLayout>

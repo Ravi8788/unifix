@@ -1,28 +1,25 @@
 package com.unifix.fragments;
 
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.tasks.Task;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ServerValue;
 import com.unifix.R;
+import com.unifix.databinding.DialogStaffWorkUpdateBinding;
 import com.unifix.databinding.FragmentStaffWorkDetailBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Complaint;
@@ -60,6 +57,8 @@ public final class StaffWorkDetailFragment extends Fragment {
     }
 
     private FragmentStaffWorkDetailBinding binding;
+    private DialogStaffWorkUpdateBinding updateSheetBinding;
+    private BottomSheetDialog updateSheet;
     private final ComplaintRepository complaintRepository = new ComplaintRepository();
     private final CatalogRepository catalogRepository = new CatalogRepository();
     private ComplaintRepository.Subscription complaintSubscription;
@@ -115,10 +114,7 @@ public final class StaffWorkDetailFragment extends Fragment {
             loadLabels();
             observeWork();
         });
-        binding.acceptWork.setOnClickListener(ignored -> confirmAccept());
-        binding.startWork.setOnClickListener(ignored -> startWork());
-        binding.addProgressNote.setOnClickListener(ignored -> showProgressNoteDialog());
-        binding.resolveWork.setOnClickListener(ignored -> showResolutionDialog());
+        binding.workPrimaryAction.setOnClickListener(ignored -> performPrimaryAction());
         loadLabels();
         observeWork();
     }
@@ -238,7 +234,6 @@ public final class StaffWorkDetailFragment extends Fragment {
         binding.priorityBadge.priorityLabel.setText(priorityLabel(complaint.getPriority()));
         BadgeStyler.applyPriority(
                 binding.priorityBadge.priorityLabel,
-                binding.priorityBadge.priorityDot,
                 complaint.getPriority());
         String category = categoryNames.getOrDefault(
                 complaint.getCategoryId(),
@@ -266,18 +261,14 @@ public final class StaffWorkDetailFragment extends Fragment {
 
         boolean assigned = Complaint.STATUS_ASSIGNED.equals(complaint.getStatus());
         boolean inProgress = Complaint.STATUS_IN_PROGRESS.equals(complaint.getStatus());
-        binding.acceptWork.setVisibility(
-                assigned && complaint.getAcceptedAt() == null ? View.VISIBLE : View.GONE);
-        binding.startWork.setVisibility(
-                assigned && complaint.getAcceptedAt() != null ? View.VISIBLE : View.GONE);
-        binding.addProgressNote.setVisibility(inProgress ? View.VISIBLE : View.GONE);
-        binding.resolveWork.setVisibility(inProgress ? View.VISIBLE : View.GONE);
-        binding.workActions.setVisibility(
-                binding.acceptWork.getVisibility() == View.VISIBLE
-                        || binding.startWork.getVisibility() == View.VISIBLE
-                        || binding.addProgressNote.getVisibility() == View.VISIBLE
-                        || binding.resolveWork.getVisibility() == View.VISIBLE
-                        ? View.VISIBLE : View.GONE);
+        boolean showAction = assigned || inProgress;
+        binding.workActions.setVisibility(showAction ? View.VISIBLE : View.GONE);
+        if (assigned) {
+            binding.workPrimaryAction.setText(complaint.getAcceptedAt() == null
+                    ? R.string.staff_accept_work : R.string.staff_start_work);
+        } else if (inProgress) {
+            binding.workPrimaryAction.setText(R.string.staff_update_task);
+        }
         setActionEnabled(!requestInProgress);
     }
 
@@ -326,6 +317,19 @@ public final class StaffWorkDetailFragment extends Fragment {
                 .show();
     }
 
+    private void performPrimaryAction() {
+        if (requestInProgress || complaint == null) return;
+        if (Complaint.STATUS_ASSIGNED.equals(complaint.getStatus())) {
+            if (complaint.getAcceptedAt() == null) {
+                confirmAccept();
+            } else {
+                startWork();
+            }
+        } else if (Complaint.STATUS_IN_PROGRESS.equals(complaint.getStatus())) {
+            showWorkActionSheet();
+        }
+    }
+
     private void startWork() {
         if (requestInProgress || complaint == null) {
             return;
@@ -339,27 +343,24 @@ public final class StaffWorkDetailFragment extends Fragment {
                         getString(R.string.staff_work_started_note)));
     }
 
-    private void showProgressNoteDialog() {
+    private void showWorkActionSheet() {
         if (requestInProgress || complaint == null) {
             return;
         }
-        TextInputLayout inputLayout = createNoteInput(R.string.staff_progress_note_prompt);
-        TextInputEditText input = (TextInputEditText) inputLayout.getEditText();
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.staff_progress_note_title)
-                .setView(inputLayout)
-                .setNegativeButton(R.string.cancel_action, null)
-                .setPositiveButton(R.string.save_action, null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(
-                androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            String note = text(input);
+        updateSheet = new BottomSheetDialog(requireContext());
+        updateSheetBinding = DialogStaffWorkUpdateBinding.inflate(
+                LayoutInflater.from(requireContext()));
+        DialogStaffWorkUpdateBinding sheet = updateSheetBinding;
+        sheet.updateTitle.setText(R.string.staff_update_task);
+        sheet.updateDescription.setText(R.string.staff_update_sheet_description);
+        sheet.saveUpdate.setOnClickListener(ignored -> {
+            String note = text(sheet.workNoteInput.getEditText());
             if (note.length() < 10 || note.length() > 500) {
-                inputLayout.setError(getString(R.string.staff_progress_note_error));
+                sheet.workNoteInput.setError(getString(R.string.staff_progress_note_error));
                 return;
             }
-            inputLayout.setError(null);
-            dialog.dismiss();
+            sheet.workNoteInput.setError(null);
+            updateSheet.dismiss();
             submitMutation(
                     R.string.staff_progress_note_saved,
                     () -> complaintRepository.applyStaffAction(
@@ -367,31 +368,15 @@ public final class StaffWorkDetailFragment extends Fragment {
                             new HashMap<>(),
                             Complaint.STATUS_IN_PROGRESS,
                             note));
-        }));
-        dialog.show();
-    }
-
-    private void showResolutionDialog() {
-        if (requestInProgress || complaint == null) {
-            return;
-        }
-        TextInputLayout inputLayout = createNoteInput(R.string.staff_resolution_note_prompt);
-        TextInputEditText input = (TextInputEditText) inputLayout.getEditText();
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.staff_resolution_note_title)
-                .setView(inputLayout)
-                .setNegativeButton(R.string.cancel_action, null)
-                .setPositiveButton(R.string.continue_action, null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(
-                androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            String notes = text(input);
+        });
+        sheet.resolveAction.setOnClickListener(ignored -> {
+            String notes = text(sheet.workNoteInput.getEditText());
             if (notes.length() < 20 || notes.length() > 1000) {
-                inputLayout.setError(getString(R.string.staff_resolution_note_error));
+                sheet.workNoteInput.setError(getString(R.string.staff_resolution_note_error));
                 return;
             }
-            inputLayout.setError(null);
-            dialog.dismiss();
+            sheet.workNoteInput.setError(null);
+            updateSheet.dismiss();
             new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.staff_resolve_work)
                     .setMessage(getString(R.string.staff_resolve_confirmation) + "\n\n" + notes)
@@ -409,32 +394,13 @@ public final class StaffWorkDetailFragment extends Fragment {
                                         notes));
                     })
                     .show();
-        }));
-        dialog.show();
-    }
-
-    private TextInputLayout createNoteInput(int hintResource) {
-        TextInputLayout inputLayout = new TextInputLayout(requireContext());
-        inputLayout.setHint(getString(hintResource));
-        inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        inputLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextInputEditText input = new TextInputEditText(inputLayout.getContext());
-        input.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setMinLines(3);
-        input.setMaxLines(7);
-        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-        input.setPadding(
-                getResources().getDimensionPixelSize(R.dimen.space_3),
-                getResources().getDimensionPixelSize(R.dimen.space_3),
-                getResources().getDimensionPixelSize(R.dimen.space_3),
-                getResources().getDimensionPixelSize(R.dimen.space_3));
-        inputLayout.addView(input);
-        input.requestFocus();
-        return inputLayout;
+        });
+        updateSheet.setOnDismissListener(ignored -> {
+            updateSheetBinding = null;
+            updateSheet = null;
+        });
+        updateSheet.setContentView(sheet.getRoot());
+        updateSheet.show();
     }
 
     private void submitMutation(int successMessage, Mutation mutation) {
@@ -495,10 +461,7 @@ public final class StaffWorkDetailFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        binding.acceptWork.setEnabled(enabled);
-        binding.startWork.setEnabled(enabled);
-        binding.addProgressNote.setEnabled(enabled);
-        binding.resolveWork.setEnabled(enabled);
+        binding.workPrimaryAction.setEnabled(enabled);
     }
 
     private void showMutationError(Exception exception) {
@@ -581,6 +544,11 @@ public final class StaffWorkDetailFragment extends Fragment {
     @Override
     public void onDestroyView() {
         closeSubscriptions();
+        if (updateSheet != null) {
+            updateSheet.dismiss();
+            updateSheet = null;
+        }
+        updateSheetBinding = null;
         binding = null;
         super.onDestroyView();
     }

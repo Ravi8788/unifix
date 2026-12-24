@@ -10,7 +10,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -60,6 +59,7 @@ public final class ProfileFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        binding.toolbar.getRoot().setTitle(R.string.profile_title);
         FirebaseUser firebaseUser = FirebaseServices.auth().getCurrentUser();
         if (firebaseUser == null) {
             UserSession.setState(UserSession.State.SIGNED_OUT_OR_EXPIRED);
@@ -85,42 +85,28 @@ public final class ProfileFragment extends Fragment {
                 });
         binding.saveProfileButton.setOnClickListener(ignored -> saveProfile());
         binding.logoutButton.setOnClickListener(ignored -> logout());
-        binding.themeButton.setText(themeLabel(ThemePreferences.getMode(requireContext())));
-        binding.themeButton.setOnClickListener(ignored -> showThemeOptions());
+        binding.themeToggleGroup.check(themeButtonId(
+                ThemePreferences.getMode(requireContext())));
+        binding.themeToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (isChecked) {
+                ThemePreferences.setMode(requireContext(), themeMode(checkedId));
+            }
+        });
         attachProfileListener();
         attachProfileImageListener();
     }
 
-    private void showThemeOptions() {
-        String[] modes = {
-                ThemePreferences.SYSTEM,
-                ThemePreferences.LIGHT,
-                ThemePreferences.DARK
-        };
-        String[] labels = getResources().getStringArray(R.array.theme_mode_labels);
-        String selectedMode = ThemePreferences.getMode(requireContext());
-        int selectedIndex = 0;
-        for (int index = 0; index < modes.length; index++) {
-            if (modes[index].equals(selectedMode)) {
-                selectedIndex = index;
-                break;
-            }
-        }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.theme_preference_title)
-                .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {
-                    dialog.dismiss();
-                    ThemePreferences.setMode(requireContext(), modes[which]);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+    private int themeButtonId(@NonNull String mode) {
+        if (ThemePreferences.LIGHT.equals(mode)) return R.id.theme_light;
+        if (ThemePreferences.DARK.equals(mode)) return R.id.theme_dark;
+        return R.id.theme_system;
     }
 
     @NonNull
-    private String themeLabel(@NonNull String mode) {
-        if (ThemePreferences.LIGHT.equals(mode)) return getString(R.string.theme_light);
-        if (ThemePreferences.DARK.equals(mode)) return getString(R.string.theme_dark);
-        return getString(R.string.theme_system);
+    private String themeMode(int buttonId) {
+        if (buttonId == R.id.theme_light) return ThemePreferences.LIGHT;
+        if (buttonId == R.id.theme_dark) return ThemePreferences.DARK;
+        return ThemePreferences.SYSTEM;
     }
 
     private void attachProfileListener() {

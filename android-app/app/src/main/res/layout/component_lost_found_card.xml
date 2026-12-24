@@ -6,90 +6,123 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/space_2"
     app:contentPadding="@dimen/space_4">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
         <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="150dp">
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@drawable/bg_icon_tinted">
+
             <ImageView
                 android:id="@+id/lf_category_icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_icon_tinted"
                 android:contentDescription="@string/lost_found_category_icon"
-                android:padding="@dimen/space_2"
                 android:src="@drawable/ic_item_category" />
+
             <ImageView
                 android:id="@+id/lf_thumbnail"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:background="@drawable/bg_icon_tinted"
+                android:clipToOutline="true"
                 android:contentDescription="@string/lost_found_item_thumbnail"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
         </FrameLayout>
+
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/lf_name"
-                android:layout_width="0dp"
+            android:layout_marginStart="@dimen/space_3"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lf_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lf_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/status_badge_height"
+                    android:layout_marginStart="@dimen/space_1"
+                    android:background="@drawable/bg_status_badge"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_2"
+                    android:paddingEnd="@dimen/space_2"
+                    android:textAppearance="@style/TextAppearance.UniFix.Chip"
+                    android:textColor="@color/primary_link" />
+            </LinearLayout>
+
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/lf_status"
-                android:layout_width="wrap_content"
+                android:id="@+id/lf_reference"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_status_badge"
-                android:paddingStart="@dimen/space_2"
-                android:paddingEnd="@dimen/space_2"
                 android:textAppearance="@style/TextAppearance.UniFix.Caption"
-                android:textColor="@color/primary_link" />
+                android:visibility="gone" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/lf_category"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/lf_location"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/lf_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/lf_custody_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption"
+                android:visibility="gone" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/lf_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption" />
         </LinearLayout>
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/lf_reference"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption"
-            android:visibility="gone" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/lf_category"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/lf_location"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/lf_time"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/lf_custody_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption"
-            android:visibility="gone" />
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/lf_description"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:textAppearance="@style/TextAppearance.UniFix.Body" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

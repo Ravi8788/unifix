@@ -68,6 +68,13 @@ public final class AdminFeedbackFragment extends Fragment {
         binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
         binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
+        binding.toolbar.getRoot().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_notifications) {
+                NavHostFragment.findNavController(this).navigate(R.id.adminNotifications);
+                return true;
+            }
+            return false;
+        });
         binding.feedbackList.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new FeedbackAdapter();
         binding.feedbackList.setAdapter(adapter);
@@ -84,6 +91,7 @@ public final class AdminFeedbackFragment extends Fragment {
         feedbackReady = false;
         complaintsReady = false;
         errorMessage = null;
+        binding.feedbackSummaryCard.setVisibility(View.GONE);
         binding.feedbackProgress.setVisibility(View.VISIBLE);
         binding.feedbackError.setVisibility(View.GONE);
         binding.feedbackRetry.setVisibility(View.GONE);
@@ -131,6 +139,7 @@ public final class AdminFeedbackFragment extends Fragment {
         if (binding == null) return;
         if (errorMessage != null) {
             binding.feedbackProgress.setVisibility(View.GONE);
+            binding.feedbackSummaryCard.setVisibility(View.GONE);
             binding.feedbackList.setVisibility(View.GONE);
             binding.feedbackError.setText(errorMessage);
             binding.feedbackError.setVisibility(View.VISIBLE);
@@ -142,6 +151,7 @@ public final class AdminFeedbackFragment extends Fragment {
             return;
         }
         binding.feedbackProgress.setVisibility(View.GONE);
+        binding.feedbackSummaryCard.setVisibility(View.VISIBLE);
         binding.feedbackList.setVisibility(View.VISIBLE);
         binding.feedbackError.setVisibility(View.GONE);
         binding.feedbackRetry.setVisibility(View.GONE);

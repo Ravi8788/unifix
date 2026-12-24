@@ -41,7 +41,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_2"
             android:text="@string/value_unavailable"
-            android:textAppearance="@style/TextAppearance.UniFix.Title" />
+            android:textAppearance="@style/TextAppearance.UniFix.StatNumber" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/supporting_text"

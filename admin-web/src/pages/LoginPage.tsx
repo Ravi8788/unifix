@@ -112,7 +112,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page flex min-h-dvh w-full bg-background text-primary-text">
-      <aside className="auth-story-panel relative hidden min-h-0 w-[55%] flex-col overflow-hidden px-12 py-9 text-white lg:flex xl:px-16">
+      <aside className="auth-story-panel relative hidden min-h-0 w-[52%] flex-col overflow-hidden px-12 py-9 text-white lg:flex xl:px-16">
         <div className="absolute inset-0 opacity-[0.12]" aria-hidden="true">
           <div className="auth-dot-pattern absolute inset-0" />
         </div>
@@ -125,9 +125,9 @@ export default function LoginPage() {
             Campus operations, connected
           </p>
           <h1 className="whitespace-nowrap text-3xl font-bold leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">
-            Report. Track. <span className="text-blue-200">Resolve.</span>
+            Report. Track. <span className="text-orange">Resolve.</span>
           </h1>
-          <p className="mt-5 whitespace-nowrap text-base leading-7 text-blue-50/85">
+          <p className="mt-5 max-w-lg text-base leading-7 text-blue-50/85">
             Manage campus complaints and Lost &amp; Found from one place.
           </p>
 
@@ -149,7 +149,7 @@ export default function LoginPage() {
         </footer>
       </aside>
 
-      <section className="auth-form-panel flex min-h-dvh w-full flex-col bg-background px-5 py-7 sm:px-8 lg:min-h-0 lg:w-[45%] lg:items-center lg:justify-center lg:px-8 xl:px-10 lg:py-8">
+      <section className="auth-form-panel flex min-h-dvh w-full flex-col bg-background px-5 py-7 sm:px-8 lg:min-h-0 lg:w-[48%] lg:items-center lg:justify-center lg:px-8 xl:px-10 lg:py-8">
         <header className="mb-8 lg:hidden">
           <Brand compact />
         </header>
@@ -169,7 +169,7 @@ export default function LoginPage() {
               <label className="auth-label mb-2 block text-sm font-semibold text-navy" htmlFor="admin-email">
                 Email address
               </label>
-              <div className="auth-input-wrap flex h-[46px] items-center gap-3 rounded-[10px] border border-slate-300 bg-white px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-blue-500/20">
+              <div className="auth-input-wrap flex h-[46px] items-center gap-3 rounded-control border border-slate-300 bg-white px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-blue-500/20">
                 <Mail aria-hidden="true" className="shrink-0 text-slate-400" size={18} />
                 <input
                   aria-describedby={emailError ? "admin-email-error" : undefined}
@@ -200,7 +200,7 @@ export default function LoginPage() {
               <label className="auth-label mb-2 block text-sm font-semibold text-navy" htmlFor="admin-password">
                 Password
               </label>
-              <div className="auth-input-wrap flex h-[46px] items-center gap-3 rounded-[10px] border border-slate-300 bg-white px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-blue-500/20">
+              <div className="auth-input-wrap flex h-[46px] items-center gap-3 rounded-control border border-slate-300 bg-white px-3 transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-blue-500/20">
                 <LockKeyhole aria-hidden="true" className="shrink-0 text-slate-400" size={18} />
                 <input
                   aria-describedby={[

@@ -3,101 +3,178 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingStart="@dimen/screen_horizontal_padding"
-    android:paddingTop="@dimen/space_2"
-    android:paddingEnd="@dimen/screen_horizontal_padding"
-    android:paddingBottom="@dimen/space_2">
+    android:background="@color/background"
+    android:orientation="vertical">
 
     <include
         android:id="@+id/toolbar"
         layout="@layout/component_app_toolbar" />
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/search_input"
-        style="@style/Widget.UniFix.TextInput"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_2"
-        android:hint="@string/search_complaints_hint"
-        app:boxBackgroundMode="outline">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/button_height"
-            android:inputType="text"
-            android:maxLines="1" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_2"
-        android:scrollbars="none">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_horizontal_padding"
+        android:paddingTop="@dimen/space_3"
+        android:paddingEnd="@dimen/screen_horizontal_padding"
+        android:paddingBottom="@dimen/list_bottom_padding">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <Spinner
-                android:id="@+id/status_filter"
-                android:layout_width="150dp"
-                android:layout_height="@dimen/button_height"
-                android:contentDescription="@string/filter_status" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/search_input"
+                style="@style/Widget.UniFix.TextInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/complaints_search_hint"
+                app:endIconMode="clear_text"
+                app:startIconDrawable="@drawable/ic_search">
 
-            <Spinner
-                android:id="@+id/priority_filter"
-                android:layout_width="140dp"
-                android:layout_height="@dimen/button_height"
-                android:layout_marginStart="@dimen/space_2"
-                android:contentDescription="@string/filter_priority" />
+                <com.google.android.material.textfield.TextInputEditText
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:inputType="text"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/reset_filters_button"
+                android:id="@+id/filter_button"
+                style="@style/Widget.UniFix.Button.Secondary"
+                android:layout_width="52dp"
+                android:layout_height="@dimen/button_height"
+                android:layout_marginStart="@dimen/space_2"
+                android:contentDescription="@string/filter_label"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                app:icon="@drawable/ic_filter_list"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconTint="@color/primary_link" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/status_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingEnd="@dimen/space_2"
+                app:chipSpacingHorizontal="@dimen/space_2"
+                app:singleSelection="true"
+                app:selectionRequired="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_all"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target_minimum"
+                    android:checked="true"
+                    android:checkable="true"
+                    android:text="@string/filter_all" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_pending"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target_minimum"
+                    android:checkable="true"
+                    android:text="@string/filter_status_pending" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_in_progress"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target_minimum"
+                    android:checkable="true"
+                    android:text="@string/status_in_progress" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_resolved"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target_minimum"
+                    android:checkable="true"
+                    android:text="@string/status_resolved" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/filter_closed"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target_minimum"
+                    android:checkable="true"
+                    android:text="@string/status_closed" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/active_filters"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingEnd="@dimen/space_2"
+                android:visibility="gone"
+                app:chipSpacingHorizontal="@dimen/space_2" />
+        </HorizontalScrollView>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/space_2"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/complaint_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="@dimen/list_bottom_padding"
+                android:scrollbars="vertical" />
+
+            <ProgressBar
+                android:id="@+id/list_progress"
+                style="?android:attr/progressBarStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/list_message"
+                style="@style/TextAppearance.UniFix.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="@dimen/space_4"
+                android:textColor="@color/secondary_text"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retry_button"
                 style="@style/Widget.UniFix.Button.Secondary"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/button_height"
-                android:layout_marginStart="@dimen/space_2"
-                android:text="@string/clear_filters" />
-        </LinearLayout>
-    </HorizontalScrollView>
-
-    <ProgressBar
-        android:id="@+id/list_progress"
-        android:layout_width="@dimen/icon_size_large"
-        android:layout_height="@dimen/icon_size_large"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="@dimen/space_3"
-        android:indeterminateTint="@color/primary"
-        android:visibility="gone" />
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/list_message"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_3"
-        android:accessibilityLiveRegion="polite"
-        android:gravity="center"
-        android:textAppearance="@style/TextAppearance.UniFix.Body"
-        android:textColor="@color/secondary_text"
-        android:visibility="gone" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/retry_button"
-        style="@style/Widget.UniFix.Button.Secondary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_2"
-        android:text="@string/component_retry"
-        android:visibility="gone" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/complaint_list"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="@dimen/space_2"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="@dimen/space_4" />
+                android:layout_gravity="center|bottom"
+                android:text="@string/component_retry"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

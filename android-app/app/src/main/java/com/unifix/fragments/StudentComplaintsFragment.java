@@ -7,17 +7,21 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.firebase.database.DataSnapshot;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.unifix.R;
 import com.unifix.adapters.ComplaintAdapter;
+import com.unifix.databinding.DialogComplaintFiltersBinding;
 import com.unifix.databinding.FragmentStudentComplaintsBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Complaint;
@@ -27,9 +31,9 @@ import com.unifix.repositories.CatalogRepository;
 import com.unifix.repositories.ComplaintRepository;
 import com.unifix.services.AuthErrorMessages;
 import com.unifix.services.UserSession;
-import com.unifix.utils.SpinnerSelectionListener;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +41,8 @@ import java.util.Map;
 
 public final class StudentComplaintsFragment extends Fragment {
     private FragmentStudentComplaintsBinding binding;
+    private DialogComplaintFiltersBinding activeFilterBinding;
+    private BottomSheetDialog filterDialog;
     private final ComplaintRepository complaintRepository = new ComplaintRepository();
     private final CatalogRepository catalogRepository = new CatalogRepository();
     private ComplaintRepository.Subscription subscription;
@@ -44,6 +50,11 @@ public final class StudentComplaintsFragment extends Fragment {
     private final List<Complaint> complaints = new ArrayList<>();
     private final Map<String, String> categoryNames = new HashMap<>();
     private final Map<String, String> locationNames = new HashMap<>();
+    private String selectedCategoryId = "";
+    private String selectedPriority = "";
+    private boolean rejectedOnly;
+    private boolean changingStatusChip;
+    private int selectedStatusChip = R.id.filter_all;
 
     public StudentComplaintsFragment() {
         super(R.layout.fragment_student_complaints);
@@ -76,32 +87,18 @@ public final class StudentComplaintsFragment extends Fragment {
         binding.complaintList.setAdapter(adapter);
         setupFilters();
         binding.retryButton.setOnClickListener(ignored -> observeComplaints());
-        binding.resetFiltersButton.setOnClickListener(ignored -> resetFilters());
         loadLabels();
         observeComplaints();
     }
 
     private void setupFilters() {
-        String[] statuses = {
-                getString(R.string.filter_all),
-                getString(R.string.status_submitted),
-                getString(R.string.status_under_review),
-                getString(R.string.status_assigned),
-                getString(R.string.status_in_progress),
-                getString(R.string.status_resolved),
-                getString(R.string.status_closed),
-                getString(R.string.status_rejected)
-        };
-        String[] priorities = {
-                getString(R.string.filter_all),
-                getString(R.string.priority_low),
-                getString(R.string.priority_medium),
-                getString(R.string.priority_high)
-        };
-        setSpinner(binding.statusFilter, statuses);
-        setSpinner(binding.priorityFilter, priorities);
-        binding.statusFilter.setOnItemSelectedListener(new SpinnerSelectionListener(this::render));
-        binding.priorityFilter.setOnItemSelectedListener(new SpinnerSelectionListener(this::render));
+        binding.filterButton.setOnClickListener(ignored -> showFilterSheet());
+        binding.statusChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty() || changingStatusChip) return;
+            selectedStatusChip = checkedIds.get(0);
+            rejectedOnly = false;
+            render();
+        });
         binding.searchInput.getEditText().addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence value, int start, int count, int after) {
@@ -118,6 +115,101 @@ public final class StudentComplaintsFragment extends Fragment {
         });
     }
 
+    private void showFilterSheet() {
+        if (binding == null) return;
+        filterDialog = new BottomSheetDialog(requireContext());
+        activeFilterBinding = DialogComplaintFiltersBinding.inflate(
+                LayoutInflater.from(requireContext()));
+        DialogComplaintFiltersBinding sheet = activeFilterBinding;
+
+        List<String> sortedCategoryIds = new ArrayList<>(categoryNames.keySet());
+        Collections.sort(sortedCategoryIds, (left, right) ->
+                categoryNames.get(left).compareToIgnoreCase(categoryNames.get(right)));
+        List<String> categoryIds = new ArrayList<>();
+        List<String> categoryLabels = new ArrayList<>();
+        categoryIds.add("");
+        categoryLabels.add(getString(R.string.filter_all));
+        for (String id : sortedCategoryIds) {
+            categoryIds.add(id);
+            categoryLabels.add(categoryNames.get(id));
+        }
+        ArrayAdapter<String> categories = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_list_item_1, categoryLabels);
+        String[] priorityLabels = {
+                getString(R.string.filter_all),
+                getString(R.string.priority_low),
+                getString(R.string.priority_medium),
+                getString(R.string.priority_high)
+        };
+        String[] priorityValues = {
+                "",
+                Complaint.PRIORITY_LOW,
+                Complaint.PRIORITY_MEDIUM,
+                Complaint.PRIORITY_HIGH
+        };
+        ArrayAdapter<String> priorities = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_list_item_1, priorityLabels);
+        String[] statusLabels = {
+                getString(R.string.filter_any_status),
+                getString(R.string.filter_rejected_only)
+        };
+        ArrayAdapter<String> statuses = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_list_item_1, statusLabels);
+
+        sheet.categoryFilter.setAdapter(categories);
+        sheet.priorityFilter.setAdapter(priorities);
+        sheet.rejectedFilter.setAdapter(statuses);
+        sheet.categoryFilter.setText(labelFor(categoryIds, categoryLabels, selectedCategoryId), false);
+        sheet.priorityFilter.setText(labelFor(priorityValues, priorityLabels, selectedPriority), false);
+        sheet.rejectedFilter.setText(getString(rejectedOnly
+                ? R.string.filter_rejected_only : R.string.filter_any_status), false);
+        showDropdownOnClick(sheet.categoryFilter);
+        showDropdownOnClick(sheet.priorityFilter);
+        showDropdownOnClick(sheet.rejectedFilter);
+        sheet.categoryFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            selectedCategoryId = categoryIds.get(position);
+            render();
+        });
+        sheet.priorityFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            selectedPriority = priorityValues[position];
+            render();
+        });
+        sheet.rejectedFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            rejectedOnly = position == 1;
+            if (rejectedOnly) {
+                selectedStatusChip = R.id.filter_all;
+                changingStatusChip = true;
+                binding.statusChips.check(R.id.filter_all);
+                changingStatusChip = false;
+            }
+            render();
+        });
+        sheet.clearFilters.setOnClickListener(ignored -> resetFilters());
+        sheet.applyFilters.setOnClickListener(ignored -> filterDialog.dismiss());
+        filterDialog.setOnDismissListener(ignored -> {
+            activeFilterBinding = null;
+            filterDialog = null;
+        });
+        filterDialog.setContentView(sheet.getRoot());
+        filterDialog.show();
+    }
+
+    private static void showDropdownOnClick(MaterialAutoCompleteTextView field) {
+        field.setOnClickListener(ignored -> field.showDropDown());
+    }
+
+    private static String labelFor(List<String> values, List<String> labels, String selected) {
+        int index = values.indexOf(selected);
+        return index >= 0 && index < labels.size() ? labels.get(index) : labels.get(0);
+    }
+
+    private static String labelFor(String[] values, String[] labels, String selected) {
+        for (int index = 0; index < values.length && index < labels.length; index++) {
+            if (values[index].equals(selected)) return labels[index];
+        }
+        return labels[0];
+    }
+
     private void loadLabels() {
         catalogRepository.getAllCategories().addOnCompleteListener(requireActivity(), task -> {
             if (!isAdded() || binding == null || !task.isSuccessful() || task.getResult() == null) {
@@ -126,7 +218,8 @@ public final class StudentComplaintsFragment extends Fragment {
             categoryNames.clear();
             for (DataSnapshot child : task.getResult().getChildren()) {
                 Category category = child.getValue(Category.class);
-                if (category != null) {
+                if (category != null && category.getCategoryId() != null
+                        && category.getName() != null) {
                     categoryNames.put(category.getCategoryId(), category.getName());
                 }
             }
@@ -193,14 +286,17 @@ public final class StudentComplaintsFragment extends Fragment {
         }
         String query = binding.searchInput.getEditText().getText().toString()
                 .trim().toLowerCase(Locale.ROOT);
-        String status = selectedStatus(binding.statusFilter.getSelectedItemPosition());
-        String priority = selectedPriority(binding.priorityFilter.getSelectedItemPosition());
         List<Complaint> visible = new ArrayList<>();
         for (Complaint complaint : complaints) {
-            if (!status.isEmpty() && !status.equals(complaint.getStatus())) {
+            if (!matchesSelectedStatus(complaint)) {
                 continue;
             }
-            if (!priority.isEmpty() && !priority.equals(complaint.getPriority())) {
+            if (!selectedPriority.isEmpty()
+                    && !selectedPriority.equals(complaint.getPriority())) {
+                continue;
+            }
+            if (!selectedCategoryId.isEmpty()
+                    && !selectedCategoryId.equals(complaint.getCategoryId())) {
                 continue;
             }
             String title = complaint.getTitle() == null
@@ -216,12 +312,13 @@ public final class StudentComplaintsFragment extends Fragment {
         }
         adapter.submitList(visible);
         updateAdapterLabels();
+        updateActiveFilters();
         if (visible.isEmpty()) {
             if (complaints.isEmpty()) {
                 binding.listMessage.setText(R.string.student_complaints_empty);
             } else if (!query.isEmpty()) {
                 binding.listMessage.setText(R.string.complaints_search_no_matches);
-            } else if (!status.isEmpty() || !priority.isEmpty()) {
+            } else if (hasSelectedFilters()) {
                 binding.listMessage.setText(R.string.complaints_filter_no_matches);
             } else {
                 binding.listMessage.setText(R.string.complaints_no_matches);
@@ -232,12 +329,87 @@ public final class StudentComplaintsFragment extends Fragment {
         }
     }
 
+    private boolean matchesSelectedStatus(Complaint complaint) {
+        String status = complaint.getStatus();
+        if (rejectedOnly) return Complaint.STATUS_REJECTED.equals(status);
+        if (selectedStatusChip == R.id.filter_pending) {
+            return Complaint.STATUS_SUBMITTED.equals(status)
+                    || Complaint.STATUS_UNDER_REVIEW.equals(status)
+                    || Complaint.STATUS_ASSIGNED.equals(status);
+        }
+        if (selectedStatusChip == R.id.filter_in_progress) {
+            return Complaint.STATUS_IN_PROGRESS.equals(status);
+        }
+        if (selectedStatusChip == R.id.filter_resolved) {
+            return Complaint.STATUS_RESOLVED.equals(status);
+        }
+        if (selectedStatusChip == R.id.filter_closed) {
+            return Complaint.STATUS_CLOSED.equals(status);
+        }
+        return true;
+    }
+
+    private boolean hasSelectedFilters() {
+        return selectedStatusChip != R.id.filter_all
+                || rejectedOnly
+                || !selectedPriority.isEmpty()
+                || !selectedCategoryId.isEmpty();
+    }
+
     private void resetFilters() {
         if (binding == null) return;
         binding.searchInput.getEditText().setText("");
-        binding.statusFilter.setSelection(0);
-        binding.priorityFilter.setSelection(0);
+        selectedCategoryId = "";
+        selectedPriority = "";
+        rejectedOnly = false;
+        selectedStatusChip = R.id.filter_all;
+        changingStatusChip = true;
+        binding.statusChips.check(R.id.filter_all);
+        changingStatusChip = false;
         render();
+    }
+
+    private void updateActiveFilters() {
+        if (binding == null) return;
+        binding.activeFilters.removeAllViews();
+        List<String> labels = new ArrayList<>();
+        if (rejectedOnly) labels.add(getString(R.string.filter_rejected_only));
+        if (!selectedCategoryId.isEmpty()) {
+            String label = categoryNames.get(selectedCategoryId);
+            if (label != null) labels.add(getString(R.string.filter_category) + ": " + label);
+        }
+        if (!selectedPriority.isEmpty()) {
+            labels.add(getString(R.string.filter_priority) + ": "
+                    + priorityLabel(selectedPriority));
+        }
+        for (String label : labels) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(label);
+            chip.setTextAppearance(R.style.TextAppearance_UniFix_Chip);
+            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_text));
+            chip.setChipBackgroundColorResource(R.color.secondary_background);
+            chip.setCloseIconVisible(true);
+            chip.setCheckable(false);
+            chip.setOnCloseIconClickListener(ignored -> {
+                if (rejectedOnly && label.equals(getString(R.string.filter_rejected_only))) {
+                    rejectedOnly = false;
+                } else if (label.startsWith(getString(R.string.filter_category) + ":")) {
+                    selectedCategoryId = "";
+                } else {
+                    selectedPriority = "";
+                }
+                render();
+            });
+            binding.activeFilters.addView(chip);
+        }
+        binding.activeFilters.setVisibility(labels.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private String priorityLabel(String value) {
+        if (Complaint.PRIORITY_LOW.equals(value)) return getString(R.string.priority_low);
+        if (Complaint.PRIORITY_MEDIUM.equals(value)) return getString(R.string.priority_medium);
+        if (Complaint.PRIORITY_HIGH.equals(value)) return getString(R.string.priority_high);
+        return value;
     }
 
     private void updateAdapterLabels() {
@@ -250,37 +422,6 @@ public final class StudentComplaintsFragment extends Fragment {
         Bundle arguments = new Bundle();
         arguments.putString("complaintId", complaint.getComplaintId());
         NavHostFragment.findNavController(this).navigate(R.id.complaintDetail, arguments);
-    }
-
-    private String selectedStatus(int position) {
-        String[] values = {
-                "",
-                Complaint.STATUS_SUBMITTED,
-                Complaint.STATUS_UNDER_REVIEW,
-                Complaint.STATUS_ASSIGNED,
-                Complaint.STATUS_IN_PROGRESS,
-                Complaint.STATUS_RESOLVED,
-                Complaint.STATUS_CLOSED,
-                Complaint.STATUS_REJECTED
-        };
-        return position >= 0 && position < values.length ? values[position] : "";
-    }
-
-    private String selectedPriority(int position) {
-        String[] values = {
-                "",
-                Complaint.PRIORITY_LOW,
-                Complaint.PRIORITY_MEDIUM,
-                Complaint.PRIORITY_HIGH
-        };
-        return position >= 0 && position < values.length ? values[position] : "";
-    }
-
-    private static void setSpinner(Spinner spinner, String[] values) {
-        spinner.setAdapter(new ArrayAdapter<>(
-                spinner.getContext(),
-                android.R.layout.simple_spinner_dropdown_item,
-                values));
     }
 
     private static String locationLabel(Location location) {
@@ -300,6 +441,11 @@ public final class StudentComplaintsFragment extends Fragment {
             subscription.close();
             subscription = null;
         }
+        if (filterDialog != null) {
+            filterDialog.dismiss();
+            filterDialog = null;
+        }
+        activeFilterBinding = null;
         binding.complaintList.setAdapter(null);
         adapter = null;
         binding = null;

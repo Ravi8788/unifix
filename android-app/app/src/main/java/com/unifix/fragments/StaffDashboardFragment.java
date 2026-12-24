@@ -7,6 +7,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -33,6 +35,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import android.content.res.ColorStateList;
 
 public final class StaffDashboardFragment extends Fragment {
     private FragmentStaffDashboardBinding binding;
@@ -93,12 +96,14 @@ public final class StaffDashboardFragment extends Fragment {
     }
 
     private ComplaintAdapter createAdapter() {
-        return new ComplaintAdapter(complaint -> {
+        ComplaintAdapter adapter = new ComplaintAdapter(complaint -> {
             Bundle arguments = new Bundle();
             arguments.putString("complaintId", complaint.getComplaintId());
             NavHostFragment.findNavController(this)
                     .navigate(R.id.staffWorkDetail, arguments);
         });
+        adapter.setActionLabel(R.string.staff_update_task);
+        return adapter;
     }
 
     private void setupList(
@@ -110,10 +115,29 @@ public final class StaffDashboardFragment extends Fragment {
     }
 
     private void setCountLabels() {
-        binding.countNewlyAssigned.label.setText(R.string.staff_count_newly_assigned);
-        binding.countAccepted.label.setText(R.string.staff_count_accepted);
+        binding.countNewlyAssigned.label.setText(R.string.staff_count_assigned);
         binding.countInProgress.label.setText(R.string.staff_count_in_progress);
-        binding.countResolved.label.setText(R.string.staff_count_resolved);
+        binding.countResolved.label.setText(R.string.staff_count_completed);
+        styleCountCard(binding.countNewlyAssigned, R.drawable.ic_complaints,
+                R.color.primary_soft, R.color.primary);
+        styleCountCard(binding.countInProgress, R.drawable.ic_complaints,
+                R.color.info_soft, R.color.info);
+        styleCountCard(binding.countResolved, R.drawable.ic_check_circle,
+                R.color.success_soft, R.color.success);
+    }
+
+    private static void styleCountCard(
+            com.unifix.databinding.ComponentStaffStatCardBinding stat,
+            int icon,
+            int backgroundColor,
+            int iconColor
+    ) {
+        stat.icon.setImageResource(icon);
+        stat.getRoot().setCardBackgroundColor(
+                ContextCompat.getColor(stat.getRoot().getContext(), backgroundColor));
+        ImageViewCompat.setImageTintList(
+                stat.icon,
+                ColorStateList.valueOf(ContextCompat.getColor(stat.icon.getContext(), iconColor)));
     }
 
     private void loadLabels() {
@@ -192,8 +216,8 @@ public final class StaffDashboardFragment extends Fragment {
         List<Complaint> ordered = new ArrayList<>(complaints);
         ordered.sort(Comparator.comparingLong(Complaint::getCreatedAt).reversed());
         StaffWorkMetrics.Counts counts = StaffWorkMetrics.summarize(ordered);
-        binding.countNewlyAssigned.value.setText(String.valueOf(counts.newlyAssigned));
-        binding.countAccepted.value.setText(String.valueOf(counts.accepted));
+        binding.countNewlyAssigned.value.setText(
+                String.valueOf(counts.newlyAssigned + counts.accepted));
         binding.countInProgress.value.setText(String.valueOf(counts.inProgress));
         binding.countResolved.value.setText(String.valueOf(counts.resolved));
 

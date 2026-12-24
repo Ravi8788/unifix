@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:inputType="none"
-        android:minHeight="@dimen/touch_target_minimum"
-        android:textSize="@dimen/text_body" />
+        android:minHeight="@dimen/button_height"
+        android:gravity="center_vertical"
+        android:textAppearance="@style/TextAppearance.UniFix.Body" />
 </com.google.android.material.textfield.TextInputLayout>

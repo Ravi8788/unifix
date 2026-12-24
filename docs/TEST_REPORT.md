@@ -213,6 +213,21 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Theme application | **PASS** — theme mode is applied consistently through `AppCompatDelegate.setDefaultNightMode`; the selection dialog is dismissed before the recreation starts. |
 | Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed with JDK 17. |
 | Dark → Light on `RZCY717AXGB` | **PASS** — app remained on Profile with an active process; Light appearance rendered and the selected mode persisted. |
+
+## Android startup and page-crash investigation — latest verification
+
+| Check | Result |
+| --- | --- |
+| Lost & Found notification crash | **FIXED / DEVICE PASS** — the dedicated Lost & Found menu and its real notification action ID are now used; the dashboard opened and exposed the expected action view. |
+| Complaint detail priority crash | **FIXED / DEVICE PASS** — the included priority component keeps its `priority_label` ID; an existing complaint detail opened with priority and status views present. |
+| Startup profile-read wait | **FIXED** — added a 15-second timeout that exposes the existing retryable profile-load message and ignores stale callbacks; Firebase paths, rules, and schema are unchanged. |
+| Android build and lint | **PASS** — `assembleDebug lintDebug testDebugUnitTest` completed with JDK 17; `lintDebug` passed. |
+| Android unit tests | **PASS** — 6 passed, 0 failures, 0 errors. |
+| Physical-device install and navigation | **PASS** — updated APK installed using `adb install -r` on `RZCY717AXGB`, preserving app data; Student Home, Lost & Found dashboard, complaints list, and one complaint detail opened. |
+| Current-process crash/Firebase diagnostics | **PASS for this smoke test** — no fatal exception, permission-denied, or Firebase Database diagnostic lines were captured during the checked navigation. |
+| Firebase/backend certification | **NOT RUN** — successful startup and reads do not verify every listener, permission, or real-time cross-client path. No database writes or rules changes were made. |
+| Other Android screens and visual states | **NOT TESTED** — this was a targeted crash smoke test, not a full screen-by-screen visual walkthrough. |
+| App-data clearing, deployment, or push | **NOT RUN** — none were performed. |
 | Light → Dark on `RZCY717AXGB` | **PASS** — app remained on Profile with an active process; Dark appearance rendered. No new fatal AndroidRuntime exception was found. |
 | Fresh authenticated navigation | **PASS** — clearing only the Activity task returned through Splash to the authenticated student Home destination using the included role graph. |
 
@@ -223,6 +238,18 @@ The Lost & Found shared section fragment now handles destinations without a Bund
 | Home-tab failure reproduction | **CONFIRMED** — from Report a Problem, Home remained the selected tab; tapping it invoked an empty reselect listener and left the form open. |
 | Reselect behavior | **PASS** — reselecting a tab now pops to that tab's root destination, with normal tab navigation as a fallback if the root is not on the back stack. |
 | Physical-device smoke test | **PASS** — on `RZCY717AXGB`, opened Report a Problem, reselected Home, and returned to the student Home screen without a crash. |
+
+## Student Profile tab synchronization — latest pass
+
+| Check | Result |
+| --- | --- |
+| Profile tab mismatch | **REPRODUCED** — Profile content rendered while Home remained selected. |
+| Selection synchronization fix | **IMPLEMENTED** — destination-driven selection now allows Material's navigation view to update its checked item without re-triggering navigation. |
+| Android build, lint, and unit tests | **PASS** — `assembleDebug lintDebug testDebugUnitTest` completed with JDK 17; 6 tests passed, 0 failures/errors. |
+| Latest APK install | **PASS** — installed with `adb install -r`; app data was preserved. |
+| Notifications and complaint form | **PASS on preceding build for navigation smoke only** — both opened and exposed their expected controls; neither was rechecked after the tab patch. No notification state changed and no complaint was submitted. |
+| Final Profile highlight and label visibility | **NOT TESTED** — the phone entered an active-call screen before post-fix visual confirmation; device interaction stopped. |
+| Database writes, app-data clearing, deployment, or push | **NOT RUN** — none were performed. |
 | Android `assembleDebug lintDebug testDebugUnitTest` | **PASS** — all tasks completed with JDK 17. |
 
 ## Android sign-out — latest verification
@@ -272,3 +299,87 @@ Source coverage for this pass includes the shared Android palette/theme, authent
 | Auth/Realtime Database emulator suite | **PASS** — 21/21 tests on `demo-unifix-campus`; profile image upload/read/replace/delete, cross-account/admin read denial, inactive-owner denial, invalid Base64, and size limit checked. |
 | Profile screen image-picker interaction on device | **NOT RUN** — an authorized signed-in test account and a manual image selection are required. No production image or profile data was changed. |
 | Firebase rules deployment | **NOT RUN** — `firebase/database.rules.json` is local only; production rules were not changed. |
+
+## UniFix premium rebrand — final local verification
+
+| Check | Result |
+| --- | --- |
+| Android Gradle version | **PASS** — Gradle 9.6.0 on Eclipse Temurin JDK 17.0.21. |
+| Android `assembleDebug`, `lintDebug`, `testDebugUnitTest` | **PASS** — all tasks passed; 6 unit tests passed, 0 failures. A missing explicit parent in the night theme overlay was corrected before the successful run. |
+| Web `npm run lint`, `npm run build` | **PASS** — build includes strict TypeScript checking; Vite reports a non-blocking 685 kB JavaScript chunk advisory. |
+| Web route smoke test | **PASS** — authenticated Dashboard, complaints, complaint detail, maintenance staff, students, categories, item categories, locations, settings, profile, Lost & Found, feedback and reports rendered. No horizontal overflow was measured at desktop widths. |
+| Web mobile checks | **PASS** — Lost & Found and Reports rendered at 360×800 without document overflow; complaint details rendered at 360px and 1366px without overflow. Earlier login checks covered 360, 768, 1024, 1366 and 1920px. |
+| Android install and launch | **PASS** — latest APK installed to `RZCY717AXGB` without clearing app data; `MainActivity` stayed foreground and no fatal logs were captured after fixing the splash-to-AppCompat theme handoff. |
+| Android page-by-page visual verification | **NOT RUN** — successful launch is not a claim that every Android screen was visually exercised. |
+| Existing functionality and backend scope | **PRESERVED** — no Firebase rules/schema, auth/session logic, data services, photo handling, dependencies, or deployment configuration was changed for the rebrand. No writes or deployment were performed during browser checks. |
+| About screen | **NOT APPLICABLE** — no About screen or route exists in the inspected source inventory. |
+
+Web write actions (for example status changes, assignments, notifications and settings saves) were not submitted during visual verification. Live Firebase behavior was preserved but not comprehensively re-tested. The phone launch was verified, but a page-by-page screenshot walkthrough was not performed.
+
+## Maintenance Staff Android UI refresh — local verification
+
+| Check | Result |
+| --- | --- |
+| Android build | **PASS** — `assembleDebug` completed with JDK 17. |
+| Android lint | **PASS** — `lintDebug` completed; warnings remain in the project lint report. |
+| Android unit tests | **PASS** — `testDebugUnitTest` completed successfully. |
+| Staff screen visual walkthrough | **NOT RUN** — no Android device was connected during this pass. |
+| Install and Logcat | **NOT RUN** — no Android device was connected during this pass. |
+| Firebase behavior | **PRESERVED / NOT LIVE-RETESTED** — Staff UI changes keep existing repositories, authorization checks, RTDB paths, and mutation flows; no Firebase rules or data were changed. |
+
+## Admin Android UI redesign — local verification
+
+| Check | Result |
+| --- | --- |
+| Android build | **PASS** — `assembleDebug` completed with JDK 17. |
+| Android lint | **PASS** — `lintDebug` completed; warnings remain in the project lint report. |
+| Android unit tests | **PASS** — `testDebugUnitTest` completed successfully. |
+| Admin screens on device | **NOT RUN** — no Android device was connected during this pass. |
+| Install and Logcat | **NOT RUN** — no Android device was connected during this pass. |
+| Backend and navigation scope | **PRESERVED / NOT LIVE-RETESTED** — no Firebase rules, paths, or schema changed; existing role checks, listeners, and actions remain in their current flows. |
+
+## Admin Web layout refresh — current batch
+
+| Check | Result |
+| --- | --- |
+| Web strict typecheck | **PASS** — `npm run typecheck` completed as part of the production build. |
+| Web lint | **PASS** — `npm run lint` completed. |
+| Web production build | **PASS** — `npm run build` produced `admin-web/dist`; Vite reports a non-blocking 686.31 kB minified JavaScript chunk advisory. |
+| Web automated tests | **NOT RUN** — `package.json` does not define a test script. |
+| Responsive dashboard | **PASS** — browser checks at 360, 768, 1024, and 1440px reported no horizontal document or main-content overflow. |
+| Admin route smoke checks | **PASS** — Dashboard, Complaints, Lost & Found, Feedback, Students, Maintenance Staff, Categories, Item Categories, Locations, Reports, Settings, and Profile rendered at 360px with no horizontal overflow. |
+| Complaint detail and Claims navigation | **PASS** — a real local complaint detail rendered at 360px; the dashboard pending-claims action selected the existing Lost & Found Claims tab. No write actions were submitted. |
+| Dark theme | **PASS / LIMITED** — dashboard theme toggle applied the dark background and readable title color; other routes were not individually inspected in dark mode. |
+| Browser console | **PASS** — no console errors during the authenticated route smoke pass. |
+| Android build/device checks | **NOT RUN IN THIS WEB BATCH** — the immediately preceding Android UI batch had passed JDK 17 build, lint, and unit tests; no Android files changed here. |
+| Firebase/backend boundary | **PRESERVED** — no schema, rules, auth/session logic, listeners, or data services changed; no Firebase writes, deployment, or app-data clearing occurred. |
+| Login, Forgot password, Unauthorized, dialogs, and mutation flows | **NOT TESTED** — browser remained authenticated; these states were not entered and no write operations were triggered. |
+
+## Post-Web Android install and final check
+
+| Check | Result |
+| --- | --- |
+| JDK and Android build | **PASS** — JDK 17.0.21 selected explicitly; `assembleDebug` succeeded. |
+| Device and install | **PASS** — authorized `SM_S931B` (`RZCY717AXGB`) detected; `adb install -r` succeeded without clearing app data. |
+| App launch | **PASS** — `com.unifix/.activities.MainActivity` is the top resumed activity and process PID is present. |
+| Fatal Logcat check | **PASS** — 0 matching fatal/crash entries in the captured recent log sample. |
+| Android lint | **PASS** — `lintDebug` completed. |
+| Android unit tests | **PASS** — 6 tests, 0 failures, 0 errors. |
+| Device screen walkthrough and role actions | **NOT RUN** — the app was installed and launched; no account sign-in or data-mutating workflow was exercised. |
+| Firebase data/rules and deployment | **NOT RUN** — no Firebase writes or rule changes, deployment, app-data clearing, or push occurred. |
+
+## Phase 11 integration — latest local verification
+
+| Check | Result |
+| --- | --- |
+| Android build, lint, and unit tests | **PASS** — `assembleDebug lintDebug testDebugUnitTest` passed with JDK 17; 6 unit tests, 0 failures/errors. |
+| Android install and app data | **PASS** — latest APK installed with `adb install -r`; existing app data was preserved. |
+| Profile tab highlight and bottom-nav labels | **NOT TESTED** — final device interaction was stopped because the phone showed an active-call screen. |
+| Web strict typecheck and production build | **PASS** — `npm run build` includes `tsc --noEmit`; Vite completed with a non-blocking large-bundle advisory. |
+| Web lint | **PASS** — `npm run lint` completed successfully. |
+| Firebase static validation | **PASS** — 14 checks, 0 failures. |
+| Firebase Auth/Realtime Database emulator suite | **PASS** — 21 tests, 0 failures on demo project `demo-unifix-campus`. The existing JDK 26 was selected only for the emulator process because Firebase CLI requires Java 21 or newer; Android builds remain on JDK 17. |
+| Web automated test script | **NOT AVAILABLE** — `admin-web/package.json` defines no test script. |
+| Live Firebase, rules publication, deployment, app-data clearing, or push | **NOT RUN** — production and existing app data were left untouched. |
+
+Phase 11 remains in progress pending the final phone UI check and any authorized live-account validation. Phase 12 deployment has not started.

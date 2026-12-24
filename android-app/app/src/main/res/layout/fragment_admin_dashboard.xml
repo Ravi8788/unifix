@@ -1,159 +1,241 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@color/background"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <include
+        android:id="@+id/toolbar"
+        layout="@layout/component_app_toolbar" />
+
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/screen_horizontal_padding"
-        android:paddingTop="@dimen/space_2"
-        android:paddingEnd="@dimen/screen_horizontal_padding"
-        android:paddingBottom="@dimen/space_8">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
-        <include
-            android:id="@+id/toolbar"
-            layout="@layout/component_app_toolbar" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/admin_welcome"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_3"
-            android:textAppearance="@style/TextAppearance.UniFix.Title"
-            android:text="@string/admin_welcome" />
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_horizontal_padding"
+            android:paddingTop="@dimen/space_3"
+            android:paddingEnd="@dimen/screen_horizontal_padding"
+            android:paddingBottom="@dimen/list_bottom_padding">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/admin_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_1"
-            android:textAppearance="@style/TextAppearance.UniFix.Body"
-            android:textColor="@color/secondary_text" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_home_header"
+                android:orientation="vertical"
+                android:padding="@dimen/space_4">
 
-        <GridLayout
-            android:id="@+id/admin_stats_grid"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:columnCount="2"
-            android:useDefaultMargins="true" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/admin_welcome"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/admin_welcome"
+                    android:textAppearance="@style/TextAppearance.UniFix.Heading"
+                    android:textColor="@color/on_primary" />
 
-        <ProgressBar
-            android:id="@+id/dashboard_progress"
-            android:layout_width="@dimen/icon_size_large"
-            android:layout_height="@dimen/icon_size_large"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/space_3"
-            android:indeterminateTint="@color/primary"
-            android:visibility="gone" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/admin_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1"
+                    android:textAppearance="@style/TextAppearance.UniFix.Title"
+                    android:textColor="@color/on_primary" />
+            </LinearLayout>
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/dashboard_message"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:accessibilityLiveRegion="polite"
-            android:gravity="center"
-            android:textAppearance="@style/TextAppearance.UniFix.Body"
-            android:textColor="@color/error"
-            android:visibility="gone" />
+            <GridLayout
+                android:id="@+id/admin_stats_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:columnCount="2"
+                android:useDefaultMargins="true" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/dashboard_retry"
-            style="@style/Widget.UniFix.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:text="@string/component_retry"
-            android:visibility="gone" />
+            <ProgressBar
+                android:id="@+id/dashboard_progress"
+                android:layout_width="@dimen/icon_size_large"
+                android:layout_height="@dimen/icon_size_large"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/space_3"
+                android:indeterminateTint="@color/primary"
+                android:visibility="gone" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/quick_review_button"
-            style="@style/Widget.UniFix.Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:text="@string/admin_review_queue" />
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/dashboard_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.UniFix.Body"
+                android:textColor="@color/error"
+                android:visibility="gone" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/quick_management_button"
-            style="@style/Widget.UniFix.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:text="@string/nav_management" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dashboard_retry"
+                style="@style/Widget.UniFix.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/component_retry"
+                android:visibility="gone" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_5"
-            android:text="@string/admin_recent"
-            android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6"
+                android:text="@string/admin_quick_actions"
+                android:textAppearance="@style/TextAppearance.UniFix.Heading" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recent_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:nestedScrollingEnabled="false" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:orientation="horizontal">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/recent_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:text="@string/admin_queue_empty"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption"
-            android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quick_review_button"
+                    style="@style/Widget.UniFix.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:text="@string/admin_review_queue"
+                    app:icon="@drawable/ic_complaints"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/on_primary" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:text="@string/admin_awaiting_review"
-            android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quick_management_button"
+                    style="@style/Widget.UniFix.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_2"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:text="@string/nav_management"
+                    app:icon="@drawable/ic_management"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/primary_link" />
+            </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/awaiting_review_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:nestedScrollingEnabled="false" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:orientation="horizontal">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/awaiting_review_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:text="@string/admin_queue_empty"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption"
-            android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quick_lost_found_button"
+                    style="@style/Widget.UniFix.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:text="@string/admin_lost_found_title"
+                    app:icon="@drawable/ic_camera"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/primary_link" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:text="@string/admin_awaiting_assignment"
-            android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quick_reports_button"
+                    style="@style/Widget.UniFix.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_2"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:text="@string/reports_title"
+                    app:icon="@drawable/ic_history"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/primary_link" />
+            </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/awaiting_assignment_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:nestedScrollingEnabled="false" />
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_6"
+                android:text="@string/admin_recent"
+                android:textAppearance="@style/TextAppearance.UniFix.Heading" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/awaiting_assignment_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_2"
-            android:text="@string/admin_queue_empty"
-            android:textAppearance="@style/TextAppearance.UniFix.Caption"
-            android:visibility="gone" />
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recent_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/recent_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/admin_queue_empty"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption"
+                android:visibility="gone" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:text="@string/admin_needs_attention"
+                android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/admin_awaiting_review"
+                android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/awaiting_review_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/awaiting_review_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/admin_queue_empty"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption"
+                android:visibility="gone" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:text="@string/admin_awaiting_assignment"
+                android:textAppearance="@style/TextAppearance.UniFix.CardTitle" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/awaiting_assignment_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/awaiting_assignment_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/admin_queue_empty"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

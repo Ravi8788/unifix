@@ -5,12 +5,15 @@ import App from "./App";
 import { AuthProvider } from "./context/AuthContext";
 import "./styles/global.css";
 import { ToastProvider } from "./components/ui/ToastProvider";
+import { applyTheme, getInitialTheme } from "./utils/theme";
 
 const rootElement = document.getElementById("root");
 
 if (!rootElement) {
   throw new Error("Unable to find the application root element.");
 }
+
+applyTheme(getInitialTheme());
 
 createRoot(rootElement).render(
   <StrictMode>

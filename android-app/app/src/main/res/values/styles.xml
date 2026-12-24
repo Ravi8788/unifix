@@ -3,38 +3,73 @@
     <style name="TextAppearance.UniFix.Display" parent="TextAppearance.Material3.HeadlineMedium">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_display</item>
-        <item name="android:fontFamily">sans-serif-rounded</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.UniFix.StatNumber" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textSize">@dimen/text_display</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.UniFix.Greeting" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textSize">@dimen/text_greeting</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_title</item>
-        <item name="android:fontFamily">sans-serif-rounded</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.Heading" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_heading</item>
-        <item name="android:fontFamily">sans-serif-rounded</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.UniFix.Toolbar" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.CardTitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_card_title</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:textStyle">bold</item>
     </style>
     <style name="TextAppearance.UniFix.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">@color/primary_text</item>
         <item name="android:textSize">@dimen/text_body</item>
+        <item name="fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.UniFix.Caption" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textColor">@color/secondary_text</item>
         <item name="android:textSize">@dimen/text_caption</item>
+        <item name="fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.UniFix.Overline" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:textColor">@color/secondary_text</item>
         <item name="android:textSize">@dimen/text_overline</item>
+        <item name="android:textStyle">normal</item>
+        <item name="fontFamily">@font/inter</item>
+    </style>
+    <style name="TextAppearance.UniFix.Chip" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">@dimen/text_chip</item>
+        <item name="fontFamily">@font/inter</item>
+    </style>
+    <style name="TextAppearance.UniFix.Button" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">@dimen/text_button</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.08</item>
+    </style>
+    <style name="TextAppearance.UniFix.BottomNavigation" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">@dimen/text_chip</item>
+        <item name="fontFamily">@font/inter</item>
     </style>
 
     <style name="ShapeAppearance.UniFix.Card" parent="ShapeAppearance.Material3.Corner.Medium">
@@ -52,12 +87,28 @@
         <item name="cornerRadius">@dimen/control_corner_radius</item>
         <item name="backgroundTint">@color/button_primary_background</item>
         <item name="android:textColor">@color/button_primary_text</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniFix.Button</item>
     </style>
     <style name="Widget.UniFix.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="cornerRadius">@dimen/control_corner_radius</item>
         <item name="strokeColor">@color/button_secondary_stroke</item>
         <item name="android:textColor">@color/button_secondary_text</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniFix.Button</item>
+    </style>
+    <style name="Widget.UniFix.Button.Danger" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="cornerRadius">@dimen/control_corner_radius</item>
+        <item name="strokeColor">@color/error</item>
+        <item name="android:textColor">@color/error</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniFix.Button</item>
+    </style>
+    <style name="Widget.UniFix.Button.Accent" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="cornerRadius">@dimen/control_corner_radius</item>
+        <item name="backgroundTint">@color/orange</item>
+        <item name="android:textColor">@color/dark_brand_navy</item>
+        <item name="android:textAppearance">@style/TextAppearance.UniFix.Button</item>
     </style>
     <style name="Widget.UniFix.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxCornerRadiusTopStart">@dimen/control_corner_radius</item>
@@ -67,10 +118,13 @@
         <item name="boxStrokeColor">@color/input_outline</item>
         <item name="boxStrokeErrorColor">@color/error</item>
         <item name="hintTextColor">@color/hint_text</item>
+        <item name="boxBackgroundColor">@color/surface</item>
     </style>
     <style name="Widget.UniFix.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardBackgroundColor">@color/surface</item>
         <item name="strokeColor">@color/border</item>
-        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">1dp</item>
     </style>
 </resources>

@@ -33,10 +33,10 @@ export default function AdminSidebar({
           <img
             alt="UniFix"
             className={`${collapsed ? "size-8" : "size-12"} shrink-0 object-contain`}
-            src="/unifix-logo.png"
+            src="/unifix-symbol.png"
           />
           <div className="min-w-0">
-            {!collapsed && <p className="text-xs text-blue-100/75">Campus administration</p>}
+            {!collapsed && <p className="text-xs text-white/75">Campus administration</p>}
           </div>
         </div>
 
@@ -52,7 +52,7 @@ export default function AdminSidebar({
                       title={collapsed ? label : undefined}
                       className={({ isActive }) =>
                         `flex min-h-11 items-center gap-3 rounded-lg border-l-2 border-transparent px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${
-                          isActive ? "border-brand-cyan bg-white/10 text-white" : "text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white"
+                          isActive ? "border-orange bg-orange text-brand-navy" : "text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white"
                         } ${collapsed ? "justify-center" : ""}`
                       }
                       end={path === "/"}

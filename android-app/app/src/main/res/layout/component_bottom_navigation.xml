@@ -6,5 +6,9 @@
     android:background="@color/surface"
     android:elevation="0dp"
     android:minHeight="@dimen/touch_target_minimum"
+    app:itemIconTint="@color/bottom_nav_icon"
+    app:itemTextColor="@color/bottom_nav_text"
+    app:itemTextAppearanceActive="@style/TextAppearance.UniFix.BottomNavigation"
+    app:itemTextAppearanceInactive="@style/TextAppearance.UniFix.BottomNavigation"
     app:labelVisibilityMode="labeled"
     app:itemIconSize="@dimen/icon_size" />

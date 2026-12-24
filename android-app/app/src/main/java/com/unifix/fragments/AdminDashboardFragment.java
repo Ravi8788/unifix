@@ -6,20 +6,17 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.GridLayout;
-import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.textview.MaterialTextView;
 import com.google.firebase.database.DataSnapshot;
 import com.unifix.R;
 import com.unifix.adapters.ComplaintAdapter;
+import com.unifix.databinding.ComponentStatCardBinding;
 import com.unifix.databinding.FragmentAdminDashboardBinding;
 import com.unifix.models.Category;
 import com.unifix.models.Complaint;
@@ -87,6 +84,10 @@ public final class AdminDashboardFragment extends Fragment {
                 NavHostFragment.findNavController(this).navigate(R.id.adminComplaints));
         binding.quickManagementButton.setOnClickListener(ignored ->
                 NavHostFragment.findNavController(this).navigate(R.id.adminManagement));
+        binding.quickLostFoundButton.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).navigate(R.id.adminLostFound));
+        binding.quickReportsButton.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).navigate(R.id.adminReports));
         binding.dashboardRetry.setOnClickListener(ignored -> load());
 
         recentAdapter = createAdapter();
@@ -236,34 +237,23 @@ public final class AdminDashboardFragment extends Fragment {
         int underReview = count(Complaint.STATUS_UNDER_REVIEW);
         int assigned = count(Complaint.STATUS_ASSIGNED);
         int inProgress = count(Complaint.STATUS_IN_PROGRESS);
-        int resolved = count(Complaint.STATUS_RESOLVED);
-        int closed = count(Complaint.STATUS_CLOSED);
-        int rejected = count(Complaint.STATUS_REJECTED);
         List<Metric> metrics = new ArrayList<>();
-        metrics.add(new Metric(getString(R.string.metric_total), complaints.size()));
-        metrics.add(new Metric(getString(R.string.status_submitted), submitted));
-        metrics.add(new Metric(getString(R.string.status_under_review), underReview));
-        metrics.add(new Metric(getString(R.string.status_assigned), assigned));
-        metrics.add(new Metric(getString(R.string.status_in_progress), inProgress));
-        metrics.add(new Metric(getString(R.string.status_resolved), resolved));
-        metrics.add(new Metric(getString(R.string.status_closed), closed));
-        metrics.add(new Metric(getString(R.string.status_rejected), rejected));
-        metrics.add(new Metric(getString(R.string.active_student_count),
-                this.metrics.activeStudents));
-        metrics.add(new Metric(getString(R.string.active_staff_count),
-                this.metrics.activeStaff));
-        metrics.add(new Metric(getString(R.string.metric_lost_reports),
-                this.metrics.lostReports));
-        metrics.add(new Metric(getString(R.string.metric_found_reports),
-                this.metrics.foundReports));
-        metrics.add(new Metric(getString(R.string.metric_pending_handovers),
-                this.metrics.pendingHandovers));
-        metrics.add(new Metric(getString(R.string.metric_pending_claims),
-                this.metrics.pendingClaims));
-        metrics.add(new Metric(getString(R.string.metric_returned_items),
-                this.metrics.returnedItems));
-        metrics.add(new Metric(getString(R.string.metric_feedback_count),
-                this.metrics.feedbackCount));
+        metrics.add(new Metric(
+                getString(R.string.metric_total),
+                complaints.size(),
+                R.drawable.ic_complaints));
+        metrics.add(new Metric(
+                getString(R.string.admin_pending_complaints),
+                submitted + underReview,
+                R.drawable.ic_history));
+        metrics.add(new Metric(
+                getString(R.string.admin_active_complaints),
+                assigned + inProgress,
+                R.drawable.ic_management));
+        metrics.add(new Metric(
+                getString(R.string.admin_pending_claims),
+                this.metrics.pendingClaims,
+                R.drawable.ic_camera));
         renderMetrics(metrics);
 
         List<Complaint> sorted = new ArrayList<>(complaints);
@@ -314,13 +304,11 @@ public final class AdminDashboardFragment extends Fragment {
     }
 
     private View createMetricCard(Context context, Metric metric) {
-        MaterialCardView card = new MaterialCardView(context);
-        card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.surface));
-        card.setStrokeColor(ContextCompat.getColor(context, R.color.border));
-        card.setStrokeWidth(1);
-        card.setRadius(getResources().getDimension(R.dimen.card_corner_radius));
-        int padding = getResources().getDimensionPixelSize(R.dimen.space_4);
-        card.setContentPadding(padding, padding, padding, padding);
+        ComponentStatCardBinding card = ComponentStatCardBinding.inflate(
+                LayoutInflater.from(context), binding.adminStatsGrid, false);
+        card.label.setText(metric.label);
+        card.value.setText(String.valueOf(metric.value));
+        card.icon.setImageResource(metric.icon);
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
                 GridLayout.spec(GridLayout.UNDEFINED, 1, GridLayout.FILL),
                 GridLayout.spec(GridLayout.UNDEFINED, 1, GridLayout.FILL, 1f));
@@ -331,23 +319,8 @@ public final class AdminDashboardFragment extends Fragment {
                 getResources().getDimensionPixelSize(R.dimen.space_1),
                 getResources().getDimensionPixelSize(R.dimen.space_1),
                 getResources().getDimensionPixelSize(R.dimen.space_1));
-        card.setLayoutParams(params);
-        card.setMinimumWidth(0);
-
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        MaterialTextView label = new MaterialTextView(context);
-        label.setText(metric.label);
-        label.setMaxLines(2);
-        label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(ContextCompat.getColor(context, R.color.secondary_text));
-        MaterialTextView value = new MaterialTextView(context);
-        value.setText(metric.value == null ? "—" : String.valueOf(metric.value));
-        value.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
-        content.addView(label);
-        content.addView(value);
-        card.addView(content);
-        return card;
+        card.getRoot().setLayoutParams(params);
+        return card.getRoot();
     }
 
     private void setAdapterLabels() {
@@ -389,11 +362,13 @@ public final class AdminDashboardFragment extends Fragment {
 
     private static final class Metric {
         private final String label;
-        private final Integer value;
+        private final int value;
+        private final int icon;
 
-        private Metric(String label, Integer value) {
+        private Metric(String label, int value, int icon) {
             this.label = label;
             this.value = value;
+            this.icon = icon;
         }
     }
 }

@@ -6,8 +6,6 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -73,9 +71,17 @@ public final class StudentManagementFragment extends Fragment {
             AuthNavigator.openLogin(this, getString(R.string.staff_admin_required));
             return;
         }
-        binding.toolbar.setTitle(R.string.student_management_title);
-        binding.toolbar.setNavigationOnClickListener(
+        binding.toolbar.getRoot().setTitle(R.string.student_management_title);
+        binding.toolbar.getRoot().setNavigationIcon(R.drawable.ic_arrow_back);
+        binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
+        binding.toolbar.getRoot().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_notifications) {
+                NavHostFragment.findNavController(this).navigate(R.id.adminNotifications);
+                return true;
+            }
+            return false;
+        });
         binding.studentList.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new StudentManagementAdapter(new StudentManagementAdapter.Listener() {
             @Override
@@ -89,28 +95,14 @@ public final class StudentManagementFragment extends Fragment {
             }
         });
         binding.studentList.setAdapter(adapter);
-        ArrayAdapter<CharSequence> filterAdapter = ArrayAdapter.createFromResource(
-                requireContext(), R.array.student_status_filters,
-                android.R.layout.simple_spinner_item);
-        filterAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.studentStatusFilter.setAdapter(filterAdapter);
-        binding.studentStatusFilter.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id
-                    ) {
-                        statusFilter = parent.getItemAtPosition(position).toString();
-                        renderStudents();
-                    }
-
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
-                    }
-                });
+        binding.studentStatusFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            int checkedId = checkedIds.get(0);
+            statusFilter = checkedId == R.id.student_filter_active
+                    ? "Active"
+                    : checkedId == R.id.student_filter_inactive ? "Inactive" : "All";
+            renderStudents();
+        });
         binding.studentSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence value, int start, int count, int after) {

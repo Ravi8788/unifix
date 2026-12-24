@@ -3,17 +3,27 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingStart="@dimen/screen_horizontal_padding"
-    android:paddingEnd="@dimen/screen_horizontal_padding">
+    android:background="@color/background"
+    android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/section_toolbar"
         android:layout_width="match_parent"
         android:layout_height="@dimen/toolbar_height"
-        android:background="@color/surface"
+        android:background="@color/dark_brand_navy"
         android:minHeight="@dimen/touch_target_minimum"
-        app:titleTextAppearance="@style/TextAppearance.UniFix.Title" />
+        android:theme="@style/ThemeOverlay.UniFix.Toolbar"
+        app:navigationIconTint="@color/on_primary"
+        app:titleTextColor="@color/on_primary"
+        app:titleTextAppearance="@style/TextAppearance.UniFix.Toolbar" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_horizontal_padding"
+        android:paddingEnd="@dimen/screen_horizontal_padding">
 
     <ProgressBar
         android:id="@+id/section_progress"
@@ -70,7 +80,7 @@
                 android:layout_weight="1"
                 android:clipToPadding="false"
                 android:paddingTop="@dimen/space_2"
-                android:paddingBottom="@dimen/space_2" />
+                android:paddingBottom="@dimen/list_bottom_padding" />
         </LinearLayout>
 
         <ScrollView
@@ -92,6 +102,18 @@
                     android:layout_height="wrap_content"
                     android:text="@string/lost_found_your_lost_item"
                     android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.UniFix.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/space_4">
 
                 <ImageView
                     android:id="@+id/match_lost_photo"
@@ -125,6 +147,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_1"
                     android:textAppearance="@style/TextAppearance.UniFix.Body" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="match_parent"
@@ -132,6 +156,18 @@
                     android:layout_marginTop="@dimen/space_3"
                     android:text="@string/lost_found_possible_match_found_item"
                     android:textAppearance="@style/TextAppearance.UniFix.Heading" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.UniFix.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_2">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/space_4">
 
                 <ImageView
                     android:id="@+id/match_found_photo"
@@ -165,6 +201,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_1"
                     android:textAppearance="@style/TextAppearance.UniFix.Body" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/match_status"
@@ -202,12 +240,17 @@
             android:fillViewport="true"
             android:visibility="gone">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.UniFix.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2">
+
+                <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingTop="@dimen/space_2"
-                android:paddingBottom="@dimen/space_4">
+                android:padding="@dimen/space_4">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/claim_item_name"
@@ -304,7 +347,8 @@
                     android:textAppearance="@style/TextAppearance.UniFix.Body"
                     android:textColor="@color/success"
                     android:visibility="gone" />
-            </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </ScrollView>
 
         <ScrollView
@@ -314,12 +358,17 @@
             android:fillViewport="true"
             android:visibility="gone">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.UniFix.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2">
+
+                <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingTop="@dimen/space_2"
-                android:paddingBottom="@dimen/space_4">
+                android:padding="@dimen/space_4">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/request_item_name"
@@ -421,7 +470,9 @@
                     android:accessibilityLiveRegion="polite"
                     android:textAppearance="@style/TextAppearance.UniFix.Body"
                     android:visibility="gone" />
-            </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </ScrollView>
     </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

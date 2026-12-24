@@ -1,26 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.textview.MaterialTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/priority_label"
     android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/space_2"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-
-    <View
-        android:id="@+id/priority_dot"
-        android:layout_width="@dimen/space_2"
-        android:layout_height="@dimen/space_2"
-        android:background="@drawable/bg_priority_dot" />
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/priority_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/space_2"
-        android:background="@drawable/bg_status_badge"
-        android:minHeight="@dimen/status_badge_height"
-        android:paddingStart="@dimen/space_2"
-        android:paddingEnd="@dimen/space_2"
-        android:text="@string/priority_medium"
-        android:textAppearance="@style/TextAppearance.UniFix.Caption" />
-</LinearLayout>
+    android:layout_height="@dimen/status_badge_height"
+    android:background="@drawable/bg_status_badge"
+    android:gravity="center"
+    android:minWidth="76dp"
+    android:paddingStart="@dimen/space_3"
+    android:paddingEnd="@dimen/space_3"
+    android:text="@string/priority_medium"
+    android:textAppearance="@style/TextAppearance.UniFix.Chip" />

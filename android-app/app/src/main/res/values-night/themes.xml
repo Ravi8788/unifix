@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.UniFix" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:statusBarColor">@color/dark_brand_navy</item>
+    </style>
+    <style name="Theme.UniFix.Starting" parent="Theme.SplashScreen">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
