@@ -9,6 +9,7 @@ import android.widget.EditText;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
@@ -85,6 +86,13 @@ public final class ProfileFragment extends Fragment {
                 });
         binding.saveProfileButton.setOnClickListener(ignored -> saveProfile());
         binding.logoutButton.setOnClickListener(ignored -> logout());
+        binding.adminQrLoginButton.setOnClickListener(ignored -> {
+            User current = UserSession.getCurrentUser();
+            if (current != null && User.ROLE_ADMIN.equals(current.getRole())) {
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_adminProfile_to_adminQrLogin);
+            }
+        });
         binding.themeToggleGroup.check(themeButtonId(
                 ThemePreferences.getMode(requireContext())));
         binding.themeToggleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -142,6 +150,8 @@ public final class ProfileFragment extends Fragment {
                 }
                 binding.profileName.setText(user.getName());
                 binding.profileRole.setText(roleLabel(user.getRole()));
+                binding.adminQrLoginButton.setVisibility(
+                        User.ROLE_ADMIN.equals(user.getRole()) ? View.VISIBLE : View.GONE);
                 binding.profileInitials.setText(initials(user.getName()));
                 String rollNumber = user.getRollNumber() == null
                         || user.getRollNumber().isEmpty()

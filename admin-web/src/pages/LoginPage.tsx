@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import QrLoginPanel from "../components/auth/QrLoginPanel";
 import Button from "../components/ui/Button";
 import { useAuth } from "../context/AuthContext";
 
@@ -69,6 +70,7 @@ export default function LoginPage() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authMethod, setAuthMethod] = useState<"email" | "qr">("email");
 
   if (status === "authorized") return <Navigate replace to="/" />;
   if (status === "unauthorized" || status === "missingProfile"
@@ -164,6 +166,35 @@ export default function LoginPage() {
             Sign in to the admin portal
           </p>
 
+          <div
+            aria-label="Admin sign-in method"
+            className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+            role="tablist"
+          >
+            {(["email", "qr"] as const).map((method) => (
+              <button
+                aria-selected={authMethod === method}
+                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  authMethod === method
+                    ? "bg-white text-navy shadow-sm"
+                    : "text-secondary hover:text-navy"
+                }`}
+                id={`login-method-${method}`}
+                key={method}
+                onClick={() => {
+                  setAuthMethod(method);
+                  setErrorMessage(null);
+                }}
+                role="tab"
+                type="button"
+              >
+                {method === "email" ? "Email" : "QR code"}
+              </button>
+            ))}
+          </div>
+
+          {authMethod === "email" ? (
+            <div aria-labelledby="login-method-email" role="tabpanel">
           <form className="mt-7 space-y-5" noValidate onSubmit={submit}>
             <div>
               <label className="auth-label mb-2 block text-sm font-semibold text-navy" htmlFor="admin-email">
@@ -297,6 +328,15 @@ export default function LoginPage() {
           <p className="auth-footnote mt-6 text-center text-xs leading-5 text-secondary">
             Access is limited to authorized, active UniFix administrators.
           </p>
+            </div>
+          ) : (
+            <div aria-labelledby="login-method-qr" role="tabpanel">
+              <QrLoginPanel />
+              <p className="auth-footnote mt-5 text-center text-xs leading-5 text-secondary">
+                QR sign-in requires an active UniFix administrator account and the UniFix Android app.
+              </p>
+            </div>
+          )}
         </div>
       </section>
     </main>

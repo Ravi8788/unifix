@@ -64,7 +64,14 @@
         android:id="@+id/adminProfile"
         android:name="com.unifix.fragments.ProfileFragment"
         android:label="@string/nav_profile">
+        <action
+            android:id="@+id/action_adminProfile_to_adminQrLogin"
+            app:destination="@id/adminQrLogin" />
     </fragment>
+    <fragment
+        android:id="@+id/adminQrLogin"
+        android:name="com.unifix.fragments.AdminQrLoginFragment"
+        android:label="@string/qr_login_title" />
     <fragment
         android:id="@+id/staffManagement"
         android:name="com.unifix.fragments.StaffManagementFragment"

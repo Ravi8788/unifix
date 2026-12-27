@@ -74,6 +74,17 @@ After Netlify assigns the site hostname, add that hostname under Firebase Authen
 
 Firebase web configuration is public client configuration and is embedded in the browser bundle. `netlify.toml` omits only those six `VITE_FIREBASE_*` config-variable names from Netlify's secret-value scan; secret scanning remains enabled for all other values. Do not mark passwords, service-account credentials, or private keys as public or add them to this allowlist.
 
+### Optional admin QR sign-in on Netlify
+
+The repository config builds from `admin-web/`, publishes `dist/`, and bundles functions from `admin-web/netlify/functions/` on Node.js 22. The web client calls same-origin `/.netlify/functions/qr-session-*` endpoints. Before a Netlify deploy, set these values in the Netlify site dashboard (Production and any preview contexts that will be used):
+
+- `FIREBASE_DATABASE_URL`: the existing project's exact Realtime Database URL.
+- `FIREBASE_SERVICE_ACCOUNT`: service-account JSON, entered only in Netlify's server environment as the user-provided secret. Do not add it to `.env`, a source file, a `VITE_` variable, or chat.
+
+The functions reject QR approvals unless the Firebase ID token belongs to an active `admin` profile. The RTDB rules deny client read/write access to the function-only session and rate-limit paths. Review and publish the local `firebase/database.rules.json` changes yourself before enabling QR login against a live database; no rules or hosting deployment has been run from this workspace.
+
+After Netlify assigns the site's HTTPS hostname, set `qrLoginFunctionsBaseUrl=https://<site-host>/.netlify/functions` in the ignored `android-app/local.properties`, then rebuild/install the Android app. The property is local and must not be committed. Deploy the site through Netlify so its configured functions directory is included; the Vite production bundle alone does not include the functions. No Netlify deployment or live token exchange has been tested.
+
 ## Firebase
 
 The Firebase project `unifix-da87c` and Android app registration already exist. Email/Password Authentication is enabled per user confirmation. Android and web use the same project and Realtime Database; do not create another project/app or add Firestore.

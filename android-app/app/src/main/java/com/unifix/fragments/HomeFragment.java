@@ -165,7 +165,7 @@ public final class HomeFragment extends Fragment {
                 new ComplaintRepository.ComplaintListener() {
                     @Override
                     public void onChanged(@NonNull List<Complaint> complaints) {
-                        if (!isAdded() || binding == null) {
+                        if (!isCurrentStudent(user.getUid())) {
                             return;
                         }
                         binding.dashboardProgress.setVisibility(View.GONE);
@@ -189,7 +189,7 @@ public final class HomeFragment extends Fragment {
 
                     @Override
                     public void onError(@NonNull com.google.firebase.database.DatabaseError error) {
-                        if (!isAdded() || binding == null) {
+                        if (!isCurrentStudent(user.getUid())) {
                             return;
                         }
                         binding.dashboardProgress.setVisibility(View.GONE);
@@ -198,6 +198,13 @@ public final class HomeFragment extends Fragment {
                         binding.dashboardRetryButton.setVisibility(View.VISIBLE);
                     }
                 });
+    }
+
+    private boolean isCurrentStudent(@NonNull String expectedUid) {
+        User current = UserSession.getCurrentUser();
+        return isAdded() && binding != null && current != null
+                && User.ROLE_STUDENT.equals(current.getRole())
+                && expectedUid.equals(current.getUid());
     }
 
     private void observeNotifications() {

@@ -418,3 +418,19 @@ Web write actions (for example status changes, assignments, notifications and se
 | Live Firebase, rules publication, deployment, app-data clearing, or push | **NOT RUN** — production and existing app data were left untouched. |
 
 Phase 11 remains in progress pending the final phone UI check and any authorized live-account validation. Phase 12 deployment has not started.
+
+## Complaint isolation, icon, and Admin QR login — current request
+
+| Check | Result |
+| --- | --- |
+| Complaint receipt write-path review | **PASS** — Android and Web receipt handlers update Lost & Found/custody/history and intended notifications, not complaints or student complaint indexes. Existing list reads are UID-indexed; new ownership/type and stale-session guards are in place. |
+| Actual cross-account complaint data reproduction and wrong-record paths | **NOT TESTED** — no production database access or records were used; no incorrect paths can be identified from local code alone. |
+| Icon asset integrity | **PASS** — Android launcher and Web Apple touch icon files are byte-identical to the existing `design/unifix-symbol.png`; no redraw/crop was applied. |
+| Android JDK 17 build, lint, unit tests | **PASS** — `assembleDebug lintDebug testDebugUnitTest`; full JDK `javac` and `jlink` verified; 12 tests, 0 failures/errors. |
+| Web lint, typecheck, tests, production build | **PASS** — all commands passed; 4 matching tests and 8 QR/session-rules tests passed. Vite emitted the existing large-bundle advisory (722 kB minified JS). |
+| Firebase static configuration/rules validation | **PASS** — 14 checks, 0 failures. QR sessions and rate-limit paths are locally explicitly denied to clients. |
+| QR UI local browser smoke check | **PASS (limited)** — Email is initially selected and QR tab renders; without deployed Netlify Functions the local QR request correctly reports the service unavailable. |
+| QR success/reject/expiry/reuse/wrong-code/unauthorized unit scenarios | **PASS (unit only)** — covered by injected fake Auth/RTDB tests, including student/inactive-admin denial and a single custom-token delivery under concurrent polling. |
+| Netlify deployed function exchange and real Firebase role checks | **NOT TESTED** — no Netlify secrets/site URL are configured and no deployment was run. |
+| Android phone install, scan, approval, app restart, Logcat | **NOT TESTED** — phone not connected; install deferred until user connects it. |
+| Rules publication, production records, app-data clearing | **NOT RUN** — local rules only; no live data was read or changed. |

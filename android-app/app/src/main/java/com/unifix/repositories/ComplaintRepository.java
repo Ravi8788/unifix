@@ -2,6 +2,8 @@ package com.unifix.repositories;
 
 import androidx.annotation.NonNull;
 
+import android.util.Log;
+
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
@@ -24,6 +26,7 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class ComplaintRepository {
+    private static final String TAG = "ComplaintRepository";
     public interface ComplaintListener {
         void onChanged(@NonNull List<Complaint> complaints);
 
@@ -302,8 +305,17 @@ public final class ComplaintRepository {
                         @Override
                         public void onDataChange(@NonNull DataSnapshot childSnapshot) {
                             Complaint complaint = childSnapshot.getValue(Complaint.class);
-                            if (complaint == null) {
+                            if (complaint == null || !isOwnedStudentComplaint(
+                                    id, uid, complaint)) {
                                 values.remove(id);
+                                String path = "complaints/" + id;
+                                Log.e(TAG, "Ignoring invalid student complaint reference at "
+                                        + "studentComplaints/" + uid + "/" + id
+                                        + " (record path " + path + ").");
+                                listener.onError(DatabaseError.fromException(
+                                        new IllegalStateException(
+                                                "Invalid complaint record at " + path
+                                                        + " for student " + uid + ".")));
                             } else {
                                 values.put(id, complaint);
                             }
@@ -339,6 +351,26 @@ public final class ComplaintRepository {
             references.clear();
             values.clear();
         };
+    }
+
+    static boolean isOwnedStudentComplaint(
+            @NonNull String complaintId,
+            @NonNull String studentUid,
+            @NonNull Complaint complaint
+    ) {
+        if (!complaintId.equals(complaint.getComplaintId())
+                || !studentUid.equals(complaint.getStudentId())
+                || complaint.getTitle() == null || complaint.getTitle().trim().isEmpty()) {
+            return false;
+        }
+        String status = complaint.getStatus();
+        return Complaint.STATUS_SUBMITTED.equals(status)
+                || Complaint.STATUS_UNDER_REVIEW.equals(status)
+                || Complaint.STATUS_ASSIGNED.equals(status)
+                || Complaint.STATUS_IN_PROGRESS.equals(status)
+                || Complaint.STATUS_RESOLVED.equals(status)
+                || Complaint.STATUS_CLOSED.equals(status)
+                || Complaint.STATUS_REJECTED.equals(status);
     }
 
     public Subscription observeStaffAssignments(

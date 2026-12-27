@@ -10,18 +10,23 @@ flowchart TB
     WEB["Admin web\nReact + TypeScript"]
     AUTH["Firebase Authentication"]
     RTDB["Firebase Realtime Database\nDeny-by-default rules"]
-    HOST["Firebase Hosting\nadmin-web/dist"]
+    HOST["Web hosting\nadmin-web/dist"]
+    NETLIFY["Netlify Functions\nFirebase Admin SDK"]
     EMU["Local Emulator Suite\nAuth + Database + Hosting"]
     AND --> AUTH
     AND --> RTDB
     WEB --> AUTH
     WEB --> RTDB
+    WEB --> NETLIFY
+    AND --> NETLIFY
+    NETLIFY --> AUTH
+    NETLIFY --> RTDB
     HOST -. serves .-> WEB
     EMU -. local development .-> AUTH
     EMU -. local development .-> RTDB
 ```
 
-**Explicit exclusions:** Firebase Storage, Cloud Firestore, Cloud Functions requiring billing, paid services, and alternate file-storage providers. Photos are compressed JPEGs encoded as Base64 under per-record `images/` and `imageThumbs/` RTDB paths, written atomically with their complaint or Lost & Found record. Rules deny reads at those collection parents and authorize each photo by ownership, assignment, role, and category privacy.
+**Explicit exclusions:** Firebase Storage, Cloud Firestore, Firebase Cloud Functions, and alternate file-storage providers. The optional admin web QR sign-in uses Netlify Functions only to issue a short-lived Firebase custom token; the Firebase Admin SDK credentials stay in Netlify's server environment. Photos are compressed JPEGs encoded as Base64 under per-record `images/` and `imageThumbs/` RTDB paths, written atomically with their complaint or Lost & Found record. Rules deny reads at those collection parents and authorize each photo by ownership, assignment, role, and category privacy.
 
 ## Technology
 
@@ -32,6 +37,7 @@ flowchart TB
 | Firebase web packages | Scoped `@firebase/app`, `@firebase/auth`, `@firebase/database` modules |
 | Database | Firebase Realtime Database JSON tree and security rules |
 | Hosting | Firebase Hosting, static output `admin-web/dist`, SPA fallback |
+| Admin QR sign-in | Netlify Functions + server-only Firebase Admin SDK; no credentials in the browser or RTDB |
 | Local tests | Firebase Auth and Realtime Database emulators; rule tests use the RTDB emulator REST API |
 
 ## Complaint lifecycle

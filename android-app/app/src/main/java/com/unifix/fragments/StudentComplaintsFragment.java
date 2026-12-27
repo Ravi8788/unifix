@@ -248,6 +248,10 @@ public final class StudentComplaintsFragment extends Fragment {
         if (subscription != null) {
             subscription.close();
         }
+        complaints.clear();
+        if (adapter != null) {
+            adapter.submitList(new ArrayList<>());
+        }
         binding.listProgress.setVisibility(View.VISIBLE);
         binding.listMessage.setVisibility(View.GONE);
         binding.retryButton.setVisibility(View.GONE);
@@ -256,10 +260,12 @@ public final class StudentComplaintsFragment extends Fragment {
                 new ComplaintRepository.ComplaintListener() {
                     @Override
                     public void onChanged(@NonNull List<Complaint> result) {
-                        if (!isAdded() || binding == null) {
+                        if (!isCurrentStudent(user.getUid())) {
                             return;
                         }
                         binding.listProgress.setVisibility(View.GONE);
+                        binding.listMessage.setVisibility(View.GONE);
+                        binding.retryButton.setVisibility(View.GONE);
                         complaints.clear();
                         complaints.addAll(result);
                         render();
@@ -269,7 +275,7 @@ public final class StudentComplaintsFragment extends Fragment {
                     public void onError(
                             @NonNull com.google.firebase.database.DatabaseError error
                     ) {
-                        if (!isAdded() || binding == null) {
+                        if (!isCurrentStudent(user.getUid())) {
                             return;
                         }
                         binding.listProgress.setVisibility(View.GONE);
@@ -278,6 +284,13 @@ public final class StudentComplaintsFragment extends Fragment {
                         binding.retryButton.setVisibility(View.VISIBLE);
                     }
                 });
+    }
+
+    private boolean isCurrentStudent(@NonNull String expectedUid) {
+        User current = UserSession.getCurrentUser();
+        return isAdded() && binding != null && current != null
+                && User.ROLE_STUDENT.equals(current.getRole())
+                && expectedUid.equals(current.getUid());
     }
 
     private void render() {
@@ -441,6 +454,7 @@ public final class StudentComplaintsFragment extends Fragment {
             subscription.close();
             subscription = null;
         }
+        complaints.clear();
         if (filterDialog != null) {
             filterDialog.dismiss();
             filterDialog = null;

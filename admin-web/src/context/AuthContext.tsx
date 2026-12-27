@@ -1,6 +1,7 @@
 import {
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInWithCustomToken as firebaseSignInWithCustomToken,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   type User as FirebaseUser,
@@ -28,6 +29,7 @@ type AuthContextValue = {
   profile: User | null;
   errorMessage: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithCustomToken: (token: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   retryProfile: () => Promise<void>;
@@ -171,6 +173,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithCustomToken = useCallback(async (token: string) => {
+    unauthorizedSignOut.current = false;
+    setErrorMessage(null);
+    setProfile(null);
+    setStatus("loading");
+    try {
+      await firebaseSignInWithCustomToken(auth, token);
+    } catch (error) {
+      if (!auth.currentUser) setStatus("signedOut");
+      throw new Error(authErrorMessage(error), { cause: error });
+    }
+  }, []);
+
   const requestPasswordReset = useCallback(async (email: string) => {
     try {
       await sendPasswordResetEmail(auth, email.trim());
@@ -201,8 +216,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadAdminProfile]);
 
   const value = useMemo(
-    () => ({ status, profile, errorMessage, signIn, requestPasswordReset, signOut, retryProfile }),
-    [status, profile, errorMessage, signIn, requestPasswordReset, signOut, retryProfile],
+    () => ({
+      status,
+      profile,
+      errorMessage,
+      signIn,
+      signInWithCustomToken,
+      requestPasswordReset,
+      signOut,
+      retryProfile,
+    }),
+    [status, profile, errorMessage, signIn, signInWithCustomToken,
+      requestPasswordReset, signOut, retryProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

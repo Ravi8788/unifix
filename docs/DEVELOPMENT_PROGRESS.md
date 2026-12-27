@@ -325,3 +325,12 @@ Complete role-based and visual UI smoke tests with authorized test accounts befo
 - [x] Reproduced the Profile screen retaining Home as the selected bottom tab. `MainActivity` now lets Material apply the checked state when synchronizing a destination-driven selection.
 - [x] JDK 17 `assembleDebug lintDebug testDebugUnitTest` passed; 6 unit tests passed with no failures or errors. The updated APK was installed with `adb install -r`.
 - [ ] Final on-device confirmation of the Profile highlight and bottom-nav label visibility is **NOT TESTED**. The phone switched to an active-call screen during the final check, so further interaction stopped. No database writes, app-data clearing, deployment, or push occurred.
+
+## Complaint isolation, app artwork, and admin QR sign-in
+
+- [x] Complaint receipt code was traced in Android and Web: it updates Lost & Found custody/history and intended notifications, not complaint paths. Student complaint lists are UID-indexed; added ownership/type validation and guards against callbacks from a stale signed-in account. No production records were read, so a specific malformed record/path and two-student live reproduction remain **NOT TESTED**.
+- [x] Reused the existing `design/unifix-symbol.png` unchanged because the requested `design/unifix-icons/` directory is absent. Android launcher and Web Apple touch icon copies have the same SHA-256 as the source; full splash/login branding remains unchanged.
+- [x] Added the optional Admin Web QR sign-in with Netlify Functions, in-memory browser secret, one-time custom-token exchange, active-admin verification, Android scanner/approval UI, explicit client-deny RTDB paths, and protocol tests. Tests cover session hashes, approval, reject, wrong code, expiry, reuse, student/inactive admin denial, and simultaneous poll exchange.
+- [x] Android JDK 17 `assembleDebug lintDebug testDebugUnitTest` passed; 12 unit tests, 0 failures/errors. `javac` and full JDK `jlink` are present.
+- [x] Web `npm run lint`, `npm test`, and `npm run build` passed; web tests include 4 matching tests and 8 QR/rules tests. Firebase static validation passed 14/14.
+- [ ] Phone installation/scanner interaction and two-student/admin live complaint isolation are **NOT TESTED**; no phone was connected. Netlify function deployment, live Firebase token exchange, production rules publication, and production data inspection are **NOT TESTED**. Set the documented Netlify secrets and Android local URL yourself; no deployment, rule publication, or data changes were made.

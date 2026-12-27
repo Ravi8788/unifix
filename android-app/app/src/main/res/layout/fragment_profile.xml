@@ -121,6 +121,15 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/admin_qr_login_button"
+                    style="@style/Widget.UniFix.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:text="@string/qr_login_scan_action"
+                    android:visibility="gone" />
+
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.UniFix.Card"
                     android:layout_width="match_parent"

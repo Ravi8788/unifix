@@ -15,6 +15,7 @@ UniFix is a campus issue reporting and resolution system with student, administr
 - Photos: one required JPEG photo per complaint and found report; lost reports may include one. Use Android camera/gallery pickers, resize to a 1,024px longest side, compress to about 150 KB (reject above 200 KB), and store Base64 under `images/` in Realtime Database. Never put image data in public records. Firebase Storage remains excluded.
 - Preserve the existing package `com.unifix`, Gradle configuration, theme, components, layouts, and Firebase configuration. Android and web use project `unifix-da87c`.
 - No deployment or billing change without explicit approval.
+- Admin Web may offer a second QR sign-in using short-lived Netlify Functions and Firebase Admin custom tokens; Android approval requires a current active-admin Firebase session. Tokens, passwords, ID tokens, and refresh tokens are never placed in RTDB or QR content.
 
 ## Roles and identity
 
