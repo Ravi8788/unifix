@@ -134,6 +134,7 @@ export default function LostFoundPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [activeTab, setActiveTab] = useState<TabId>("found");
   const [search, setSearch] = useState("");
+  const [claimStatusFilter, setClaimStatusFilter] = useState("all");
   const [busy, setBusy] = useState(false);
 
   const [selectedFound, setSelectedFound] = useState<FoundItem | null>(null);
@@ -323,10 +324,16 @@ export default function LostFoundPage() {
   }, [foundLookup, lostLookup, matches, search]);
   const visibleClaims = useMemo(() => {
     const needle = normalize(search);
-    return claimRows.filter((claim) => !needle || normalize(
-      `${claim.foundItemId} ${claim.claimantUid} ${claim.status} ${foundLookup.get(claim.foundItemId)?.name ?? ""}`,
-    ).includes(needle));
-  }, [claimRows, foundLookup, search]);
+    return claimRows.filter((claim) => (claimStatusFilter === "all"
+      || claim.status === claimStatusFilter) && (!needle || normalize(
+        `${claim.foundItemId} ${claim.claimantUid} ${claim.status} ${foundLookup.get(claim.foundItemId)?.name ?? ""}`,
+      ).includes(needle)));
+  }, [claimRows, claimStatusFilter, foundLookup, search]);
+  const selectedMatchClaims = selectedMatch
+    ? (claimsByItem[selectedMatch.foundItemId] ?? []).filter(
+      (claim) => claim.matchId === selectedMatch.matchId,
+    )
+    : [];
 
   function retryData() {
     setRefreshKey((current) => current + 1);
@@ -783,6 +790,21 @@ export default function LostFoundPage() {
           <div className="border-b border-border px-4 py-4 sm:px-5">
             <h2 className="font-semibold text-navy">Ownership claims</h2>
             <p className="mt-1 text-sm text-secondary">Private evidence is visible only to authorized administrators and the claimant.</p>
+            <label className="mt-3 block max-w-xs space-y-1 text-sm font-medium text-navy">
+              Filter by status
+              <select
+                className="w-full rounded-lg border border-border bg-white p-2"
+                onChange={(event) => setClaimStatusFilter(event.target.value)}
+                value={claimStatusFilter}
+              >
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="more_evidence">Verification required</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
           </div>
           {claimsError ? (
             <ErrorState description={claimsError} onRetry={retryData} title="Claims unavailable" />
@@ -867,7 +889,7 @@ export default function LostFoundPage() {
         footer={
           <>
             <Button disabled={busy} onClick={() => setSelectedFound(null)} variant="secondary">Close</Button>
-            {selectedFound && foundDetails && selectedFound.custodyStatus !== "received"
+            {selectedFound && foundDetails && selectedFound.custodyStatus === "pending_handover"
               && selectedFound.status !== "returned" && (
                 <Button
                   disabled={busy}
@@ -880,7 +902,8 @@ export default function LostFoundPage() {
                   Confirm Item Received
                 </Button>
               )}
-            {selectedFound && foundDetails?.winnerUid && selectedFound.custodyStatus === "received"
+            {selectedFound && foundDetails?.winnerUid
+              && selectedFound.custodyStatus === "reserved"
               && selectedFound.status !== "returned" && (
                 <Button
                   disabled={busy}
@@ -914,7 +937,11 @@ export default function LostFoundPage() {
                 <p><strong>Found:</strong> {formatTime(selectedFound.foundAt)}</p>
                 <p><strong>Public description:</strong> {selectedFound.description}</p>
                 <p><strong>Status:</strong> {formatStatus(selectedFound.status)}</p>
-                <p><strong>Handover:</strong> {selectedFound.custodyStatus === "received" ? "Received by Admin" : "Awaiting Handover"}</p>
+                <p><strong>Custody:</strong> {selectedFound.custodyStatus === "reserved"
+                  ? "Reserved for the approved claimant"
+                  : selectedFound.custodyStatus === "returned" ? "Returned"
+                    : selectedFound.custodyStatus === "received"
+                      ? "Received by Admin" : "Awaiting Handover"}</p>
                 <p><strong>Reporter:</strong> {foundDetails.reporter?.name ?? selectedFound.reporterId}{foundDetails.reporter?.email ? ` · ${foundDetails.reporter.email}` : ""}</p>
                 {foundDetails.custody && (
                   <>
@@ -988,7 +1015,7 @@ export default function LostFoundPage() {
                 ) : null}
               </>
             )}
-            {selectedClaimIsWinner && selectedClaimFound?.custodyStatus === "received"
+            {selectedClaimIsWinner && selectedClaimFound?.custodyStatus === "reserved"
               && selectedClaimFound.status !== "returned" && selectedClaim && (
                 <Button
                   disabled={busy}
@@ -1014,6 +1041,31 @@ export default function LostFoundPage() {
                 <p><strong>Status:</strong> {formatStatus(selectedClaim.status)} · submitted {formatTime(selectedClaim.createdAt)}</p>
                 <p className="break-words"><strong>Private evidence:</strong> {selectedClaim.evidence}</p>
                 {selectedClaim.additionalEvidence && <p className="break-words"><strong>Additional evidence:</strong> {selectedClaim.additionalEvidence}</p>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <figure>
+                    <figcaption className="mb-1 font-semibold">Lost report photo</figcaption>
+                    {claimDetails.lostPhotoData ? (
+                      <img
+                        alt="Lost report item"
+                        className="max-h-48 w-full rounded-lg border border-border bg-slate-50 object-contain"
+                        src={`data:image/jpeg;base64,${claimDetails.lostPhotoData}`}
+                      />
+                    ) : <p className="text-secondary">No photo was saved.</p>}
+                  </figure>
+                  <figure>
+                    <figcaption className="mb-1 font-semibold">Found item photo</figcaption>
+                    {claimDetails.foundPhotoData ? (
+                      <img
+                        alt="Found item"
+                        className="max-h-48 w-full rounded-lg border border-border bg-slate-50 object-contain"
+                        src={`data:image/jpeg;base64,${claimDetails.foundPhotoData}`}
+                      />
+                    ) : <p className="text-secondary">No photo was saved.</p>}
+                  </figure>
+                </div>
+                {claimDetails.photoError && (
+                  <p className="text-error" role="status">{claimDetails.photoError}</p>
+                )}
                 {selectedClaim.adminRequest && <p className="break-words"><strong>Last evidence request:</strong> {selectedClaim.adminRequest}</p>}
                 <div>
                   <strong>Verification request history</strong>
@@ -1036,7 +1088,11 @@ export default function LostFoundPage() {
                   )}
                 </div>
                 {selectedClaim.rejectionReason && <p className="break-words"><strong>Rejection reason:</strong> {selectedClaim.rejectionReason}</p>}
-                <p><strong>Custody:</strong> {selectedClaimFound?.custodyStatus === "received" ? "Received by Admin" : "Awaiting Handover"}</p>
+                <p><strong>Custody:</strong> {selectedClaimFound?.custodyStatus === "reserved"
+                  ? "Reserved for the approved claimant"
+                  : selectedClaimFound?.custodyStatus === "returned" ? "Returned"
+                    : selectedClaimFound?.custodyStatus === "received"
+                      ? "Received by Admin" : "Awaiting Handover"}</p>
                 {claimDetails.custody?.storageLocation && <p><strong>Storage:</strong> {claimDetails.custody.storageLocation}</p>}
                 {claimDetails.linkedLostItem && (
                   <p><strong>Linked Lost report:</strong> {claimDetails.linkedLostItem.name} · {claimDetails.linkedLostItem.reference ?? claimDetails.linkedLostItem.itemId} · {formatStatus(claimDetails.linkedLostItem.status)}</p>
@@ -1095,8 +1151,8 @@ export default function LostFoundPage() {
       >
         {selectedMatch && (
           <div className="space-y-2 text-sm leading-6">
-            <p><strong>Lost:</strong> {lostLookup.get(selectedMatch.lostItemId)?.name ?? selectedMatch.lostItemId}</p>
-            <p><strong>Found:</strong> {foundLookup.get(selectedMatch.foundItemId)?.name ?? selectedMatch.foundItemId}</p>
+            <p><strong>Lost report:</strong> {lostLookup.get(selectedMatch.lostItemId)?.reference ?? "Reference unavailable"} · {lostLookup.get(selectedMatch.lostItemId)?.name ?? "Report unavailable"}</p>
+            <p><strong>Found item:</strong> {foundLookup.get(selectedMatch.foundItemId)?.reference ?? "Reference unavailable"} · {foundLookup.get(selectedMatch.foundItemId)?.name ?? "Item unavailable"}</p>
             <p><strong>Status:</strong> {formatStatus(selectedMatch.status)}</p>
             <p><strong>Score:</strong> {selectedMatch.score === undefined ? "Unavailable for this legacy match" : `${selectedMatch.score}/100`}</p>
             {selectedMatch.reasons && (
@@ -1106,6 +1162,11 @@ export default function LostFoundPage() {
             )}
             <p><strong>Created:</strong> {formatTime(selectedMatch.createdAt)}</p>
             <p className="text-secondary">A match is a possible lead, not proof of ownership. Physical verification requires a separate claim decision.</p>
+            {selectedMatch.status === "verified" && selectedMatchClaims.length === 0 && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                Waiting for the student to submit an ownership claim.
+              </p>
+            )}
           </div>
         )}
       </Dialog>

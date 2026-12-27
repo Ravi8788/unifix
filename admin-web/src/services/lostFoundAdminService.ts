@@ -20,7 +20,7 @@ import {
 
 export type ItemStatus = "open" | "matched" | "returned";
 export type MatchStatus = "possible" | "under_review" | "verified" | "rejected" | "returned";
-export type ClaimStatus = "pending" | "more_evidence" | "approved" | "rejected";
+export type ClaimStatus = "pending" | "more_evidence" | "approved" | "rejected" | "completed";
 
 export type LostFoundItem = {
   itemId: string;
@@ -33,7 +33,7 @@ export type LostFoundItem = {
   status: ItemStatus;
   createdAt: number;
   reference?: string;
-  custodyStatus?: "pending_handover" | "received";
+  custodyStatus?: "pending_handover" | "received" | "reserved" | "returned";
   lostAt?: number;
   foundAt?: number;
 };
@@ -64,6 +64,9 @@ export type ClaimRecord = {
   rejectionReason?: string;
   adminRequest?: string;
   additionalEvidence?: string;
+  approvedAt?: number;
+  rejectedAt?: number;
+  completedAt?: number;
 };
 
 export type VerificationRequest = {
@@ -71,11 +74,12 @@ export type VerificationRequest = {
   foundItemId: string;
   claimantUid: string;
   message: string;
-  status: "pending" | "responded";
+  status: "pending" | "responded" | "closed";
   createdAt: number;
   createdBy: string;
   response?: string;
   respondedAt?: number;
+  closedAt?: number;
 };
 
 export type ItemCategory = {
@@ -139,6 +143,9 @@ export type ClaimDetails = {
   match: MatchRecord | null;
   otherClaims: ClaimRecord[];
   verificationRequests: VerificationRequest[];
+  lostPhotoData: string | null;
+  foundPhotoData: string | null;
+  photoError: string | null;
 };
 
 export type ReturnContext = {
@@ -203,7 +210,8 @@ function parseItem(snapshot: DataSnapshot, kind: "lost" | "found"): LostFoundIte
     record.lostAt = eventTime;
   } else {
     record.foundAt = eventTime;
-    if (data.custodyStatus === "pending_handover" || data.custodyStatus === "received") {
+    if (data.custodyStatus === "pending_handover" || data.custodyStatus === "received"
+      || data.custodyStatus === "reserved" || data.custodyStatus === "returned") {
       record.custodyStatus = data.custodyStatus;
     }
   }
@@ -275,7 +283,7 @@ function parseClaim(snapshot: DataSnapshot, foundItemId: string): ClaimRecord {
   const createdAt = numberValue(data.createdAt);
   if (!claimantUid || !evidence || !createdAt
     || (status !== "pending" && status !== "more_evidence"
-      && status !== "approved" && status !== "rejected")) {
+      && status !== "approved" && status !== "rejected" && status !== "completed")) {
     throw new Error(`Invalid claim record at ${path}.`);
   }
   const claim: ClaimRecord = { foundItemId, claimantUid, evidence, status, createdAt };
@@ -284,6 +292,10 @@ function parseClaim(snapshot: DataSnapshot, foundItemId: string): ClaimRecord {
   ] as const;
   for (const field of optionalFields) {
     const value = stringValue(data[field]);
+    if (value !== undefined) claim[field] = value;
+  }
+  for (const field of ["approvedAt", "rejectedAt", "completedAt"] as const) {
+    const value = numberValue(data[field]);
     if (value !== undefined) claim[field] = value;
   }
   return claim;
@@ -304,7 +316,7 @@ function parseVerificationRequest(
   const createdBy = stringValue(data.createdBy);
   if (!requestId || requestId !== snapshot.key || foundItemId !== claim.foundItemId
     || claimantUid !== claim.claimantUid || !message || !createdAt || !createdBy
-    || (status !== "pending" && status !== "responded")) {
+    || (status !== "pending" && status !== "responded" && status !== "closed")) {
     throw new Error(`Invalid verification request at ${path}.`);
   }
   const request: VerificationRequest = {
@@ -312,8 +324,10 @@ function parseVerificationRequest(
   };
   const response = stringValue(data.response);
   const respondedAt = numberValue(data.respondedAt);
+  const closedAt = numberValue(data.closedAt);
   if (response !== undefined) request.response = response;
   if (respondedAt !== undefined) request.respondedAt = respondedAt;
+  if (closedAt !== undefined) request.closedAt = closedAt;
   if (status === "responded" && (!response || !respondedAt)) {
     throw new Error(`Incomplete verification response at ${path}.`);
   }
@@ -440,6 +454,21 @@ function setNotification(
   message: string,
 ) {
   updates[`notifications/${uid}/${id}`] = notification(id, type, relatedRecordId, message);
+}
+
+async function closeOpenVerificationRequests(
+  claimantUid: string,
+  foundItemId: string,
+  updates: Record<string, unknown>,
+): Promise<void> {
+  const snapshot = await get(ref(database, `verificationRequests/${claimantUid}`));
+  snapshot.forEach((child) => {
+    if (child.child("foundItemId").val() === foundItemId
+      && child.child("status").val() === "pending" && child.key) {
+      updates[`verificationRequests/${claimantUid}/${child.key}/status`] = "closed";
+      updates[`verificationRequests/${claimantUid}/${child.key}/closedAt`] = serverTimestamp();
+    }
+  });
 }
 
 async function ensureOnline(): Promise<void> {
@@ -693,6 +722,17 @@ export async function getClaimDetails(claim: ClaimRecord): Promise<ClaimDetails>
   const linkedLostItem = linkedSnapshot?.exists()
     ? parseItem(linkedSnapshot, "lost") as LostItem
     : null;
+  const photoReads = await Promise.allSettled([
+    linkedLostId
+      ? get(ref(database, `images/lostItems/${linkedLostId}`))
+      : Promise.resolve(null),
+    get(ref(database, `images/foundItems/${claim.foundItemId}`)),
+  ]);
+  const photoData = photoReads.map((result) => {
+    if (result.status === "rejected") return null;
+    const snapshot = result.value;
+    return snapshot?.exists() ? stringValue(snapshot.child("data").val()) ?? null : null;
+  });
   return {
     claimant: parseUser(claimantSnapshot),
     custody: parseCustody(custodySnapshot),
@@ -704,6 +744,11 @@ export async function getClaimDetails(claim: ClaimRecord): Promise<ClaimDetails>
     verificationRequests: verificationRequests.sort(
       (left, right) => left.createdAt - right.createdAt,
     ),
+    lostPhotoData: photoData[0] ?? null,
+    foundPhotoData: photoData[1] ?? null,
+    photoError: photoReads.some((result) => result.status === "rejected")
+      ? "One or more report photos could not be loaded."
+      : null,
   };
 }
 
@@ -944,10 +989,19 @@ export async function requestClaimEvidence(
 }
 
 export async function rejectClaim(claim: ClaimRecord, reason: string): Promise<void> {
+  await ensureActiveAdmin();
+  const currentClaim = await get(ref(
+    database, `claims/${claim.foundItemId}/${claim.claimantUid}`,
+  ));
+  const currentStatus = stringValue(currentClaim.child("status").val());
+  if (!currentClaim.exists() || (currentStatus !== "pending" && currentStatus !== "more_evidence")) {
+    throw new Error("database/claim-no-longer-reviewable");
+  }
   const notificationId = `claim_rejected_${claim.foundItemId}_${claim.claimantUid}`;
   const updates: Record<string, unknown> = {
     [`claims/${claim.foundItemId}/${claim.claimantUid}/status`]: "rejected",
     [`claims/${claim.foundItemId}/${claim.claimantUid}/rejectionReason`]: reason.trim(),
+    [`claims/${claim.foundItemId}/${claim.claimantUid}/rejectedAt`]: serverTimestamp(),
   };
   setNotification(
     updates,
@@ -957,11 +1011,44 @@ export async function rejectClaim(claim: ClaimRecord, reason: string): Promise<v
     claim.foundItemId,
     "The ownership claim was rejected. Open Verification Requests for details.",
   );
+  await closeOpenVerificationRequests(claim.claimantUid, claim.foundItemId, updates);
   await commit(updates);
 }
 
 export async function approveClaim(claim: ClaimRecord): Promise<void> {
   await ensureActiveAdmin();
+  const [claimSnapshot, foundSnapshot, winnerSnapshot] = await Promise.all([
+    get(ref(database, `claims/${claim.foundItemId}/${claim.claimantUid}`)),
+    get(ref(database, `foundItems/${claim.foundItemId}`)),
+    get(ref(database, `claimWinners/${claim.foundItemId}`)),
+  ]);
+  const currentStatus = stringValue(claimSnapshot.child("status").val());
+  const found = foundSnapshot.exists()
+    ? parseItem(foundSnapshot, "found") as FoundItem
+    : null;
+  if (!found || !claimSnapshot.exists()
+    || (currentStatus !== "pending" && currentStatus !== "more_evidence")
+    || found.status === "returned" || found.custodyStatus !== "received"
+    || winnerSnapshot.exists()) {
+    throw new Error("database/claim-no-longer-eligible");
+  }
+  const matchId = stringValue(claimSnapshot.child("matchId").val());
+  const lostItemId = stringValue(claimSnapshot.child("lostItemId").val());
+  if (matchId) {
+    const matchSnapshot = await get(ref(database, `itemMatches/${matchId}`));
+    const match = matchSnapshot.exists() ? parseMatch(matchSnapshot) : null;
+    const linkedLostId = lostItemId ?? match?.lostItemId;
+    const lostSnapshot = linkedLostId
+      ? await get(ref(database, `lostItems/${linkedLostId}`))
+      : null;
+    if (!match || match.foundItemId !== claim.foundItemId
+      || !["possible", "under_review", "verified"].includes(match.status)
+      || !lostSnapshot?.exists()
+      || stringValue(lostSnapshot.child("reporterId").val()) !== claim.claimantUid
+      || match.lostItemId !== linkedLostId) {
+      throw new Error("database/claim-match-ineligible");
+    }
+  }
   const settingsSnapshot = await get(ref(database, "settings/lostFound"));
   const settingsData: unknown = settingsSnapshot.val();
   const officeLocation = isRecord(settingsData)
@@ -973,7 +1060,9 @@ export async function approveClaim(claim: ClaimRecord): Promise<void> {
   const notificationId = `claim_approved_${claim.foundItemId}_${claim.claimantUid}`;
   const updates: Record<string, unknown> = {
     [`claims/${claim.foundItemId}/${claim.claimantUid}/status`]: "approved",
+    [`claims/${claim.foundItemId}/${claim.claimantUid}/approvedAt`]: serverTimestamp(),
     [`claimWinners/${claim.foundItemId}`]: claim.claimantUid,
+    [`foundItems/${claim.foundItemId}/custodyStatus`]: "reserved",
   };
   setNotification(
     updates,
@@ -996,8 +1085,22 @@ export async function confirmItemReturned(input: {
   matchId?: string;
 }): Promise<void> {
   const { foundItem, claimantUid, adminUid } = input;
+  await ensureActiveAdmin();
+  const [foundSnapshot, winnerSnapshot, claimsSnapshot] = await Promise.all([
+    get(ref(database, `foundItems/${foundItem.itemId}`)),
+    get(ref(database, `claimWinners/${foundItem.itemId}`)),
+    get(ref(database, `claims/${foundItem.itemId}`)),
+  ]);
+  if (!foundSnapshot.exists() || foundSnapshot.child("status").val() === "returned"
+    || foundSnapshot.child("custodyStatus").val() !== "reserved"
+    || winnerSnapshot.val() !== claimantUid
+    || claimsSnapshot.child(claimantUid).child("status").val() !== "approved") {
+    throw new Error("database/return-no-longer-eligible");
+  }
+  if (auth.currentUser?.uid !== adminUid) throw new Error("database/permission-denied");
   const updates: Record<string, unknown> = {
     [`foundItems/${foundItem.itemId}/status`]: "returned",
+    [`foundItems/${foundItem.itemId}/custodyStatus`]: "returned",
     [`custody/${foundItem.itemId}/returnedAt`]: serverTimestamp(),
     [`custody/${foundItem.itemId}/returnedBy`]: adminUid,
     [`custody/${foundItem.itemId}/claimantUid`]: claimantUid,
@@ -1007,7 +1110,34 @@ export async function confirmItemReturned(input: {
       actorUid: adminUid,
       createdAt: serverTimestamp(),
     },
+    [`claims/${foundItem.itemId}/${claimantUid}/status`]: "completed",
+    [`claims/${foundItem.itemId}/${claimantUid}/completedAt`]: serverTimestamp(),
   };
+  const claimUids: string[] = [];
+  claimsSnapshot.forEach((child) => {
+    if (child.key) claimUids.push(child.key);
+  });
+  for (const otherUid of claimUids) {
+    if (otherUid === claimantUid) continue;
+    const otherClaim = claimsSnapshot.child(otherUid);
+    const status = stringValue(otherClaim.child("status").val());
+    if (status === "pending" || status === "more_evidence") {
+      updates[`claims/${foundItem.itemId}/${otherUid}/status`] = "rejected";
+      updates[`claims/${foundItem.itemId}/${otherUid}/rejectionReason`] =
+        "The item was returned to another verified claimant.";
+      updates[`claims/${foundItem.itemId}/${otherUid}/rejectedAt`] = serverTimestamp();
+      setNotification(
+        updates,
+        otherUid,
+        `claim_rejected_${foundItem.itemId}_${otherUid}`,
+        "claim_rejected",
+        foundItem.itemId,
+        "This item was returned to another verified claimant.",
+      );
+    }
+    await closeOpenVerificationRequests(otherUid, foundItem.itemId, updates);
+  }
+  await closeOpenVerificationRequests(claimantUid, foundItem.itemId, updates);
   if (input.lostItemId) {
     updates[`lostItems/${input.lostItemId}/status`] = "returned";
   }

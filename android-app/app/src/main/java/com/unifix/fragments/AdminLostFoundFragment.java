@@ -1,6 +1,8 @@
 package com.unifix.fragments;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -10,7 +12,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ArrayAdapter;
+import android.util.Base64;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -87,6 +94,7 @@ public final class AdminLostFoundFragment extends Fragment {
     private ValueEventListener appConfigListener;
     private String adminUid;
     private String searchText = "";
+    private String claimStatusFilter = "";
     private int matchThreshold = 50;
     private int selectedTab = TAB_FOUND;
     private boolean adminActionInProgress;
@@ -128,6 +136,24 @@ public final class AdminLostFoundFragment extends Fragment {
         binding.adminLfList.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new LostFoundSectionAdapter(this::openRow);
         binding.adminLfList.setAdapter(adapter);
+        String[] claimFilterLabels = {
+                getString(R.string.admin_lf_claim_filter_all),
+                getString(R.string.admin_lf_claim_filter_pending),
+                getString(R.string.admin_lf_claim_filter_more_evidence),
+                getString(R.string.admin_lf_claim_filter_approved),
+                getString(R.string.admin_lf_claim_filter_rejected),
+                getString(R.string.admin_lf_claim_filter_completed)
+        };
+        String[] claimFilterStatuses = {
+                "", "pending", "more_evidence", "approved", "rejected", "completed"
+        };
+        binding.adminLfClaimFilter.setAdapter(new ArrayAdapter<>(
+                requireContext(), R.layout.item_lost_found_dropdown, claimFilterLabels));
+        binding.adminLfClaimFilter.setText(claimFilterLabels[0], false);
+        binding.adminLfClaimFilter.setOnItemClickListener((parent, selected, position, id) -> {
+            claimStatusFilter = claimFilterStatuses[position];
+            if (selectedTab == TAB_CLAIMS) loadClaims();
+        });
         binding.adminLfTabs.addTab(binding.adminLfTabs.newTab()
                 .setText(R.string.admin_lf_lost_tab));
         binding.adminLfTabs.addTab(binding.adminLfTabs.newTab()
@@ -310,6 +336,8 @@ public final class AdminLostFoundFragment extends Fragment {
         clearError();
         binding.adminLfRefreshMatches.setVisibility(
                 selectedTab == TAB_MATCHES ? View.VISIBLE : View.GONE);
+        binding.adminLfClaimFilterLayout.setVisibility(
+                selectedTab == TAB_CLAIMS ? View.VISIBLE : View.GONE);
         binding.adminLfProgress.setVisibility(View.VISIBLE);
         binding.adminLfSearchLayout.setVisibility(
                 selectedTab == TAB_SETTINGS ? View.GONE : View.VISIBLE);
@@ -523,6 +551,8 @@ public final class AdminLostFoundFragment extends Fragment {
                 loadCatalogLabels(() -> {
                     allRows.clear();
                     for (AdminClaim claim : claims) {
+                        if (!claimStatusFilter.isEmpty()
+                                && !claimStatusFilter.equals(claim.status)) continue;
                         allRows.add(new SectionRow(
                                 claim.key(),
                                 displayName(claim.item),
@@ -658,6 +688,24 @@ public final class AdminLostFoundFragment extends Fragment {
     private void showExistingMatchDetails(@NonNull DataSnapshot match) {
         String matchId = match.getKey();
         if (isBlank(matchId)) return;
+        repository.getClaims(value(match, "foundItemId")).addOnCompleteListener(
+                requireActivity(), claimsTask -> {
+                    if (!isCurrentView()) return;
+                    if (!claimsTask.isSuccessful() || claimsTask.getResult() == null) {
+                        showError(claimsTask.getException(),
+                                "claims/" + value(match, "foundItemId"));
+                        return;
+                    }
+                    renderExistingMatchDetails(match, claimsTask.getResult());
+                });
+    }
+
+    private void renderExistingMatchDetails(
+            @NonNull DataSnapshot match,
+            @NonNull DataSnapshot matchClaims
+    ) {
+        String matchId = match.getKey();
+        if (isBlank(matchId)) return;
         String status = value(match, "status");
         LostFoundItem lost = lostById.get(value(match, "lostItemId"));
         LostFoundItem found = foundById.get(value(match, "foundItemId"));
@@ -666,9 +714,30 @@ public final class AdminLostFoundFragment extends Fragment {
                 ? getString(R.string.admin_lf_match_score, ((Number) scoreValue).intValue())
                 : getString(R.string.admin_lf_match_score_unavailable);
         String message = getString(R.string.admin_lf_existing_match_details,
-                lost == null ? value(match, "lostItemId") : displayName(lost),
-                found == null ? value(match, "foundItemId") : displayName(found),
-                status, matchId, score, matchReasons(match));
+                lost == null ? getString(R.string.admin_lf_reference_unavailable)
+                        : labelOr(lost.getReference(),
+                                getString(R.string.admin_lf_reference_unavailable))
+                                + " · " + displayName(lost),
+                found == null ? getString(R.string.admin_lf_reference_unavailable)
+                        : labelOr(found.getReference(),
+                                getString(R.string.admin_lf_reference_unavailable))
+                                + " · " + displayName(found),
+                status, score, matchReasons(match));
+        if ("verified".equals(status)) {
+            boolean hasClaim = false;
+            for (DataSnapshot claim : matchClaims.getChildren()) {
+                String claimMatchId = value(claim, "matchId");
+                String claimStatus = value(claim, "status");
+                if (matchId.equals(claimMatchId)
+                        && ("pending".equals(claimStatus)
+                                || "more_evidence".equals(claimStatus)
+                                || "approved".equals(claimStatus))) {
+                    hasClaim = true;
+                    break;
+                }
+            }
+            if (!hasClaim) message += "\n\nWaiting for the student to submit an ownership claim.";
+        }
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.admin_lf_review_match)
                 .setMessage(message)
@@ -803,9 +872,13 @@ public final class AdminLostFoundFragment extends Fragment {
         text.append("\nFound: ").append(formatTime(itemEventTime(item)));
         text.append("\nStatus: ").append(labelOr(item.getStatus(), "—"));
         text.append("\n").append(getString(R.string.admin_lf_custody_status,
-                "received".equals(item.getCustodyStatus())
-                        ? getString(R.string.admin_lf_custody_received)
-                        : getString(R.string.admin_lf_custody_pending)));
+                "reserved".equals(item.getCustodyStatus())
+                        ? "Reserved for the approved claimant"
+                        : "returned".equals(item.getCustodyStatus())
+                                ? "Returned to the claimant"
+                                : "received".equals(item.getCustodyStatus())
+                                        ? getString(R.string.admin_lf_custody_received)
+                                        : getString(R.string.admin_lf_custody_pending)));
         text.append("\n").append(getString(R.string.admin_lf_found_reporter,
                 reporterLabel(reporter, item.getReporterId())));
         if (custody.exists()) {
@@ -1026,10 +1099,26 @@ public final class AdminLostFoundFragment extends Fragment {
             String message = claimDetailsMessage(
                     claim, claimant, custody, history, otherClaims, winner, linked, match,
                     verificationRequests);
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(displayName(claim.item))
-                    .setMessage(message)
-                    .setNegativeButton(R.string.admin_lf_cancel, null);
+            String linkedLostId = linked != null && linked.exists()
+                    ? claim.lostItemId : match == null ? null : value(match, "lostItemId");
+            Task<DataSnapshot> lostPhotoTask = isBlank(linkedLostId)
+                    ? Tasks.forResult(null) : catalogRepository.getImage("lostItems", linkedLostId);
+            Task<DataSnapshot> foundPhotoTask =
+                    catalogRepository.getImage("foundItems", claim.item.getItemId());
+            Tasks.whenAll(lostPhotoTask, foundPhotoTask)
+                    .addOnCompleteListener(requireActivity(), photoResult -> {
+                if (!isCurrentView()) return;
+                if (!photoResult.isSuccessful()) {
+                    showError(photoResult.getException(),
+                            "images/lostItems and images/foundItems for claim comparison");
+                    return;
+                }
+                View detailsView = claimDetailsView(
+                        message, lostPhotoTask.getResult(), foundPhotoTask.getResult());
+                MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(displayName(claim.item))
+                        .setView(detailsView)
+                        .setNegativeButton(R.string.admin_lf_cancel, null);
             boolean actionable = ("pending".equals(claim.status)
                     || "more_evidence".equals(claim.status)) && !winner.exists();
             boolean custodyReceived = "received".equals(claim.item.getCustodyStatus());
@@ -1054,7 +1143,69 @@ public final class AdminLostFoundFragment extends Fragment {
                 }
             });
             dialog.show();
+            });
         });
+    }
+
+    private View claimDetailsView(
+            String message,
+            @Nullable DataSnapshot lostPhoto,
+            @Nullable DataSnapshot foundPhoto
+    ) {
+        ScrollView scroll = new ScrollView(requireContext());
+        LinearLayout content = new LinearLayout(requireContext());
+        content.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        content.setPadding(padding, padding, padding, padding);
+        TextView summary = new TextView(requireContext());
+        summary.setText(message);
+        content.addView(summary);
+        addClaimPhoto(content, "Lost report photo", lostPhoto);
+        addClaimPhoto(content, "Found item photo", foundPhoto);
+        scroll.addView(content);
+        return scroll;
+    }
+
+    private void addClaimPhoto(
+            LinearLayout content,
+            String label,
+            @Nullable DataSnapshot imageSnapshot
+    ) {
+        TextView title = new TextView(requireContext());
+        title.setText(label);
+        title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+        title.setPadding(0, (int) (16 * getResources().getDisplayMetrics().density), 0, 0);
+        content.addView(title);
+        String encoded = imageSnapshot == null || !imageSnapshot.exists()
+                ? null : value(imageSnapshot, "data");
+        if (isBlank(encoded)) {
+            TextView missing = new TextView(requireContext());
+            missing.setText("No photo was saved.");
+            content.addView(missing);
+            return;
+        }
+        try {
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bitmap == null) {
+                TextView error = new TextView(requireContext());
+                error.setText("The saved photo could not be displayed.");
+                content.addView(error);
+                return;
+            }
+            ImageView image = new ImageView(requireContext());
+            image.setImageBitmap(bitmap);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setContentDescription(label);
+            int height = (int) (220 * getResources().getDisplayMetrics().density);
+            content.addView(image, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, height));
+        } catch (IllegalArgumentException error) {
+            android.util.Log.e(TAG, "Invalid Base64 claim comparison photo.", error);
+            TextView invalid = new TextView(requireContext());
+            invalid.setText("The saved photo data is invalid.");
+            content.addView(invalid);
+        }
     }
 
     private String claimDetailsMessage(
@@ -1549,6 +1700,7 @@ public final class AdminLostFoundFragment extends Fragment {
             if ("more_evidence".equals(status)) return "More evidence needed";
             if ("approved".equals(status)) return "Ownership verified";
             if ("rejected".equals(status)) return "Rejected";
+            if ("completed".equals(status)) return "Completed";
             return labelOr(status, "Unknown");
         }
     }

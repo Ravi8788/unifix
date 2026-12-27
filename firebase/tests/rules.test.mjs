@@ -1338,6 +1338,18 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       ),
     },
   });
+  await expectDenied("PUT", "userMatches/student_1/lost_1_found_1", {
+    uid: "student_2",
+    body: false,
+  });
+  await expectAllowed("PUT", "userMatches/student_1/lost_1_found_1", {
+    uid: "student_1",
+    body: false,
+  });
+  await expectDenied("PUT", "userMatches/student_1/lost_1_found_1", {
+    uid: "student_1",
+    body: true,
+  });
   await expectDenied("PUT", "itemMatches/lost_1_found_1_missing_score", {
     uid: "admin_1",
     body: {
@@ -1400,6 +1412,55 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       ),
     },
   });
+  await expectAllowed("PATCH", "", {
+    uid: "admin_1",
+    body: {
+      "itemMatches/lost_2_found_1/status": "under_review",
+      "itemMatches/lost_2_found_1/updatedAt": now + 2,
+    },
+  });
+  await expectAllowed("PATCH", "", {
+    uid: "admin_1",
+    body: {
+      "itemMatches/lost_2_found_1/status": "verified",
+      "itemMatches/lost_2_found_1/updatedAt": now + 3,
+    },
+  });
+
+  await expectAllowed("PUT", "lostItems/lost_3", {
+    uid: "student_3",
+    body: {
+      ...lost,
+      itemId: "lost_3",
+      reference: "LF-2026-LMNOPQ",
+      reporterId: "student_3",
+    },
+  });
+  const thirdMatchId = "lost_3_found_1";
+  await expectAllowed("PATCH", "", {
+    uid: "admin_1",
+    body: {
+      [`itemMatches/${thirdMatchId}`]: {
+        ...match,
+        matchId: thirdMatchId,
+        lostItemId: "lost_3",
+      },
+      [`userMatches/student_1/${thirdMatchId}`]: true,
+      [`userMatches/student_3/${thirdMatchId}`]: true,
+      "notifications/student_1/match_found_lost_3_found_1": notification(
+        "match_found_lost_3_found_1",
+        "match_found",
+        now + 1,
+        thirdMatchId,
+      ),
+      "notifications/student_3/match_found_lost_3_found_1": notification(
+        "match_found_lost_3_found_1",
+        "match_found",
+        now + 1,
+        thirdMatchId,
+      ),
+    },
+  });
 
   const claim = {
     evidence: "The serial number ends in 4281 and the initials are on the battery cover.",
@@ -1446,7 +1507,8 @@ test("Lost & Found reports and private claim evidence follow current catalog and
     body: {
       "claims/found_1/student_3": {
         ...claim,
-        matchId: "lost_1_found_1",
+        lostItemId: "lost_3",
+        matchId: thirdMatchId,
         createdAt: now + 1,
       },
       "myClaims/student_3/found_1": true,
@@ -1626,7 +1688,9 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       uid: "admin_1",
       body: {
         "claims/found_1/student_2/status": "approved",
+        "claims/found_1/student_2/approvedAt": now + 6,
         "claimWinners/found_1": "student_2",
+        "foundItems/found_1/custodyStatus": "reserved",
         "notifications/student_2/claim_approved_found_1_student_2": notification(
           "claim_approved_found_1_student_2", "claim_approved", now + 6, "found_1"),
       },
@@ -1635,7 +1699,9 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       uid: "admin_1",
       body: {
         "claims/found_1/student_3/status": "approved",
+        "claims/found_1/student_3/approvedAt": now + 6,
         "claimWinners/found_1": "student_3",
+        "foundItems/found_1/custodyStatus": "reserved",
         "notifications/student_3/claim_approved_found_1_student_3": notification(
           "claim_approved_found_1_student_3", "claim_approved", now + 6, "found_1"),
       },
@@ -1648,9 +1714,10 @@ test("Lost & Found reports and private claim evidence follow current catalog and
   );
   const winningUid = await expectAllowed("GET", "claimWinners/found_1", { uid: "admin_1" });
   assert.ok(winningUid === "student_2" || winningUid === "student_3");
-  const winningLostId = winningUid === "student_2" ? "lost_2" : "lost_1";
+  const otherUid = winningUid === "student_2" ? "student_3" : "student_2";
+  const winningLostId = winningUid === "student_2" ? "lost_2" : "lost_3";
   const winningMatchId = `${winningLostId}_found_1`;
-  const lostReporterUid = winningLostId === "lost_1" ? "student_1" : "student_2";
+  const lostReporterUid = winningUid;
   const returnNotifications = {
     [`notifications/${winningUid}/item_returned_found_1_${winningUid}`]: notification(
       `item_returned_found_1_${winningUid}`,
@@ -1669,29 +1736,45 @@ test("Lost & Found reports and private claim evidence follow current catalog and
       "found_1",
     );
   }
-  await expectAllowed("PATCH", "", {
-    uid: "admin_1",
-    body: {
-      "foundItems/found_1/status": "returned",
-      [`lostItems/${winningLostId}/status`]: "returned",
-      [`itemMatches/${winningMatchId}/status`]: "returned",
-      [`itemMatches/${winningMatchId}/updatedAt`]: now + 7,
-      "custody/found_1/returnedAt": now + 7,
-      "custody/found_1/returnedBy": "admin_1",
-      "custody/found_1/claimantUid": winningUid,
-      "custody/found_1/returnNotes": "",
-      "custodyHistory/found_1/returned": {
-        action: "returned",
-        actorUid: "admin_1",
-        createdAt: now + 7,
-      },
-      ...returnNotifications,
+  const returnUpdates = {
+    "foundItems/found_1/status": "returned",
+    "foundItems/found_1/custodyStatus": "returned",
+    [`lostItems/${winningLostId}/status`]: "returned",
+    [`itemMatches/${winningMatchId}/status`]: "returned",
+    [`itemMatches/${winningMatchId}/updatedAt`]: now + 7,
+    "custody/found_1/returnedAt": now + 7,
+    "custody/found_1/returnedBy": "admin_1",
+    "custody/found_1/claimantUid": winningUid,
+    "custody/found_1/returnNotes": "",
+    "custodyHistory/found_1/returned": {
+      action: "returned",
+      actorUid: "admin_1",
+      createdAt: now + 7,
     },
-  });
+    [`claims/found_1/${winningUid}/status`]: "completed",
+    [`claims/found_1/${winningUid}/completedAt`]: now + 7,
+    [`claims/found_1/${otherUid}/status`]: "rejected",
+    [`claims/found_1/${otherUid}/rejectionReason`]:
+      "The item was returned to another verified claimant.",
+    [`claims/found_1/${otherUid}/rejectedAt`]: now + 7,
+    [`verificationRequests/student_2/request_2/status`]: "closed",
+    [`verificationRequests/student_2/request_2/closedAt`]: now + 7,
+    [`verificationRequests/student_3/request_1/status`]: "closed",
+    [`verificationRequests/student_3/request_1/closedAt`]: now + 7,
+    [`notifications/${otherUid}/claim_rejected_found_1_${otherUid}`]: notification(
+      `claim_rejected_found_1_${otherUid}`,
+      "claim_rejected",
+      now + 7,
+      "found_1",
+    ),
+    ...returnNotifications,
+  };
+  await expectAllowed("PATCH", "", { uid: "admin_1", body: returnUpdates });
   await expectDenied("PATCH", "", {
     uid: "admin_1",
     body: {
       "foundItems/found_1/status": "returned",
+      "foundItems/found_1/custodyStatus": "returned",
       [`lostItems/${winningLostId}/status`]: "returned",
       [`itemMatches/${winningMatchId}/status`]: "returned",
       [`itemMatches/${winningMatchId}/updatedAt`]: now + 8,

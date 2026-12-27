@@ -12,7 +12,7 @@
 | Phase 6 | Android admin dashboard, complaint operations, catalogs, and staff management | Implemented; UI smoke test pending |
 | Phase 7 | Maintenance staff assigned-work dashboard, work flow, and history | Implemented; automated gates pass, interactive UI smoke pending |
 | Phase 8 | Web admin dashboard, complaint table/details/workflow, management, and profile | Implemented; responsive build gates pass, live UI smoke pending |
-| Phase 9 | Lost & Found reporting, browse, matches, claims, and requests | Matching and repeatable verification history implemented across Android, Admin Web, and RTDB rules; automated gates pass; interactive review remains unverified |
+| Phase 9 | Lost & Found reporting, browse, matches, claims, and requests | Post-match claim workflow implemented across Android, Admin Web, and local RTDB rules; static/build gates pass; emulator and interactive workflow tests remain blocked |
 | Phase 10 | Notifications, closure, feedback, and reports | Implemented; automated notification/feedback tests pending final gate |
 | Phase 11 | Integration and final verification | In progress; automated Android, Web, and Firebase gates pass; final phone confirmation remains blocked |
 | Phase 12 | Deployment | Not started; no production deployment or rules publication performed |
@@ -137,6 +137,19 @@
 - [x] Android `assembleDebug` passed using JDK 17; the final APK installed with `adb install -r` and `MainActivity` remained running on `RZCY717AXGB` with no fatal Logcat entries. An earlier interactive log contained nonfatal FirebaseDatabase view/tag warnings; their source was not identified.
 - [ ] Admin screens/actions were not visually exercised; Android lint/unit tests were not part of this batch.
 - [ ] Firebase rules remain unpublished. Web admin implementation is Batch 4 and has not started.
+
+## Post-match ownership workflow — current implementation
+
+- [x] Root cause identified: Match Details did not pass the linked Found report ID to the claim form, and the form accepted only `open` Found reports; the matching workflow marks matched reports `matched`, so an otherwise verified match had no claim action. Verification Requests stays empty until an eligible claim exists and an admin appends a request.
+- [x] Student Match Details now loads linked report IDs, distinguishes match/claim/custody status, reports eligibility or the next action, supports a confirmed student-only dismissal, and uses fragment-lifecycle-safe completion callbacks for loading/error states.
+- [x] Claim submission collects structured text evidence, validates and blocks duplicate submissions, and keeps existing Browse claims working. Student claim details include evidence, request/response history, stored timestamps, and status.
+- [x] Android and Web admin claim review now include status filtering, linked report/match references, request history, photos, custody, approval reservation, rejection, and atomic return handling.
+- [x] Local RTDB rules enforce linked Lost-report ownership for matched claims, private claimant evidence, active-admin decisions, single-winner reservation, return closure, and student-only match dismissal. Rules remain local and unpublished.
+- [x] Android `assembleDebug`, `lintDebug`, and `testDebugUnitTest` passed with JDK 17; Admin Web typecheck, lint, 4 matching tests, and production build passed; Firebase static validation passed 14/14. The APK installed on connected device `RZCY717AXGB`.
+- [x] Rules test fixtures now use two claimant-owned Lost reports and include reservation, completion, competing-claim rejection, and verification-request closure. JavaScript syntax validation passed.
+- [ ] RTDB rules tests and claim/reject/two-admin/return E2E are **not verified**: no RTDB emulator is running, and Firebase CLI use is prohibited. No test-account credentials were supplied.
+- [ ] Phone UI, Logcat after launch, dark mode, restart/back navigation, offline behavior, browser console, and real cross-interface sync are **not run**. The app was installed but not launched to avoid reading live records with an unconfirmed account.
+- [ ] Do not publish rules, deploy Hosting, or exercise real records until separately authorized with test accounts.
 
 ## Campus-wide Lost & Found expansion — Batch 5: matching and verification history
 

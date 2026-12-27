@@ -117,6 +117,12 @@
     "matched",
     "returned"
   ],
+  "lostFoundCustodyStatuses": [
+    "pending_handover",
+    "received",
+    "reserved",
+    "returned"
+  ],
   "itemMatchStatuses": [
     "possible",
     "under_review",
@@ -131,9 +137,22 @@
     "rejected": [],
     "returned": []
   },
+  "claimStatuses": [
+    "pending",
+    "more_evidence",
+    "approved",
+    "rejected",
+    "completed"
+  ],
+  "claimDecisionTimestampFields": [
+    "approvedAt",
+    "rejectedAt",
+    "completedAt"
+  ],
   "verificationRequestStatuses": [
     "pending",
-    "responded"
+    "responded",
+    "closed"
   ],
   "verificationRequestFields": [
     "requestId",
@@ -144,7 +163,8 @@
     "createdAt",
     "createdBy",
     "response",
-    "respondedAt"
+    "respondedAt",
+    "closedAt"
   ],
   "notificationTypes": [
     "complaint_submitted",

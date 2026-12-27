@@ -322,13 +322,13 @@ public final class LostFoundDashboardFragment extends Fragment {
                         if ("possible".equals(status) || "under_review".equals(status)
                                 || "verified".equals(status)) activeMatches.add(match);
                     }
-                    countAvailableMatches(activeMatches, generation);
+                    countAvailableMatches(activeMatches, uid, generation);
                 }
             });
         });
     }
 
-    private void countAvailableMatches(List<DataSnapshot> matches, int generation) {
+    private void countAvailableMatches(List<DataSnapshot> matches, String uid, int generation) {
         if (matches.isEmpty()) {
             setCount(R.id.possible_matches_row, "0");
             finishCountLoad();
@@ -363,10 +363,15 @@ public final class LostFoundDashboardFragment extends Fragment {
                             : found.child("status").getValue(String.class);
                     String custodyStatus = found == null ? null
                             : found.child("custodyStatus").getValue(String.class);
+                    String lostOwner = lost == null ? null
+                            : lost.child("reporterId").getValue(String.class);
+                    String foundOwner = found == null ? null
+                            : found.child("reporterId").getValue(String.class);
                     if (lost != null && lost.exists() && found != null && found.exists()
                             && !"returned".equals(lostStatus)
                             && !"returned".equals(foundStatus)
-                            && "received".equals(custodyStatus)) count++;
+                            && "received".equals(custodyStatus)
+                            && (uid.equals(lostOwner) || uid.equals(foundOwner))) count++;
                 }
                 setCount(R.id.possible_matches_row, String.valueOf(count));
             }

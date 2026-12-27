@@ -211,6 +211,9 @@
         <action
             android:id="@+id/action_lostFoundMatchDetails_to_lostFoundClaimForm"
             app:destination="@id/lostFoundClaimForm" />
+        <action
+            android:id="@+id/action_lostFoundMatchDetails_to_lostFoundRequestDetails"
+            app:destination="@id/lostFoundRequestDetails" />
     </fragment>
     <fragment
         android:id="@+id/lostFoundClaimForm"

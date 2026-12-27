@@ -15,6 +15,8 @@ import com.unifix.services.FirebaseServices;
 import com.unifix.utils.LostFoundMatcher;
 
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public final class LostFoundAdminRepository {
@@ -60,6 +62,9 @@ public final class LostFoundAdminRepository {
         return FirebaseServices.database().getReference("lostItems").child(lostItemId).get();
     }
 
+    public Task<DataSnapshot> getFoundItem(String foundItemId) {
+        return FirebaseServices.database().getReference("foundItems").child(foundItemId).get();
+    }
     public Task<DataSnapshot> getMatch(String matchId) {
         return FirebaseServices.database().getReference("itemMatches").child(matchId).get();
     }
@@ -305,24 +310,119 @@ public final class LostFoundAdminRepository {
             @NonNull String claimantUid,
             @NonNull String reason
     ) {
-        Map<String, Object> updates = new HashMap<>();
-        updates.put("claims/" + foundItemId + "/" + claimantUid + "/status", "rejected");
-        updates.put("claims/" + foundItemId + "/" + claimantUid + "/rejectionReason",
-                reason.trim());
-        String notificationId = "claim_rejected_" + foundItemId + "_" + claimantUid;
-        updates.put("notifications/" + claimantUid + "/" + notificationId,
-                notification(notificationId, "claim_rejected", foundItemId,
-                        "The ownership claim was rejected. Open Verification Requests for details."));
-        return commitAdminUpdate(updates);
+        if (reason.trim().length() < 5 || reason.trim().length() > 500) {
+            return Tasks.forException(new IllegalArgumentException(
+                    "A rejection reason between 5 and 500 characters is required."));
+        }
+        return getVerificationRequests(claimantUid).continueWithTask(requestsTask -> {
+            if (!requestsTask.isSuccessful() || requestsTask.getResult() == null) {
+                throw requestsTask.getException() == null
+                        ? new IllegalStateException("Could not load verification history.")
+                        : requestsTask.getException();
+            }
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("claims/" + foundItemId + "/" + claimantUid + "/status", "rejected");
+            updates.put("claims/" + foundItemId + "/" + claimantUid + "/rejectionReason",
+                    reason.trim());
+            updates.put("claims/" + foundItemId + "/" + claimantUid + "/rejectedAt",
+                    ServerValue.TIMESTAMP);
+            String notificationId = "claim_rejected_" + foundItemId + "_" + claimantUid;
+            updates.put("notifications/" + claimantUid + "/" + notificationId,
+                    notification(notificationId, "claim_rejected", foundItemId,
+                            "The ownership claim was rejected. Open Verification Requests for details."));
+            for (DataSnapshot request : requestsTask.getResult().getChildren()) {
+                if (foundItemId.equals(request.child("foundItemId").getValue(String.class))
+                        && "pending".equals(request.child("status").getValue(String.class))
+                        && request.getKey() != null) {
+                    String path = "verificationRequests/" + claimantUid + "/"
+                            + request.getKey();
+                    updates.put(path + "/status", "closed");
+                    updates.put(path + "/closedAt", ServerValue.TIMESTAMP);
+                }
+            }
+            return commitAdminUpdate(updates);
+        });
     }
 
     public Task<Void> approveClaim(
             @NonNull String foundItemId,
             @NonNull String claimantUid
     ) {
-        return getSettings().continueWithTask(settingsTask -> {
-            if (!settingsTask.isSuccessful()) throw settingsTask.getException();
+        Task<DataSnapshot> claimTask = FirebaseServices.database().getReference("claims")
+                .child(foundItemId).child(claimantUid).get();
+        Task<DataSnapshot> foundTask = getFoundItem(foundItemId);
+        Task<DataSnapshot> winnerTask = getClaimWinner(foundItemId);
+        Task<DataSnapshot> settingsTask = getSettings();
+        return Tasks.whenAll(claimTask, foundTask, winnerTask, settingsTask)
+                .continueWithTask(eligibility -> {
+            if (!eligibility.isSuccessful()) throw eligibility.getException();
+            DataSnapshot claim = claimTask.getResult();
+            DataSnapshot found = foundTask.getResult();
+            DataSnapshot winner = winnerTask.getResult();
             DataSnapshot settings = settingsTask.getResult();
+            String claimStatus = claim.child("status").getValue(String.class);
+            if (!claim.exists() || !found.exists() || winner.exists()
+                    || !("pending".equals(claimStatus)
+                            || "more_evidence".equals(claimStatus))
+                    || !"received".equals(
+                            found.child("custodyStatus").getValue(String.class))
+                    || LostFoundItem.STATUS_RETURNED.equals(
+                            found.child("status").getValue(String.class))) {
+                throw new IllegalStateException("This claim is no longer eligible for approval.");
+            }
+            String matchId = claim.child("matchId").getValue(String.class);
+            String lostItemId = claim.child("lostItemId").getValue(String.class);
+            if (matchId == null || matchId.trim().isEmpty()) {
+                if (lostItemId != null && !lostItemId.trim().isEmpty()) {
+                    return getLostItem(lostItemId).continueWithTask(lostTask -> {
+                        if (!lostTask.isSuccessful()
+                                || !claimantUid.equals(lostTask.getResult()
+                                        .child("reporterId").getValue(String.class))) {
+                            throw new IllegalStateException(
+                                    "The linked Lost report is not owned by this claimant.");
+                        }
+                        return commitClaimApproval(foundItemId, claimantUid, settings);
+                    });
+                }
+                return commitClaimApproval(foundItemId, claimantUid, settings);
+            }
+            Task<DataSnapshot> matchTask = getMatch(matchId);
+            return matchTask.continueWithTask(matchResult -> {
+                if (!matchResult.isSuccessful() || matchResult.getResult() == null) {
+                    throw matchResult.getException() == null
+                            ? new IllegalStateException("The linked match could not be loaded.")
+                            : matchResult.getException();
+                }
+                DataSnapshot match = matchResult.getResult();
+                String linkedLostId = match.child("lostItemId").getValue(String.class);
+                String matchFoundId = match.child("foundItemId").getValue(String.class);
+                String matchStatus = match.child("status").getValue(String.class);
+                if (!foundItemId.equals(matchFoundId)
+                        || linkedLostId == null || linkedLostId.trim().isEmpty()
+                        || (lostItemId != null && !lostItemId.equals(linkedLostId))
+                        || !("possible".equals(matchStatus)
+                                || "under_review".equals(matchStatus)
+                                || "verified".equals(matchStatus))) {
+                    throw new IllegalStateException("The linked match is no longer eligible.");
+                }
+                return getLostItem(linkedLostId).continueWithTask(lostTask -> {
+                    if (!lostTask.isSuccessful() || lostTask.getResult() == null
+                            || !claimantUid.equals(lostTask.getResult()
+                                    .child("reporterId").getValue(String.class))) {
+                        throw new IllegalStateException(
+                                "The linked Lost report is not owned by this claimant.");
+                    }
+                    return commitClaimApproval(foundItemId, claimantUid, settings);
+                });
+            });
+        });
+    }
+
+    private Task<Void> commitClaimApproval(
+            String foundItemId,
+            String claimantUid,
+            DataSnapshot settings
+    ) {
             String officeLocation = settings == null ? null
                     : settings.child("officeLocation").getValue(String.class);
             String message = officeLocation == null || officeLocation.trim().isEmpty()
@@ -331,12 +431,14 @@ public final class LostFoundAdminRepository {
                             + officeLocation.trim() + ".";
             Map<String, Object> updates = new HashMap<>();
             updates.put("claims/" + foundItemId + "/" + claimantUid + "/status", "approved");
+            updates.put("claims/" + foundItemId + "/" + claimantUid + "/approvedAt",
+                    ServerValue.TIMESTAMP);
             updates.put("claimWinners/" + foundItemId, claimantUid);
+            updates.put("foundItems/" + foundItemId + "/custodyStatus", "reserved");
             String notificationId = "claim_approved_" + foundItemId + "_" + claimantUid;
             updates.put("notifications/" + claimantUid + "/" + notificationId,
                     notification(notificationId, "claim_approved", foundItemId, message));
             return commitAdminUpdate(updates);
-        });
     }
 
     public Task<Void> confirmReturned(
@@ -350,38 +452,126 @@ public final class LostFoundAdminRepository {
     ) {
         DatabaseReference root = FirebaseServices.database().getReference();
         String foundItemId = found.getItemId();
-        Map<String, Object> updates = new HashMap<>();
-        updates.put("foundItems/" + foundItemId + "/status", LostFoundItem.STATUS_RETURNED);
-        updates.put("custody/" + foundItemId + "/returnedAt", ServerValue.TIMESTAMP);
-        updates.put("custody/" + foundItemId + "/returnedBy", adminUid);
-        updates.put("custody/" + foundItemId + "/claimantUid", claimantUid);
-        updates.put("custody/" + foundItemId + "/returnNotes", returnNotes.trim());
-        updates.put("custodyHistory/" + foundItemId + "/returned",
-                history("returned", adminUid));
-        if (lostItemId != null && !lostItemId.trim().isEmpty()) {
-            updates.put("lostItems/" + lostItemId + "/status", LostFoundItem.STATUS_RETURNED);
+        FirebaseUser actor = FirebaseServices.auth().getCurrentUser();
+        if (actor == null || !adminUid.equals(actor.getUid())) {
+            return Tasks.forException(new IllegalStateException(
+                    "An authenticated administrator is required."));
         }
-        if (matchId != null && !matchId.trim().isEmpty()) {
-            updates.put("itemMatches/" + matchId + "/status", "returned");
-            updates.put("itemMatches/" + matchId + "/updatedAt", ServerValue.TIMESTAMP);
-        }
-        String claimantNotification = "item_returned_" + foundItemId + "_" + claimantUid;
-        updates.put("notifications/" + claimantUid + "/" + claimantNotification,
-                notification(claimantNotification, "item_returned", foundItemId,
-                        "Your claimed item was returned to you."));
-        String reporterUid = found.getReporterId();
-        String reporterNotification = "item_returned_" + foundItemId + "_" + reporterUid;
-        updates.put("notifications/" + reporterUid + "/" + reporterNotification,
-                notification(reporterNotification, "item_returned", foundItemId,
-                        "The found item was returned to its verified owner."));
-        if (lostReporterUid != null && !lostReporterUid.trim().isEmpty()) {
-            String lostReporterNotification =
-                    "item_returned_" + foundItemId + "_" + lostReporterUid;
-            updates.put("notifications/" + lostReporterUid + "/" + lostReporterNotification,
-                    notification(lostReporterNotification, "item_returned", foundItemId,
-                            "The item in your Lost report was returned to its verified owner."));
-        }
-        return commitAdminUpdate(updates);
+        Task<DataSnapshot> foundTask = root.child("foundItems").child(foundItemId).get();
+        Task<DataSnapshot> winnerTask = root.child("claimWinners").child(foundItemId).get();
+        Task<DataSnapshot> claimsTask = getClaims(foundItemId);
+        return Tasks.whenAll(foundTask, winnerTask, claimsTask).continueWithTask(read -> {
+            if (!read.isSuccessful()) throw read.getException();
+            DataSnapshot currentFound = foundTask.getResult();
+            DataSnapshot winner = winnerTask.getResult();
+            DataSnapshot allClaims = claimsTask.getResult();
+            DataSnapshot winningClaim = allClaims.child(claimantUid);
+            if (currentFound == null || !currentFound.exists()
+                    || LostFoundItem.STATUS_RETURNED.equals(
+                            currentFound.child("status").getValue(String.class))
+                    || !"reserved".equals(
+                            currentFound.child("custodyStatus").getValue(String.class))
+                    || winner == null || !claimantUid.equals(winner.getValue(String.class))
+                    || !"approved".equals(
+                            winningClaim.child("status").getValue(String.class))) {
+                throw new IllegalStateException("This item is no longer eligible for return.");
+            }
+            List<DataSnapshot> claimChildren = new ArrayList<>();
+            List<Task<DataSnapshot>> requestTasks = new ArrayList<>();
+            for (DataSnapshot child : allClaims.getChildren()) {
+                if (child.getKey() == null) continue;
+                claimChildren.add(child);
+                requestTasks.add(getVerificationRequests(child.getKey()));
+            }
+            return Tasks.whenAll(requestTasks.toArray(new Task<?>[0]))
+                    .continueWithTask(requestsLoaded -> {
+                        if (!requestsLoaded.isSuccessful()) {
+                            throw requestsLoaded.getException();
+                        }
+                        Map<String, Object> updates = new HashMap<>();
+                        updates.put("foundItems/" + foundItemId + "/status",
+                                LostFoundItem.STATUS_RETURNED);
+                        updates.put("foundItems/" + foundItemId + "/custodyStatus",
+                                "returned");
+                        updates.put("custody/" + foundItemId + "/returnedAt",
+                                ServerValue.TIMESTAMP);
+                        updates.put("custody/" + foundItemId + "/returnedBy", adminUid);
+                        updates.put("custody/" + foundItemId + "/claimantUid", claimantUid);
+                        updates.put("custody/" + foundItemId + "/returnNotes", returnNotes.trim());
+                        updates.put("custodyHistory/" + foundItemId + "/returned",
+                                history("returned", adminUid));
+                        updates.put("claims/" + foundItemId + "/" + claimantUid + "/status",
+                                "completed");
+                        updates.put("claims/" + foundItemId + "/" + claimantUid + "/completedAt",
+                                ServerValue.TIMESTAMP);
+                        if (lostItemId != null && !lostItemId.trim().isEmpty()) {
+                            updates.put("lostItems/" + lostItemId + "/status",
+                                    LostFoundItem.STATUS_RETURNED);
+                        }
+                        if (matchId != null && !matchId.trim().isEmpty()) {
+                            updates.put("itemMatches/" + matchId + "/status", "returned");
+                            updates.put("itemMatches/" + matchId + "/updatedAt",
+                                    ServerValue.TIMESTAMP);
+                        }
+                        for (int index = 0; index < claimChildren.size(); index++) {
+                            DataSnapshot other = claimChildren.get(index);
+                            String otherUid = other.getKey();
+                            if (otherUid == null) continue;
+                            if (!claimantUid.equals(otherUid)) {
+                                String status = other.child("status").getValue(String.class);
+                                if ("pending".equals(status) || "more_evidence".equals(status)) {
+                                    updates.put("claims/" + foundItemId + "/" + otherUid
+                                            + "/status", "rejected");
+                                    updates.put("claims/" + foundItemId + "/" + otherUid
+                                            + "/rejectionReason",
+                                            "The item was returned to another verified claimant.");
+                                    updates.put("claims/" + foundItemId + "/" + otherUid
+                                            + "/rejectedAt", ServerValue.TIMESTAMP);
+                                    String noticeId = "claim_rejected_" + foundItemId
+                                            + "_" + otherUid;
+                                    updates.put("notifications/" + otherUid + "/" + noticeId,
+                                            notification(noticeId, "claim_rejected", foundItemId,
+                                                    "This item was returned to another verified claimant."));
+                                }
+                            }
+                            DataSnapshot requests = requestTasks.get(index).getResult();
+                            if (requests == null) continue;
+                            for (DataSnapshot request : requests.getChildren()) {
+                                if (foundItemId.equals(request.child("foundItemId")
+                                                .getValue(String.class))
+                                        && "pending".equals(request.child("status")
+                                                .getValue(String.class))
+                                        && request.getKey() != null) {
+                                    String requestPath = "verificationRequests/" + otherUid
+                                            + "/" + request.getKey();
+                                    updates.put(requestPath + "/status", "closed");
+                                    updates.put(requestPath + "/closedAt", ServerValue.TIMESTAMP);
+                                }
+                            }
+                        }
+                        String claimantNotification =
+                                "item_returned_" + foundItemId + "_" + claimantUid;
+                        updates.put("notifications/" + claimantUid + "/" + claimantNotification,
+                                notification(claimantNotification, "item_returned", foundItemId,
+                                        "Your claimed item was returned to you."));
+                        String reporterUid = found.getReporterId();
+                        String reporterNotification =
+                                "item_returned_" + foundItemId + "_" + reporterUid;
+                        updates.put("notifications/" + reporterUid + "/" + reporterNotification,
+                                notification(reporterNotification, "item_returned", foundItemId,
+                                        "The found item was returned to its verified owner."));
+                        if (lostReporterUid != null && !lostReporterUid.trim().isEmpty()) {
+                            String lostReporterNotification =
+                                    "item_returned_" + foundItemId + "_" + lostReporterUid;
+                            updates.put("notifications/" + lostReporterUid + "/"
+                                            + lostReporterNotification,
+                                    notification(lostReporterNotification, "item_returned",
+                                            foundItemId,
+                                            "The item in your Lost report was returned to its verified owner."));
+                        }
+                        return commitAdminUpdate(updates);
+                    });
+        });
     }
 
     public Task<Void> saveSettings(
@@ -458,6 +648,10 @@ public final class LostFoundAdminRepository {
         history.put("actorUid", actorUid);
         history.put("createdAt", ServerValue.TIMESTAMP);
         return history;
+    }
+
+    private static boolean isBlank(@Nullable String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     private static Map<String, Object> notification(

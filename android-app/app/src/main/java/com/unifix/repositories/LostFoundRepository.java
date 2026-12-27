@@ -156,6 +156,14 @@ public final class LostFoundRepository {
         return FirebaseServices.database().getReference("itemMatches").child(matchId).get();
     }
 
+    public Task<Void> dismissMatchForStudent(
+            @NonNull String uid,
+            @NonNull String matchId
+    ) {
+        return FirebaseServices.database().getReference("userMatches")
+                .child(uid).child(matchId).setValue(false);
+    }
+
     public Task<Boolean> submitClaimOnce(
             @NonNull String foundItemId,
             @NonNull String claimantUid,

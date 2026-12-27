@@ -74,6 +74,26 @@ The local rule suite uses Auth and Realtime Database emulators only. The RTDB ro
 
 The updated rules are in [`../firebase/database.rules.json`](../firebase/database.rules.json). Review and publish them manually in Firebase Console only when authorized. No Firebase CLI command targeted the live project; the emulator used `demo-unifix-campus`.
 
+## Post-match ownership workflow — current verification
+
+| Check | Result |
+| --- | --- |
+| Root-cause review | **PASS** — Match Details omitted the Found report ID when opening the claim flow, and the claim form required Found status `open`; a matched report therefore suppressed claiming even for an active Verified match. Verification Requests had no entries until a claim existed and an admin created a request. |
+| Android `assembleDebug`, `lintDebug`, `testDebugUnitTest` | **PASS** — completed with JDK 17. Gradle reported deprecation warnings for future Gradle 10 compatibility. |
+| Admin Web typecheck and lint | **PASS** — strict TypeScript and ESLint completed. |
+| Admin Web matching tests | **PASS** — 4 tests, 0 failures. |
+| Admin Web production build | **PASS** — Vite build completed; only the existing >500 kB bundle-size advisory was reported. |
+| Firebase static config/rules validation | **PASS** — 14 checks, 0 failures, including deny-by-default and balanced rule expressions. |
+| Rules test JavaScript syntax | **PASS** — `rules.test.mjs` and `auth-emulator.test.mjs` parse successfully. Fixtures were updated for separately owned claimant reports, reserved custody, claim completion, competing claim rejection, and open-request closure. |
+| Firebase RTDB rules emulator suite | **BLOCKED** — no emulator was listening on port 9000. Starting it would require the prohibited Firebase CLI. The changed rule behavior has not been executed. |
+| Connected phone install | **PASS** — updated debug APK installed on `RZCY717AXGB`. |
+| Phone launch/Logcat or interactive workflow | **NOT RUN** — no test-account credentials were supplied; the app was not launched to avoid reading production records. |
+| Claim → question → response → approve → collect → return | **NOT RUN** — no safe test-account/emulator environment was available. |
+| Rejection, duplicate claim, simultaneous approval, unauthorized access, offline, restart/back, dark mode, cross-interface agreement | **NOT RUN** — require the same safe emulator/test-account setup and interactive verification. |
+| Live records, rule publication, Hosting deployment | **NOT RUN** — no live record was read or modified, and no deployment or Firebase CLI was used. |
+
+The implementation adds the missing match-to-claim linkage and lifecycle actions, while retaining the existing match algorithm and stored match status values. The corresponding local schema and rules are documented in [`../docs/DATABASE_SCHEMA.md`](../docs/DATABASE_SCHEMA.md); rule publication remains a manual, separately authorized action.
+
 ## Lost & Found matching and repeatable verification — latest verification
 
 | Check | Result |
