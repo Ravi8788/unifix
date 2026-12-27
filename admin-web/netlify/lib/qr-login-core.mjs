@@ -86,6 +86,15 @@ function headersNoCache(responseObject) {
   return responseObject;
 }
 
+function logUnexpectedFailure(step, error) {
+  if (error instanceof HttpError) return;
+  const candidate = error && typeof error === "object" && "code" in error
+    ? String(error.code)
+    : error instanceof Error ? error.name : "UNKNOWN";
+  const code = /^[A-Za-z0-9_./-]{1,80}$/.test(candidate) ? candidate : "UNKNOWN";
+  console.error("[qr-login] operation failed", { step, code });
+}
+
 export function createQrLoginHandlers({
   database,
   auth,
@@ -165,7 +174,7 @@ export function createQrLoginHandlers({
         expiresAt,
       }));
     } catch (error) {
-      return headersNoCache(handleError(error));
+      return headersNoCache(handleError(error, "create"));
     }
   }
 
@@ -194,7 +203,7 @@ export function createQrLoginHandlers({
         expiresAt: session.expiresAt,
       }));
     } catch (error) {
-      return headersNoCache(handleError(error));
+      return headersNoCache(handleError(error, "info"));
     }
   }
 
@@ -247,7 +256,7 @@ export function createQrLoginHandlers({
         ...(updated.status === "rejected" ? { reason: updated.reason } : {}),
       }));
     } catch (error) {
-      return headersNoCache(handleError(error));
+      return headersNoCache(handleError(error, "decide"));
     }
   }
 
@@ -338,11 +347,12 @@ export function createQrLoginHandlers({
         ...(session.reason ? { reason: session.reason } : {}),
       }));
     } catch (error) {
-      return headersNoCache(handleError(error));
+      return headersNoCache(handleError(error, "poll"));
     }
   }
 
-  function handleError(error) {
+  function handleError(error, step) {
+    logUnexpectedFailure(step, error);
     if (error instanceof HttpError) {
       return response(error.statusCode, { error: error.message });
     }

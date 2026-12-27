@@ -4,35 +4,84 @@ import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { createQrLoginHandlers, HttpError } from "./qr-login-core.mjs";
 
+const APP_NAME = "unifix-netlify-qr-login";
+const DATABASE_URL = "https://unifix-da87c-default-rtdb.firebaseio.com";
 let handlers;
+
+export class QrLoginConfigurationError extends Error {
+  constructor(code) {
+    super("QR login is not configured.");
+    this.name = "QrLoginConfigurationError";
+    this.code = code;
+  }
+}
+
+function safeErrorCode(error, fallback = "UNKNOWN") {
+  const candidate = error && typeof error === "object" && "code" in error
+    ? String(error.code)
+    : error instanceof Error ? error.name : fallback;
+  return /^[A-Za-z0-9_./-]{1,80}$/.test(candidate) ? candidate : fallback;
+}
+
+function logFailure(step, error, fallbackCode) {
+  console.error("[qr-login] operation failed", {
+    step,
+    code: safeErrorCode(error, fallbackCode),
+  });
+}
+
+export function parseServiceAccount(serviceAccountText) {
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(serviceAccountText);
+  } catch (error) {
+    logFailure("service-account-parse", error, "INVALID_JSON");
+    throw new QrLoginConfigurationError("INVALID_SERVICE_ACCOUNT_JSON");
+  }
+  if (!serviceAccount || typeof serviceAccount !== "object" || Array.isArray(serviceAccount)
+    || typeof serviceAccount.project_id !== "string"
+    || typeof serviceAccount.private_key !== "string"
+    || typeof serviceAccount.client_email !== "string") {
+    logFailure("service-account-validate", null, "INVALID_SERVICE_ACCOUNT");
+    throw new QrLoginConfigurationError("INVALID_SERVICE_ACCOUNT");
+  }
+  return {
+    ...serviceAccount,
+    private_key: serviceAccount.private_key.replace(/\\n/g, "\n"),
+  };
+}
 
 function getHandlers() {
   if (handlers) return handlers;
   const serviceAccountText = process.env.FIREBASE_SERVICE_ACCOUNT;
-  const databaseURL = process.env.FIREBASE_DATABASE_URL;
-  if (!serviceAccountText || !databaseURL) {
-    throw new Error("QR sign-in server configuration is missing.");
+  if (!serviceAccountText?.trim()) {
+    logFailure("configuration", null, "MISSING_FIREBASE_SERVICE_ACCOUNT");
+    throw new QrLoginConfigurationError("MISSING_FIREBASE_SERVICE_ACCOUNT");
   }
-  let serviceAccount;
+
+  const serviceAccount = parseServiceAccount(serviceAccountText);
+  let app;
   try {
-    serviceAccount = JSON.parse(serviceAccountText);
-  } catch {
-    throw new Error("QR sign-in server configuration is invalid.");
+    app = getApps().find((candidate) => candidate.name === APP_NAME)
+      ?? initializeApp({
+        credential: cert(serviceAccount),
+        databaseURL: DATABASE_URL,
+        projectId: serviceAccount.project_id,
+      }, APP_NAME);
+  } catch (error) {
+    logFailure("admin-sdk-initialize", error, "ADMIN_SDK_INITIALIZATION_FAILED");
+    throw new QrLoginConfigurationError("ADMIN_SDK_INITIALIZATION_FAILED");
   }
-  if (typeof serviceAccount.project_id !== "string"
-    || typeof serviceAccount.private_key !== "string"
-    || typeof serviceAccount.client_email !== "string") {
-    throw new Error("QR sign-in server configuration is invalid.");
+
+  let database;
+  let auth;
+  try {
+    database = getDatabase(app);
+    auth = getAuth(app);
+  } catch (error) {
+    logFailure("admin-sdk-services", error, "ADMIN_SDK_SERVICE_INITIALIZATION_FAILED");
+    throw new QrLoginConfigurationError("ADMIN_SDK_SERVICE_INITIALIZATION_FAILED");
   }
-  const appName = "unifix-netlify-qr-login";
-  const app = getApps().find((candidate) => candidate.name === appName)
-    ?? initializeApp({
-      credential: cert(serviceAccount),
-      databaseURL,
-      projectId: serviceAccount.project_id,
-    }, appName);
-  const database = getDatabase(app);
-  const auth = getAuth(app);
   const privateKey = serviceAccount.private_key;
   handlers = createQrLoginHandlers({
     database,
@@ -75,7 +124,19 @@ function getHandlers() {
 export async function invokeQrHandler(name, event) {
   try {
     return await getHandlers()[name](event);
-  } catch {
+  } catch (error) {
+    if (error instanceof QrLoginConfigurationError) {
+      return {
+        statusCode: 503,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store, max-age=0",
+          "X-Content-Type-Options": "nosniff",
+        },
+        body: JSON.stringify({ error: "QR login is not configured. Contact the site administrator." }),
+      };
+    }
+    logFailure("handler-dispatch", error, "HANDLER_DISPATCH_FAILED");
     return {
       statusCode: 500,
       headers: {
