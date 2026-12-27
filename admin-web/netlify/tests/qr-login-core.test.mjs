@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { createQrLoginHandlers } from "./qr-login-core.mjs";
+import { createQrLoginHandlers } from "../lib/qr-login-core.mjs";
 
 function makeHarness() {
   const records = new Map();
