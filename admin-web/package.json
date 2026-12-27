@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "npm run test:matching && npm run test:qr",
+    "test": "npm run test:matching && npm run test:qr && npm run test:profile-photo",
+    "test:profile-photo": "node --experimental-strip-types --test src/services/profilePhotoImage.test.mjs",
     "test:qr": "node --test netlify/functions/*.test.mjs",
     "test:matching": "node --experimental-strip-types --test src/utils/lostFoundMatching.test.mjs"
   },

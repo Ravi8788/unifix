@@ -107,7 +107,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       unauthorizedSignOut.current = false;
-      setProfile(userProfile);
+      setProfile({
+        ...userProfile,
+        email: firebaseUser.email?.trim() || userProfile.email,
+      });
       setErrorMessage(null);
       setStatus("authorized");
     } catch (error) {

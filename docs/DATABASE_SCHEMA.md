@@ -18,7 +18,7 @@
 
 `users/{uid}` fields: `uid`, `name`, `email`, `phone`, `role`, `department`, `rollNumber`, `academicYear`, `specialization`, `isActive`, `createdAt`, and `updatedAt`. Core identity, role, active state, and timestamps are required; contact and academic fields may be absent. Passwords are never stored. Self-registration is limited to the authenticated email, an active student profile, and the matching UID. Self-edits are limited to name, phone, and department; students cannot change their own role or activation. Active admins may change `isActive` for existing student and staff profiles without changing UID, email, role, or creation time; admin-profile activation is not client-editable. Create the fixed admin manually in Firebase Console. An active admin creates staff through a secondary Firebase Auth instance while the profile and audit record are committed using the admin's primary session; staff receives a password-reset email. Deactivation changes `isActive` and does not delete the Auth account.
 
-`profileImages/{uid}` stores `{ ownerId, data, updatedAt }` separately from the directory. `data` is a compressed Base64 JPEG limited to 200 KiB; only the matching active account can read, replace, or delete its photo. Photos are not readable through the admin user-directory access rule.
+`profileImages/{uid}` stores `{ ownerId, data, updatedAt }` separately from the directory. `data` is a JPEG resized to at most 512 × 512 pixels, compressed to 200 KiB or less, and Base64-encoded; Android and the Admin Web profile page use the same path and limits. Only the matching active account can read, replace, or delete its photo. Photos are not readable through the admin user-directory access rule.
 
 ## Complaints and history
 

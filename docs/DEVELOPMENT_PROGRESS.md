@@ -334,3 +334,16 @@ Complete role-based and visual UI smoke tests with authorized test accounts befo
 - [x] Android JDK 17 `assembleDebug lintDebug testDebugUnitTest` passed; 12 unit tests, 0 failures/errors. `javac` and full JDK `jlink` are present.
 - [x] Web `npm run lint`, `npm test`, and `npm run build` passed; web tests include 4 matching tests and 8 QR/rules tests. Firebase static validation passed 14/14.
 - [ ] Phone installation/scanner interaction and two-student/admin live complaint isolation are **NOT TESTED**; no phone was connected. Netlify function deployment, live Firebase token exchange, production rules publication, and production data inspection are **NOT TESTED**. Set the documented Netlify secrets and Android local URL yourself; no deployment, rule publication, or data changes were made.
+
+## Admin Web profile photo parity
+
+- [x] Added the Admin Web Profile photo preview and image picker using the existing private `profileImages/{uid}` Realtime Database path; saves only after image conversion and Firebase confirmation.
+- [x] Web processing matches Android constraints: EXIF-aware decoding, JPEG output, maximum 512px dimension, and 200 KiB compressed limit. No rules or database schema changes were needed.
+- [x] Web lint, strict typecheck, all 16 matching/QR/photo utility tests, and production build passed; Firebase static validation passed 14/14.
+- [ ] Authenticated browser photo upload/readback remains **NOT TESTED**; no test admin credentials or live database writes were used. Vite reports a non-blocking 728 kB minified bundle advisory.
+
+## Admin profile email and theme-ready Web logos
+
+- [x] Admin profile and account-menu email now use the signed-in Firebase Auth email in memory; the field stays read-only and no profile email value is written to RTDB.
+- [x] Replaced the Web sidebar/mobile and login logo assets with transparent-background variants. App launcher, favicon, and Apple touch icons remain unchanged.
+- [ ] Authenticated profile email rendering and admin-page light/dark/system visual checks remain **NOT TESTED** without an authorized Web session.

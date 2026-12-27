@@ -434,3 +434,22 @@ Phase 11 remains in progress pending the final phone UI check and any authorized
 | Netlify deployed function exchange and real Firebase role checks | **NOT TESTED** — no Netlify secrets/site URL are configured and no deployment was run. |
 | Android phone install, scan, approval, app restart, Logcat | **NOT TESTED** — phone not connected; install deferred until user connects it. |
 | Rules publication, production records, app-data clearing | **NOT RUN** — local rules only; no live data was read or changed. |
+
+## Admin Web profile photo parity — current change
+
+| Check | Result |
+| --- | --- |
+| Admin Profile page photo picker and preview | **PASS (build verified)** — added to the existing Admin-only profile route; reads the authenticated user's own image and updates the preview after Firebase confirms a save. |
+| Storage path and policy | **PASS (static)** — uses the existing `profileImages/{uid}` schema and owner-only RTDB rules; no rules/schema changes, Storage, Firestore, or live records. |
+| Image conversion | **PASS (unit coverage)** — JPEG output uses EXIF-aware decoding, maximum 512px dimensions, and a 200 KiB limit compatible with existing Android/profile rules. |
+| Web lint, strict typecheck, tests, production build | **PASS** — 4 matching tests, 8 QR tests, and 4 image-dimension tests passed. Vite emitted a non-blocking 728 kB minified-bundle advisory. |
+| Firebase static validation | **PASS** — 14 checks, 0 failures; existing owner-only profile-photo rules remain valid. |
+| Authenticated browser upload/readback | **NOT TESTED** — no test admin account or live Firebase write was used. |
+
+## Admin profile email and theme-ready Web logos — current change
+
+| Check | Result |
+| --- | --- |
+| Admin profile and account-menu email source | **PASS (code/build)** — uses the current Firebase Auth user's email and remains read-only; no RTDB profile email is modified. |
+| Web logo transparency | **PASS (asset)** — public sidebar/mobile and login logos contain transparent pixels; app icons, favicon, and Apple touch icon were not changed. |
+| Authenticated profile and system/light/dark visual checks | **NOT TESTED** — no authorized Web session is available. |
