@@ -266,6 +266,12 @@ public final class LostFoundAdapter
         if ("received".equals(status)) {
             return context.getString(R.string.lost_found_received_by_admin);
         }
+        if ("reserved".equals(status)) {
+            return context.getString(R.string.lost_found_reserved_for_collection);
+        }
+        if ("returned".equals(status)) {
+            return context.getString(R.string.lost_found_status_returned_value);
+        }
         return context.getString(R.string.lost_found_handover_status_unavailable);
     }
 }

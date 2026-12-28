@@ -15,8 +15,6 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.tabs.TabLayout;
@@ -60,6 +58,7 @@ public final class LostFoundItemsFragment extends Fragment {
     private final List<LostFoundItem> items = new ArrayList<>();
     private final Map<String, LostFoundItem> browseItems = new LinkedHashMap<>();
     private final List<BrowsePage> browsePages = new ArrayList<>();
+    private final List<MyReportPage> myReportPages = new ArrayList<>();
     private ArrayAdapter<FilterOption> categoryFilterAdapter;
     private ArrayAdapter<FilterOption> locationFilterAdapter;
     private ArrayAdapter<FilterOption> statusFilterAdapter;
@@ -386,6 +385,7 @@ public final class LostFoundItemsFragment extends Fragment {
         if (binding == null) return;
         int generation = ++queryGeneration;
         clearBrowsePages();
+        clearMyReportPages();
         binding.itemsProgress.setVisibility(View.VISIBLE);
         binding.itemsError.setVisibility(View.GONE);
         binding.itemsRetry.setVisibility(View.GONE);
@@ -482,60 +482,69 @@ public final class LostFoundItemsFragment extends Fragment {
     }
 
     private void loadMyReports(String uid, int generation) {
+        items.clear();
+        itemAdapter.submitList(new ArrayList<>());
         if (selectedTab == 1) {
-            loadSingleMyReports(repository.getMyLost(uid), false, "lostItems", generation);
+            attachMyReportPage(repository.observeMyLost(uid), false, "lostItems", uid, generation);
             return;
         }
         if (selectedTab == 2) {
-            loadSingleMyReports(repository.getMyFound(uid), true, "foundItems", generation);
+            attachMyReportPage(repository.observeMyFound(uid), true, "foundItems", uid, generation);
             return;
         }
-        Task<DataSnapshot> lostTask = repository.getMyLost(uid);
-        Task<DataSnapshot> foundTask = repository.getMyFound(uid);
-        Tasks.whenAll(lostTask, foundTask).addOnCompleteListener(requireActivity(), result -> {
-            if (!isCurrentQuery(generation)) return;
-            binding.itemsProgress.setVisibility(View.GONE);
-            if (!lostTask.isSuccessful() || !foundTask.isSuccessful()) {
-                Exception error = !lostTask.isSuccessful()
-                        ? lostTask.getException() : foundTask.getException();
-                showError(AuthErrorMessages.fromDatabase(
-                        error, "lostItems/foundItems reporterId=" + uid));
-                return;
-            }
-            items.clear();
-            appendItems(lostTask.getResult(), false);
-            appendItems(foundTask.getResult(), true);
-            renderItems();
-        });
+        attachMyReportPage(repository.observeMyLost(uid), false, "lostItems", uid, generation);
+        attachMyReportPage(repository.observeMyFound(uid), true, "foundItems", uid, generation);
     }
 
-    private void loadSingleMyReports(
-            Task<DataSnapshot> task,
+    private void attachMyReportPage(
+            Query query,
             boolean found,
             String path,
+            String uid,
             int generation
     ) {
-        task.addOnCompleteListener(requireActivity(), result -> {
-            if (!isCurrentQuery(generation)) return;
-            binding.itemsProgress.setVisibility(View.GONE);
-            if (!result.isSuccessful() || result.getResult() == null) {
-                User user = UserSession.getCurrentUser();
-                showError(AuthErrorMessages.fromDatabase(
-                        result.getException(), path + " reporterId="
-                                + (user == null ? "unknown" : user.getUid())));
-                return;
+        MyReportPage page = new MyReportPage(query);
+        page.listener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isCurrentQuery(generation)) return;
+                page.items.clear();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    LostFoundItem item = LostFoundRepository.mapItem(child, found);
+                    if (item != null) page.items.add(item);
+                }
+                page.loaded = true;
+                page.error = null;
+                items.clear();
+                boolean allLoaded = true;
+                String reportError = null;
+                for (MyReportPage reportPage : myReportPages) {
+                    items.addAll(reportPage.items);
+                    allLoaded &= reportPage.loaded;
+                    if (reportError == null) reportError = reportPage.error;
+                }
+                if (allLoaded) binding.itemsProgress.setVisibility(View.GONE);
+                if (reportError == null) {
+                    binding.itemsError.setVisibility(View.GONE);
+                    binding.itemsRetry.setVisibility(View.GONE);
+                } else {
+                    showError(reportError);
+                }
+                renderItems();
             }
-            items.clear();
-            appendItems(result.getResult(), found);
-            renderItems();
-        });
-    }
 
-    private void appendItems(DataSnapshot snapshot, boolean found) {
-        for (DataSnapshot child : snapshot.getChildren()) {
-            LostFoundItem item = LostFoundRepository.mapItem(child, found);
-            if (item != null) items.add(item);
-        }
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (!isCurrentQuery(generation)) return;
+                page.loaded = true;
+                page.error = AuthErrorMessages.fromDatabase(
+                        error, path + " reporterId=" + uid);
+                binding.itemsProgress.setVisibility(View.GONE);
+                showError(page.error);
+            }
+        };
+        myReportPages.add(page);
+        query.addValueEventListener(page.listener);
     }
 
     private void renderItems() {
@@ -696,6 +705,13 @@ public final class LostFoundItemsFragment extends Fragment {
         }
     }
 
+    private void clearMyReportPages() {
+        for (MyReportPage page : myReportPages) {
+            if (page.listener != null) page.query.removeEventListener(page.listener);
+        }
+        myReportPages.clear();
+    }
+
     private void updateLoadMoreButton() {
         if (binding == null) return;
         binding.itemsLoadMore.setEnabled(!loadingMoreBrowseItems);
@@ -798,6 +814,7 @@ public final class LostFoundItemsFragment extends Fragment {
         queryGeneration++;
         removeCatalogListeners();
         clearBrowsePages();
+        clearMyReportPages();
         if (filterDialog != null) {
             filterDialog.dismiss();
             filterDialog = null;
@@ -833,6 +850,19 @@ public final class LostFoundItemsFragment extends Fragment {
         private boolean loaded;
 
         private BrowsePage(Query query) {
+            this.query = query;
+        }
+
+    }
+
+    private static final class MyReportPage {
+        private final Query query;
+        private final List<LostFoundItem> items = new ArrayList<>();
+        private ValueEventListener listener;
+        private boolean loaded;
+        private String error;
+
+        private MyReportPage(Query query) {
             this.query = query;
         }
     }

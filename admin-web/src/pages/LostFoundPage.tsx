@@ -15,6 +15,7 @@ import {
   confirmPossibleMatch,
   getClaimDetails,
   getFoundDetails,
+  getUser,
   observeClaims,
   observeItemCategories,
   observeItems,
@@ -39,6 +40,7 @@ import {
   type MatchStatus,
   type OfficeSettings,
   type ReturnContext,
+  type UserProfile,
 } from "../services/lostFoundAdminService";
 import { auth } from "../config/firebase";
 import {
@@ -60,6 +62,7 @@ type ReturnTarget = {
   foundItem: FoundItem;
   claim: ClaimRecord;
   context: ReturnContext;
+  claimant: UserProfile | null;
 };
 
 const INITIAL_READY: Record<DataSource, boolean> = {
@@ -87,6 +90,10 @@ function formatTime(value?: number) {
 
 function formatStatus(value: string) {
   return value.replaceAll("_", " ");
+}
+
+function formatMatchStatus(value: MatchStatus) {
+  return value === "returned" ? "Completed" : formatStatus(value);
 }
 
 function getLocationLabel(location: CampusLocation | undefined, fallback: string) {
@@ -370,11 +377,14 @@ export default function LostFoundPage() {
   async function beginReturn(foundItem: FoundItem, claim: ClaimRecord) {
     setBusy(true);
     try {
-      const context = await resolveReturnContext(foundItem, claim);
+      const [context, claimant] = await Promise.all([
+        resolveReturnContext(foundItem, claim),
+        getUser(claim.claimantUid),
+      ]);
       setSelectedFound(null);
       setSelectedClaim(null);
       setReturnNotes("");
-      setReturnTarget({ foundItem, claim, context });
+      setReturnTarget({ foundItem, claim, context, claimant });
     } catch (error) {
       toast(authErrorMessage(error), "error");
     } finally {
@@ -675,7 +685,7 @@ export default function LostFoundPage() {
                     <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm text-secondary">{item.description}</p>
                   </div>
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-secondary">
-                    {formatStatus(item.status)}
+                    {item.status === "returned" ? "Resolved" : formatStatus(item.status)}
                   </span>
                 </li>
               ))}
@@ -707,8 +717,11 @@ export default function LostFoundPage() {
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.custodyStatus === "received" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-900"}`}>
-                      {item.custodyStatus === "received" ? "Received by Admin" : "Awaiting Handover"}
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.custodyStatus === "received" || item.custodyStatus === "returned" ? "bg-green-50 text-green-700" : item.custodyStatus === "reserved" ? "bg-blue-50 text-blue-800" : "bg-amber-50 text-amber-900"}`}>
+                      {item.custodyStatus === "returned" ? "Returned"
+                        : item.custodyStatus === "reserved" ? "Reserved for claimant"
+                          : item.custodyStatus === "received" ? "Received by Admin"
+                            : "Awaiting Handover"}
                     </span>
                     <Button onClick={() => void openFoundDetails(item)} size="small" variant="secondary">
                       Details
@@ -774,7 +787,7 @@ export default function LostFoundPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-secondary">{formatStatus(match.status)}</span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-secondary">{formatMatchStatus(match.status)}</span>
                       <Button onClick={() => setSelectedMatch(match)} size="small" variant="secondary">Review</Button>
                     </div>
                   </li>
@@ -1097,7 +1110,7 @@ export default function LostFoundPage() {
                 {claimDetails.linkedLostItem && (
                   <p><strong>Linked Lost report:</strong> {claimDetails.linkedLostItem.name} · {claimDetails.linkedLostItem.reference ?? claimDetails.linkedLostItem.itemId} · {formatStatus(claimDetails.linkedLostItem.status)}</p>
                 )}
-                {claimDetails.match && <p><strong>Match:</strong> {formatStatus(claimDetails.match.status)} · {claimDetails.match.matchId}</p>}
+                {claimDetails.match && <p><strong>Match:</strong> {formatMatchStatus(claimDetails.match.status)} · {claimDetails.match.matchId}</p>}
                 <div>
                   <strong>Other claims</strong>
                   {claimDetails.otherClaims.length === 0 ? <p className="text-secondary">None</p> : (
@@ -1153,7 +1166,7 @@ export default function LostFoundPage() {
           <div className="space-y-2 text-sm leading-6">
             <p><strong>Lost report:</strong> {lostLookup.get(selectedMatch.lostItemId)?.reference ?? "Reference unavailable"} · {lostLookup.get(selectedMatch.lostItemId)?.name ?? "Report unavailable"}</p>
             <p><strong>Found item:</strong> {foundLookup.get(selectedMatch.foundItemId)?.reference ?? "Reference unavailable"} · {foundLookup.get(selectedMatch.foundItemId)?.name ?? "Item unavailable"}</p>
-            <p><strong>Status:</strong> {formatStatus(selectedMatch.status)}</p>
+            <p><strong>Status:</strong> {formatMatchStatus(selectedMatch.status)}</p>
             <p><strong>Score:</strong> {selectedMatch.score === undefined ? "Unavailable for this legacy match" : `${selectedMatch.score}/100`}</p>
             {selectedMatch.reasons && (
               <ul className="list-inside list-disc text-secondary">
@@ -1296,7 +1309,9 @@ export default function LostFoundPage() {
       >
         <form className="grid gap-4" id="return-item-form" onSubmit={(event) => void submitReturn(event)}>
           <p className="text-sm leading-6 text-secondary">
-            Confirm the verified item was handed to {returnTarget?.claim.claimantUid}. This resolves only the linked report and match, when present.
+            Confirm the verified item was handed to {returnTarget?.claimant?.name ?? "the verified student"}
+            {" · Roll number: "}{returnTarget?.claimant?.rollNumber || "Unavailable"}.
+            {" "}This resolves only the linked report and match, when present.
           </p>
           {officeSettings.collectionInstructions && (
             <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">

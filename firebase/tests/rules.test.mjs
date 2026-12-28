@@ -1769,6 +1769,8 @@ test("Lost & Found reports and private claim evidence follow current catalog and
     ),
     ...returnNotifications,
   };
+  await expectDenied("PATCH", "", { uid: "student_2", body: returnUpdates });
+  await expectDenied("PATCH", "", { uid: "inactive_admin", body: returnUpdates });
   await expectAllowed("PATCH", "", { uid: "admin_1", body: returnUpdates });
   await expectDenied("PATCH", "", {
     uid: "admin_1",
@@ -1791,6 +1793,24 @@ test("Lost & Found reports and private claim evidence follow current catalog and
         `item_returned_found_1_${winningUid}`, "item_returned", now + 8, "found_1"),
     },
   });
+  const [returnedFound, returnedLost, returnedMatch, completedClaim, returnedHistory, returnNotice] =
+    await Promise.all([
+      expectAllowed("GET", "foundItems/found_1", { uid: "admin_1" }),
+      expectAllowed("GET", `lostItems/${winningLostId}`, { uid: "admin_1" }),
+      expectAllowed("GET", `itemMatches/${winningMatchId}`, { uid: "admin_1" }),
+      expectAllowed("GET", `claims/found_1/${winningUid}`, { uid: "admin_1" }),
+      expectAllowed("GET", "custodyHistory/found_1", { uid: "admin_1" }),
+      expectAllowed("GET", `notifications/${winningUid}/item_returned_found_1_${winningUid}`, {
+        uid: "admin_1",
+      }),
+    ]);
+  assert.equal(returnedFound.status, "returned");
+  assert.equal(returnedFound.custodyStatus, "returned");
+  assert.equal(returnedLost.status, "returned");
+  assert.equal(returnedMatch.status, "returned");
+  assert.equal(completedClaim.status, "completed");
+  assert.equal(returnedHistory.returned.createdAt, now + 7);
+  assert.equal(returnNotice.createdAt, now + 7);
   await expectDenied("PUT", "claimWinners/found_1", {
     uid: "admin_1",
     body: "student_1",

@@ -24,7 +24,7 @@ export default function Dialog({ open, title, onClose, children, footer }: Dialo
   return (
     <dialog
       aria-labelledby={titleId}
-      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-border bg-white p-0 text-navy shadow-xl backdrop:bg-navy/40"
+      className="fixed left-1/2 top-1/2 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-white p-0 text-navy shadow-xl backdrop:bg-navy/40"
       onCancel={(event) => {
         event.preventDefault();
         onClose();

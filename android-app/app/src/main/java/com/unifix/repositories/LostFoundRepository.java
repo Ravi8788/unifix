@@ -123,13 +123,21 @@ public final class LostFoundRepository {
     }
 
     public Task<DataSnapshot> getMyLost(String uid) {
-        return FirebaseServices.database().getReference("lostItems")
-                .orderByChild("reporterId").equalTo(uid).limitToLast(50).get();
+        return observeMyLost(uid).get();
     }
 
     public Task<DataSnapshot> getMyFound(String uid) {
+        return observeMyFound(uid).get();
+    }
+
+    public Query observeMyLost(String uid) {
+        return FirebaseServices.database().getReference("lostItems")
+                .orderByChild("reporterId").equalTo(uid).limitToLast(50);
+    }
+
+    public Query observeMyFound(String uid) {
         return FirebaseServices.database().getReference("foundItems")
-                .orderByChild("reporterId").equalTo(uid).limitToLast(50).get();
+                .orderByChild("reporterId").equalTo(uid).limitToLast(50);
     }
 
     public Task<DataSnapshot> getMyMatches(String uid) {

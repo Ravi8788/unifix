@@ -428,6 +428,7 @@
     <string name="admin_lf_match_score_unavailable">Not scored (legacy match)</string>
     <string name="admin_lf_match_candidate_score">Score: %1$d/100 · %2$s</string>
     <string name="admin_lf_match_reasons_unavailable">No stored scoring details.</string>
+    <string name="admin_lf_match_completed">Completed</string>
     <string name="admin_lf_start_match_review">Start Review</string>
     <string name="admin_lf_verify_match">Verify Match</string>
     <string name="admin_lf_dismiss_match">Dismiss Match</string>
@@ -466,6 +467,8 @@
     <string name="admin_lf_custody_status">Handover: %1$s</string>
     <string name="admin_lf_custody_pending">Awaiting handover</string>
     <string name="admin_lf_custody_received">Received by Admin</string>
+    <string name="admin_lf_custody_reserved">Reserved for collection</string>
+    <string name="admin_lf_custody_returned">Returned</string>
     <string name="admin_lf_custody_history">Custody history</string>
     <string name="admin_lf_no_history">No custody history recorded.</string>
     <string name="admin_lf_match_reasons">Match reasons: %1$s</string>
@@ -475,7 +478,8 @@
     <string name="admin_lf_other_claims">Other claims: %1$s</string>
     <string name="admin_lf_claim_winner">Approved claimant: %1$s</string>
     <string name="admin_lf_confirm_receipt_message">Confirm that the physical item is now in campus custody.</string>
-    <string name="admin_lf_confirm_return_message">Confirm handover to the verified owner. This resolves the linked reports.</string>
+    <string name="admin_lf_confirm_return_message">Confirm the item was handed to %1$s (roll number: %2$s). This resolves the linked reports.</string>
+    <string name="admin_lf_roll_unavailable">Unavailable</string>
     <string name="admin_lf_offline">Connect to the internet before making an administrative change.</string>
     <string name="admin_lf_action_saved">The change was confirmed by the server.</string>
     <string name="admin_lf_claim_custody_required">Confirm receipt of the item before verifying ownership.</string>
@@ -590,6 +594,7 @@
     <string name="lost_found_custody_awaiting_handover">Handover: Awaiting handover</string>
     <string name="lost_found_awaiting_handover">Awaiting handover</string>
     <string name="lost_found_received_by_admin">Received by Admin</string>
+    <string name="lost_found_reserved_for_collection">Reserved for collection</string>
     <string name="lost_found_handover_status_unavailable">Handover status unavailable</string>
     <string name="lost_found_handover_instructions">Please submit the physical item to the designated campus administrator or Lost &amp; Found collection office. Your report will be updated once the administrator confirms receipt.</string>
     <string name="lost_found_office_details_fallback">Office details are not set. Please ask the campus administrator.</string>

@@ -107,6 +107,7 @@ export type UserProfile = {
   uid: string;
   name: string;
   email: string;
+  rollNumber?: string;
 };
 
 export type CustodyRecord = {
@@ -370,7 +371,10 @@ function parseUser(snapshot: DataSnapshot): UserProfile | null {
   if (!uid || !name || !email) {
     throw new Error(`Invalid user profile at users/${snapshot.key ?? "unknown"}.`);
   }
-  return { uid, name, email };
+  const user: UserProfile = { uid, name, email };
+  const rollNumber = stringValue(data.rollNumber);
+  if (rollNumber !== undefined) user.rollNumber = rollNumber;
+  return user;
 }
 
 function parseCustody(snapshot: DataSnapshot): CustodyRecord | null {

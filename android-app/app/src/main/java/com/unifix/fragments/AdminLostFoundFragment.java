@@ -247,6 +247,7 @@ public final class AdminLostFoundFragment extends Fragment {
                     }
                 }
                 refreshRealtimeItems(TAB_FOUND);
+                if (selectedTab == TAB_CLAIMS) loadClaims();
             }
 
             @Override
@@ -486,7 +487,8 @@ public final class AdminLostFoundFragment extends Fragment {
             refreshPossibleMatchScore(match, lost, found);
             allRows.add(new SectionRow(matchId, lostName + " ↔ " + foundName,
                     getString(R.string.admin_lf_match_status,
-                            value(match, "status"), matchId + " · " + scoreLabel),
+                            matchStatusLabel(value(match, "status")),
+                            matchId + " · " + scoreLabel),
                     getString(R.string.admin_lf_review_match), matchId,
                     found == null ? "" : found.getReporterId()));
         }
@@ -985,30 +987,47 @@ public final class AdminLostFoundFragment extends Fragment {
             @Nullable String matchId,
             @Nullable String lostReporterUid
     ) {
-        TextInputLayout notesLayout = createInputLayout(
-                getString(R.string.admin_lf_return_notes), InputType.TYPE_CLASS_TEXT
-                        | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 500);
-        TextInputEditText notes = (TextInputEditText) notesLayout.getEditText();
-        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.admin_lf_return)
-                .setMessage(R.string.admin_lf_confirm_return_message)
-                .setView(dialogContainer(notesLayout))
-                .setNegativeButton(R.string.admin_lf_cancel, null)
-                .setPositiveButton(R.string.admin_lf_confirm, null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(button -> runAdminAction(
-                        "foundItems/" + found.getItemId() + " return",
-                        () -> repository.confirmReturned(
-                                found,
-                                claimantUid,
-                                lostItemId,
-                                lostReporterUid,
-                                matchId,
-                                adminUid,
-                                text(notes)),
-                        dialog)));
-        dialog.show();
+        repository.getUser(claimantUid).addOnCompleteListener(requireActivity(), result -> {
+            if (!isCurrentView()) return;
+            if (!result.isSuccessful() || result.getResult() == null
+                    || !result.getResult().exists()) {
+                showError(result.getException(), "users/" + claimantUid);
+                return;
+            }
+            User claimant = result.getResult().getValue(User.class);
+            if (claimant == null || isBlank(claimant.getName())) {
+                showError(null, "users/" + claimantUid + " student profile");
+                return;
+            }
+            TextInputLayout notesLayout = createInputLayout(
+                    getString(R.string.admin_lf_return_notes), InputType.TYPE_CLASS_TEXT
+                            | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 500);
+            TextInputEditText notes = (TextInputEditText) notesLayout.getEditText();
+            String message = getString(R.string.admin_lf_confirm_return_message,
+                    claimant.getName().trim(),
+                    labelOr(claimant.getRollNumber(),
+                            getString(R.string.admin_lf_roll_unavailable)));
+            AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.admin_lf_return)
+                    .setMessage(message)
+                    .setView(dialogContainer(notesLayout))
+                    .setNegativeButton(R.string.admin_lf_cancel, null)
+                    .setPositiveButton(R.string.admin_lf_confirm, null)
+                    .create();
+            dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setOnClickListener(button -> runAdminAction(
+                            "foundItems/" + found.getItemId() + " return",
+                            () -> repository.confirmReturned(
+                                    found,
+                                    claimantUid,
+                                    lostItemId,
+                                    lostReporterUid,
+                                    matchId,
+                                    adminUid,
+                                    text(notes)),
+                            dialog)));
+            dialog.show();
+        });
     }
 
     private void showReceiptDialog(LostFoundItem item) {
@@ -1251,16 +1270,14 @@ public final class AdminLostFoundFragment extends Fragment {
             text.append("\nRejection reason: ").append(claim.rejectionReason);
         }
         text.append("\nHandover: ").append(
-                "received".equals(claim.item.getCustodyStatus())
-                        ? getString(R.string.admin_lf_custody_received)
-                        : getString(R.string.admin_lf_custody_pending));
+                custodyStatusLabel(claim.item.getCustodyStatus()));
         if (linked != null && linked.exists()) {
             text.append("\nLinked Lost report: ")
                     .append(labelOr(value(linked, "name"), claim.lostItemId));
         } else if (match != null && match.exists()) {
             text.append("\nLinked Lost report: ")
                     .append(labelOr(value(match, "lostItemId"), "—"));
-            text.append("\nMatch: ").append(labelOr(value(match, "status"), "possible"));
+            text.append("\nMatch: ").append(matchStatusLabel(value(match, "status")));
         }
         text.append("\n").append(getString(R.string.admin_lf_other_claims,
                 otherClaimSummary(otherClaims, claim.claimantUid)));
@@ -1457,9 +1474,7 @@ public final class AdminLostFoundFragment extends Fragment {
                 displayName(item),
                 labelOr(item.getReference(), "") + " · " + itemMeta(item)
                         + " · " + formatTime(itemEventTime(item)),
-                "received".equals(item.getCustodyStatus())
-                        ? getString(R.string.admin_lf_custody_received)
-                        : getString(R.string.admin_lf_custody_pending),
+                custodyStatusLabel(item.getCustodyStatus()),
                 item.getItemId(),
                 item.getReporterId());
     }
@@ -1469,9 +1484,22 @@ public final class AdminLostFoundFragment extends Fragment {
                 displayName(item),
                 labelOr(item.getReference(), "") + " · " + itemMeta(item)
                         + " · " + formatTime(itemEventTime(item)),
-                item.getStatus(),
+                LostFoundItem.STATUS_RETURNED.equals(item.getStatus())
+                        ? getString(R.string.lost_found_status_resolved) : item.getStatus(),
                 item.getItemId(),
                 item.getReporterId());
+    }
+
+    private String custodyStatusLabel(@Nullable String status) {
+        if ("returned".equals(status)) return getString(R.string.admin_lf_custody_returned);
+        if ("reserved".equals(status)) return getString(R.string.admin_lf_custody_reserved);
+        if ("received".equals(status)) return getString(R.string.admin_lf_custody_received);
+        return getString(R.string.admin_lf_custody_pending);
+    }
+
+    private String matchStatusLabel(@Nullable String status) {
+        return "returned".equals(status)
+                ? getString(R.string.admin_lf_match_completed) : labelOr(status, "—");
     }
 
     private String itemMeta(LostFoundItem item) {
