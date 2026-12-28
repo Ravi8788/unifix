@@ -160,9 +160,10 @@ export default function QrLoginPanel() {
             <QRCodeSVG
               aria-label="Scan this code with the UniFix Android app"
               bgColor="#FFFFFF"
-              fgColor="#041C48"
+              fgColor="#000000"
               level="M"
-              size={216}
+              marginSize={4}
+              size={280}
               value={session.sessionId}
             />
           </div>

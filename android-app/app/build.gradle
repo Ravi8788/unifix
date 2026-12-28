@@ -3,16 +3,6 @@ plugins {
     id "com.google.gms.google-services"
 }
 
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.withInputStream { localProperties.load(it) }
-}
-def qrLoginFunctionsBaseUrl = localProperties.getProperty(
-        "qrLoginFunctionsBaseUrl", "")
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-
 android {
     namespace "com.unifix"
     compileSdk 37
@@ -24,8 +14,6 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField "String", "QR_LOGIN_FUNCTIONS_BASE_URL",
-                "\"${qrLoginFunctionsBaseUrl}\""
     }
 
     buildFeatures {

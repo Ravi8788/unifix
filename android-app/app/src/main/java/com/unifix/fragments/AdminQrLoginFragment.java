@@ -10,7 +10,9 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.unifix.R;
 import com.unifix.databinding.FragmentAdminQrLoginBinding;
 import com.unifix.models.User;
@@ -72,10 +74,13 @@ public final class AdminQrLoginFragment extends Fragment {
         binding.qrCodeInput.setError(null);
         showMessage(getString(R.string.qr_login_loading), false);
         setBusy(true);
-        GmsBarcodeScanning.getClient(requireActivity()).startScan()
+        GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                .build();
+        GmsBarcodeScanning.getClient(requireActivity(), options).startScan()
                 .addOnSuccessListener(barcode -> {
                     if (binding == null) return;
-                    String scannedValue = barcode.getRawValue();
+                    String scannedValue = barcode == null ? null : barcode.getRawValue();
                     if (scannedValue == null || !SESSION_ID.matcher(scannedValue).matches()) {
                         showMessage(getString(R.string.qr_login_scan_failed), true);
                         setBusy(false);

@@ -101,6 +101,7 @@ export default function AdminShell() {
     <div className="min-h-screen bg-background text-primary-text">
       <AdminSidebar
         collapsed={sidebarCollapsed}
+        isDarkTheme={theme === "dark"}
         mobileOpen={mobileMenuOpen}
         onCollapseChange={setSidebarCollapsed}
         onNavigate={() => setMobileMenuOpen(false)}

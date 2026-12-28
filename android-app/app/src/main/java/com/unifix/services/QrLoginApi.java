@@ -6,8 +6,6 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.unifix.BuildConfig;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -22,6 +20,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class QrLoginApi {
+    private static final String FUNCTIONS_BASE_URL =
+            "https://unifix1.netlify.app/.netlify/functions";
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -108,14 +108,7 @@ public final class QrLoginApi {
             T result = null;
             Exception failure = null;
             try {
-                String baseUrl = BuildConfig.QR_LOGIN_FUNCTIONS_BASE_URL.trim();
-                if (baseUrl.isEmpty()) {
-                    throw new IllegalStateException(
-                            "Add qrLoginFunctionsBaseUrl to android-app/local.properties.");
-                }
-                String normalizedBase = baseUrl.endsWith("/")
-                        ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-                URL url = new URL(normalizedBase + "/" + endpoint);
+                URL url = new URL(FUNCTIONS_BASE_URL + "/" + endpoint);
                 if (!"https".equalsIgnoreCase(url.getProtocol())) {
                     throw new IllegalStateException("QR sign-in requires an HTTPS endpoint.");
                 }

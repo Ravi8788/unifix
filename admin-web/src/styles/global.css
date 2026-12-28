@@ -308,10 +308,6 @@ html.dark .auth-story-panel [class*="text-blue-"] {
   color: var(--u-on-navy-muted);
 }
 
-aside [class*="text-slate-"] {
-  color: var(--u-on-navy-muted);
-}
-
 .admin-main {
   min-width: 0;
 }
