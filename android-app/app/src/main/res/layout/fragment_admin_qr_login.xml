@@ -48,6 +48,14 @@
                 android:textAppearance="@style/TextAppearance.UniFix.Body"
                 android:visibility="gone" />
 
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/qr_session_reason_code"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.UniFix.Caption"
+                android:visibility="gone" />
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/qr_session_details"
                 style="@style/Widget.UniFix.Card"

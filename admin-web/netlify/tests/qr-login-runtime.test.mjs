@@ -40,10 +40,13 @@ test("missing service-account configuration returns a clear response and safe lo
       JSON.parse(result.body).error,
       "QR login is not configured. Contact the site administrator.",
     );
+    assert.equal(JSON.parse(result.body).reasonCode, "CONFIG");
+    assert.equal(result.headers["X-UniFix-Reason-Code"], "CONFIG");
     assert.equal(logs.length, 1);
     assert.deepEqual(logs[0][1], {
       step: "configuration",
-      code: "MISSING_FIREBASE_SERVICE_ACCOUNT",
+      reasonCode: "CONFIG",
+      errorCode: "MISSING_FIREBASE_SERVICE_ACCOUNT",
     });
   } finally {
     console.error = originalConsoleError;

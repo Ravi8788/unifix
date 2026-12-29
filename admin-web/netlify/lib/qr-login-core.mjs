@@ -5,15 +5,33 @@ const SESSION_LIFETIME_MS = 3 * 60 * 1000;
 const MAX_MATCH_CODE_ATTEMPTS = 3;
 const MAX_BODY_BYTES = 4096;
 
+function defaultReasonCode(statusCode) {
+  if (statusCode >= 200 && statusCode < 300) return "OK";
+  if (statusCode === 400 || statusCode === 405 || statusCode === 413) {
+    return "INVALID_REQUEST";
+  }
+  if (statusCode === 401 || statusCode === 403) return "NOT_ADMIN";
+  if (statusCode === 404) return "NOT_FOUND";
+  if (statusCode === 429) return "RATE_LIMITED";
+  return "SERVER_ERROR";
+}
+
 export class HttpError extends Error {
-  constructor(statusCode, message, code = "QR_REQUEST_FAILED") {
+  constructor(statusCode, message, reasonCode = defaultReasonCode(statusCode)) {
     super(message);
     this.statusCode = statusCode;
-    this.code = code;
+    this.reasonCode = reasonCode;
+    this.code = reasonCode;
   }
 }
 
 function response(statusCode, data) {
+  const reasonCode = typeof data.reasonCode === "string"
+    ? data.reasonCode : defaultReasonCode(statusCode);
+  const payload = { ...data, reasonCode };
+  if (reasonCode !== "OK") {
+    console.warn("[qr-login] function response", { statusCode, reasonCode });
+  }
   return {
     statusCode,
     headers: {
@@ -21,15 +39,16 @@ function response(statusCode, data) {
       "Cache-Control": "no-store, max-age=0",
       Pragma: "no-cache",
       "X-Content-Type-Options": "nosniff",
+      "X-UniFix-Reason-Code": reasonCode,
     },
-    body: JSON.stringify(data),
+    body: JSON.stringify(payload),
   };
 }
 
 function optionsResponse() {
   return headersNoCache({
     statusCode: 204,
-    headers: {},
+    headers: { "X-UniFix-Reason-Code": "OK" },
     body: "",
   });
 }
@@ -97,10 +116,17 @@ function safeErrorCode(errorOrCode) {
 }
 
 function logFailure(step, errorOrCode) {
-  const code = safeErrorCode(errorOrCode);
+  const reasonCode = errorOrCode instanceof HttpError
+    ? errorOrCode.reasonCode
+    : typeof errorOrCode === "string" ? errorOrCode : "SERVER_ERROR";
   const logger = errorOrCode instanceof Error && !(errorOrCode instanceof HttpError)
     ? console.error : console.warn;
-  logger("[qr-login] operation failed", { step, code });
+  logger("[qr-login] operation failed", {
+    step,
+    reasonCode,
+    ...(errorOrCode instanceof Error && !(errorOrCode instanceof HttpError)
+      ? { errorCode: safeErrorCode(errorOrCode) } : {}),
+  });
 }
 
 function sessionReference(sessionId) {
@@ -113,7 +139,24 @@ function logStatusChange(sessionId, from, to, reason) {
     from,
     to,
     reason,
+    reasonCode: statusReasonCode(to, reason),
   });
+}
+
+function statusReasonCode(status, reason) {
+  if (status === "expired") return "EXPIRED";
+  if (status === "rejected") {
+    if (reason === "too_many_wrong_codes" || reason === "wrong_code") return "WRONG_CODE";
+    if (reason === "admin_unavailable") return "NOT_ADMIN";
+    return "CANCELLED";
+  }
+  if (status === "used") {
+    if (reason === "token_issued") return "OK";
+    if (reason === "token_issue_failed") return "SERVER_ERROR";
+    return "ALREADY_USED";
+  }
+  if (status === "unavailable") return "NOT_FOUND";
+  return "OK";
 }
 
 function attemptsRemaining(session) {
@@ -137,22 +180,22 @@ export function createQrLoginHandlers({
     try {
       token = bearerToken(event);
     } catch {
-      logFailure("admin-authorization-header", "ADMIN_REQUIRED");
+      logFailure("admin-authorization-header", "NOT_ADMIN");
       throw new HttpError(
         403,
         "Only an active UniFix administrator can approve web sign-in.",
-        "ADMIN_REQUIRED",
+        "NOT_ADMIN",
       );
     }
     let decoded;
     try {
       decoded = await auth.verifyIdToken(token, true);
     } catch {
-      logFailure("admin-id-token-verification", "ADMIN_REQUIRED");
+      logFailure("admin-id-token-verification", "NOT_ADMIN");
       throw new HttpError(
         403,
         "Only an active UniFix administrator can approve web sign-in.",
-        "ADMIN_REQUIRED",
+        "NOT_ADMIN",
       );
     }
     let profileSnapshot;
@@ -165,11 +208,11 @@ export function createQrLoginHandlers({
     const profile = profileSnapshot.val();
     if (!profile || profile.uid !== decoded.uid || profile.role !== "admin"
       || profile.isActive !== true) {
-      logFailure("admin-role-and-active-check", "ADMIN_REQUIRED");
+      logFailure("admin-role-and-active-check", "NOT_ADMIN");
       throw new HttpError(
         403,
         "Only an active UniFix administrator can approve web sign-in.",
-        "ADMIN_REQUIRED",
+        "NOT_ADMIN",
       );
     }
     return decoded.uid;
@@ -177,7 +220,7 @@ export function createQrLoginHandlers({
 
   function readSessionId(body) {
     if (typeof body.sessionId !== "string" || !SESSION_ID_PATTERN.test(body.sessionId)) {
-      throw new HttpError(400, "This QR session is unavailable.", "SESSION_UNAVAILABLE");
+      throw new HttpError(400, "This QR session is unavailable.", "INVALID_REQUEST");
     }
     return body.sessionId;
   }
@@ -185,15 +228,14 @@ export function createQrLoginHandlers({
   async function getSession(sessionId) {
     const snapshot = await database.ref(`qrLoginSessions/${sessionId}`).get();
     if (!snapshot.exists()) {
-      throw new HttpError(404, "This QR session is unavailable.", "SESSION_UNAVAILABLE");
+      throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
     }
     return snapshot.val();
   }
 
   async function expireSession(sessionId, allowedStatuses = ["pending"]) {
-    const sessionRef = database.ref(`qrLoginSessions/${sessionId}`);
     let previousStatus;
-    const result = await sessionRef.transaction((current) => {
+    const result = await transactSession(sessionId, (current) => {
       if (current && allowedStatuses.includes(current.status) && current.expiresAt <= now()) {
         previousStatus = current.status;
         return { ...current, status: "expired", reason: "ttl_elapsed" };
@@ -207,8 +249,32 @@ export function createQrLoginHandlers({
     return updated;
   }
 
+  async function transactSession(sessionId, update) {
+    const sessionRef = database.ref(`qrLoginSessions/${sessionId}`);
+    let receivedNull = false;
+    let result = await sessionRef.transaction((current) => {
+      if (current == null) {
+        receivedNull = true;
+        return;
+      }
+      return update(current);
+    });
+
+    if (!result.committed && receivedNull && !result.snapshot.exists()) {
+      const latest = await sessionRef.get();
+      if (!latest.exists()) {
+        throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
+      }
+      result = await sessionRef.transaction((current) => {
+        if (current == null) return;
+        return update(current);
+      });
+    }
+    return result;
+  }
+
   async function create(event) {
-    if (event.httpMethod === "OPTIONS") return headersNoCache(response(204, {}));
+    if (event.httpMethod === "OPTIONS") return optionsResponse();
     if (event.httpMethod !== "POST") return headersNoCache(response(405, { error: "Method not allowed." }));
     try {
       await rateLimit("create", event);
@@ -256,6 +322,7 @@ export function createQrLoginHandlers({
       if (session.status === "expired") {
         return headersNoCache(response(200, {
           status: "expired",
+          reasonCode: "EXPIRED",
           ...(session.reason ? { reason: session.reason } : {}),
         }));
       }
@@ -264,7 +331,7 @@ export function createQrLoginHandlers({
       }
       if (session.expiresAt <= now()) {
         await expireSession(sessionId);
-        return headersNoCache(response(200, { status: "expired" }));
+        return headersNoCache(response(200, { status: "expired", reasonCode: "EXPIRED" }));
       }
       return headersNoCache(response(200, {
         status: "pending",
@@ -288,14 +355,13 @@ export function createQrLoginHandlers({
       const sessionId = readSessionId(body);
       if (typeof body.code !== "string" || !/^[0-9]{2}$/.test(body.code)
         || (body.decision !== "approve" && body.decision !== "reject")) {
-        throw new HttpError(400, "Unable to process this QR sign-in.");
+        throw new HttpError(400, "Unable to process this QR sign-in.", "INVALID_REQUEST");
       }
-      const sessionRef = database.ref(`qrLoginSessions/${sessionId}`);
       let session = await getSession(sessionId);
       if (["pending", "approved"].includes(session.status) && session.expiresAt <= now()) {
         session = await expireSession(sessionId, [session.status]) || session;
         if (session.status === "expired") {
-          return headersNoCache(response(200, { status: "expired" }));
+          return headersNoCache(response(200, { status: "expired", reasonCode: "EXPIRED" }));
         }
       }
       if (session.status !== "pending") {
@@ -306,7 +372,7 @@ export function createQrLoginHandlers({
       const previousFailedAttempts = Number.isInteger(session.failedCodeAttempts)
         ? session.failedCodeAttempts : 0;
       let transitionReason;
-      const result = await sessionRef.transaction((current) => {
+      const result = await transactSession(sessionId, (current) => {
         transitionReason = undefined;
         if (!current || current.status !== "pending") return;
         if (current.expiresAt <= now()) {
@@ -353,7 +419,7 @@ export function createQrLoginHandlers({
       });
       const updated = result.snapshot.val();
       if (!updated) {
-        throw new HttpError(404, "This QR session is unavailable.", "SESSION_UNAVAILABLE");
+        throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
       }
       if (result.committed && updated.status !== "pending") {
         logStatusChange(
@@ -369,12 +435,14 @@ export function createQrLoginHandlers({
         const remaining = attemptsRemaining(updated);
         console.warn("[qr-login] match-code attempt rejected", {
           sessionRef: sessionReference(sessionId),
+          reasonCode: "WRONG_CODE",
           attemptsRemaining: remaining,
         });
         if (updated.status === "pending") {
           return headersNoCache(response(200, {
             status: "pending",
             reason: "wrong_code",
+            reasonCode: "WRONG_CODE",
             attemptsRemaining: remaining,
           }));
         }
@@ -382,16 +450,18 @@ export function createQrLoginHandlers({
           return headersNoCache(response(200, {
             status: "rejected",
             reason: "too_many_wrong_codes",
+            reasonCode: "WRONG_CODE",
             attemptsRemaining: remaining,
           }));
         }
       }
       if (result.committed && updated.status === "approved") {
-        return headersNoCache(response(200, { status: "approved" }));
+        return headersNoCache(response(200, { status: "approved", reasonCode: "OK" }));
       }
       if (result.committed && updated.status === "rejected") {
         return headersNoCache(response(200, {
           status: updated.status,
+          reasonCode: statusReasonCode(updated.status, updated.reason),
           ...(updated.reason ? { reason: updated.reason } : {}),
         }));
       }
@@ -410,13 +480,13 @@ export function createQrLoginHandlers({
       const sessionId = readSessionId(body);
       if (typeof body.secret !== "string" || body.secret.length < 40
         || body.secret.length > 100) {
-        throw new HttpError(401, "Unable to continue this QR sign-in.");
+        throw new HttpError(404, "Unable to continue this QR sign-in.", "NOT_FOUND");
       }
       let session = await getSession(sessionId);
       const suppliedHash = createHash("sha256").update(body.secret).digest("hex");
       if (typeof session.secretHash !== "string"
         || !safeDigestEqual(session.secretHash, suppliedHash)) {
-        throw new HttpError(401, "Unable to continue this QR sign-in.");
+        throw new HttpError(404, "Unable to continue this QR sign-in.", "NOT_FOUND");
       }
       if (session.status === "pending" && session.expiresAt <= now()) {
         session = await expireSession(sessionId);
@@ -432,29 +502,27 @@ export function createQrLoginHandlers({
         const admin = adminSnapshot.val();
         if (!admin || admin.uid !== session.adminUid || admin.role !== "admin"
           || admin.isActive !== true) {
-          const rejected = await database.ref(`qrLoginSessions/${sessionId}`).transaction((current) => (
-            current?.status === "approved"
-              ? {
-                ...current,
-                status: "rejected",
-                reason: "admin_unavailable",
-                decidedAt: now(),
-              }
-              : undefined
-          ));
+          const rejected = await transactSession(sessionId, (current) => current.status === "approved"
+            ? {
+              ...current,
+              status: "rejected",
+              reason: "admin_unavailable",
+              decidedAt: now(),
+            }
+            : undefined);
           if (rejected.committed) {
             logStatusChange(sessionId, "approved", "rejected", "admin_unavailable");
           }
           return headersNoCache(response(200, {
             status: "rejected",
             reason: "admin_unavailable",
+            reasonCode: "NOT_ADMIN",
           }));
         }
-        const sessionRef = database.ref(`qrLoginSessions/${sessionId}`);
         let claimReason;
-        const claim = await sessionRef.transaction((current) => {
+        const claim = await transactSession(sessionId, (current) => {
           claimReason = undefined;
-          if (!current || current.status !== "approved") return;
+          if (current.status !== "approved") return;
           if (current.expiresAt <= now()) {
             claimReason = "ttl_elapsed";
             return { ...current, status: "expired", reason: "ttl_elapsed" };
@@ -472,43 +540,44 @@ export function createQrLoginHandlers({
           );
         }
         if (claimed?.status === "expired") {
-          return headersNoCache(response(200, { status: "expired" }));
+          return headersNoCache(response(200, { status: "expired", reasonCode: "EXPIRED" }));
         }
         if (!claim.committed || !claimed || claimed.status !== "claiming") {
-          return headersNoCache(response(200, { status: claimed?.status ?? "used" }));
+          const status = claimed?.status ?? "used";
+          return headersNoCache(response(200, {
+            status,
+            reasonCode: statusReasonCode(status, claimed?.reason),
+          }));
         }
         let customToken;
         try {
           customToken = await createCustomToken(session.adminUid);
         } catch (error) {
           logFailure("custom-token-create", error);
-          const failed = await sessionRef.transaction((current) => (
-            current?.status === "claiming"
-              ? { ...current, status: "used", completionReason: "token_issue_failed" }
-              : undefined
-          ));
+          const failed = await transactSession(sessionId, (current) => current.status === "claiming"
+            ? { ...current, status: "used", completionReason: "token_issue_failed" }
+            : undefined);
           if (failed.committed) {
             logStatusChange(sessionId, "claiming", "used", "token_issue_failed");
           }
-          throw new HttpError(503, "Unable to complete sign-in. Start a new QR session.");
+          throw new HttpError(503, "Unable to complete sign-in. Start a new QR session.", "SERVER_ERROR");
         }
-        const used = await sessionRef.transaction((current) => (
-          current?.status === "claiming"
-            ? {
-              ...current,
-              status: "used",
-              completionReason: "token_issued",
-              usedAt: now(),
-            }
-            : undefined
-        ));
+        const used = await transactSession(sessionId, (current) => current.status === "claiming"
+          ? {
+            ...current,
+            status: "used",
+            completionReason: "token_issued",
+            usedAt: now(),
+          }
+          : undefined);
         if (!used.committed) {
-          throw new HttpError(503, "Unable to complete sign-in. Start a new QR session.");
+          throw new HttpError(503, "Unable to complete sign-in. Start a new QR session.", "SERVER_ERROR");
         }
         logStatusChange(sessionId, "claiming", "used", "token_issued");
         return headersNoCache(response(200, {
           status: "used",
           customToken,
+          reasonCode: "OK",
         }));
       }
       if (session.status === "claiming") {
@@ -516,6 +585,7 @@ export function createQrLoginHandlers({
       }
       return headersNoCache(response(200, {
         status: session.status,
+        reasonCode: statusReasonCode(session.status, session.reason),
         ...(session.reason ? { reason: session.reason } : {}),
       }));
     } catch (error) {
@@ -526,11 +596,16 @@ export function createQrLoginHandlers({
   function handleError(error, step) {
     logFailure(step, error);
     if (error instanceof HttpError) {
-      return response(error.statusCode, { error: error.message, code: error.code });
+      return response(error.statusCode, {
+        error: error.message,
+        code: error.code,
+        reasonCode: error.reasonCode,
+      });
     }
     return response(500, {
       error: "QR sign-in could not be completed. Try a new QR code.",
       code: "SERVER_ERROR",
+      reasonCode: "SERVER_ERROR",
     });
   }
 
@@ -538,23 +613,29 @@ export function createQrLoginHandlers({
 }
 
 function decisionState(session, uid) {
-  if (session.status === "expired") return { status: "expired" };
+  if (session.status === "expired") {
+    return { status: "expired", reasonCode: "EXPIRED" };
+  }
   if (session.status === "rejected") {
     return {
       status: "rejected",
+      reasonCode: statusReasonCode(session.status, session.reason),
       ...(session.reason ? { reason: session.reason } : {}),
     };
   }
   if (session.status === "approved" || session.status === "claiming") {
     return {
       status: session.adminUid === uid ? "already_approved" : "used",
+      reasonCode: session.adminUid === uid ? "OK" : "ALREADY_USED",
     };
   }
   if (session.status === "used") {
+    const alreadyApproved = session.adminUid === uid
+      && session.completionReason === "token_issued";
     return {
-      status: session.adminUid === uid && session.completionReason === "token_issued"
-        ? "already_approved" : "used",
+      status: alreadyApproved ? "already_approved" : "used",
+      reasonCode: alreadyApproved ? "OK" : "ALREADY_USED",
     };
   }
-  return { status: "unavailable" };
+  return { status: "unavailable", reasonCode: "NOT_FOUND" };
 }

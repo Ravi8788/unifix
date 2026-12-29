@@ -1,1 +1,1 @@
-export const QR_LOGIN_ENABLED = false;
+export const QR_LOGIN_ENABLED = true;

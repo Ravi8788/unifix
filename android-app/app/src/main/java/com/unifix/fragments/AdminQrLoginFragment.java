@@ -53,7 +53,7 @@ public final class AdminQrLoginFragment extends Fragment {
         binding.toolbar.getRoot().setNavigationOnClickListener(
                 ignored -> NavHostFragment.findNavController(this).navigateUp());
         if (!isActiveAdmin()) {
-            showMessage(getString(R.string.qr_login_not_active_admin), true);
+            showMessage(getString(R.string.qr_login_not_active_admin), true, "NOT_ADMIN");
             binding.qrScanButton.setEnabled(false);
             return;
         }
@@ -88,7 +88,7 @@ public final class AdminQrLoginFragment extends Fragment {
                     if (binding == null) return;
                     String scannedValue = barcode == null ? null : barcode.getRawValue();
                     if (scannedValue == null || !SESSION_ID.matcher(scannedValue).matches()) {
-                        showMessage(getString(R.string.qr_login_scan_failed), true);
+                        showMessage(getString(R.string.qr_login_scan_failed), true, "INVALID_REQUEST");
                         setBusy(false);
                         return;
                     }
@@ -97,12 +97,12 @@ public final class AdminQrLoginFragment extends Fragment {
                 })
                 .addOnFailureListener(error -> {
                     if (binding == null) return;
-                    showMessage(getString(R.string.qr_login_scan_failed), true);
+                    showMessage(getString(R.string.qr_login_scan_failed), true, "INVALID_REQUEST");
                     setBusy(false);
                 })
                 .addOnCanceledListener(() -> {
                     if (binding == null) return;
-                    showMessage(getString(R.string.qr_login_scanner_cancelled), false);
+                    showMessage(getString(R.string.qr_login_scanner_cancelled), false, "CANCELLED");
                     setBusy(false);
                 });
     }
@@ -110,7 +110,7 @@ public final class AdminQrLoginFragment extends Fragment {
     private void authenticateForInfo() {
         FirebaseUser user = FirebaseServices.auth().getCurrentUser();
         if (user == null || !isActiveAdmin()) {
-            showMessage(getString(R.string.qr_login_not_active_admin), true);
+            showMessage(getString(R.string.qr_login_not_active_admin), true, "NOT_ADMIN");
             setBusy(false);
             return;
         }
@@ -132,17 +132,17 @@ public final class AdminQrLoginFragment extends Fragment {
                             return;
                         }
                         if (session == null) {
-                            showMessage(getString(R.string.qr_login_server_error), true);
+                            showMessage(getString(R.string.qr_login_server_error), true, "SERVER_ERROR");
                             setBusy(false);
                             return;
                         }
                         if (!"pending".equals(session.status)) {
                             setBusy(false);
-                            showSessionState(session.status, session.reason);
+                            showSessionState(session.status, session.reason, session.reasonCode);
                             return;
                         }
                         if (session.expiresAt <= 0 || session.browser.isEmpty()) {
-                            showMessage(getString(R.string.qr_login_server_error), true);
+                            showMessage(getString(R.string.qr_login_server_error), true, "SERVER_ERROR");
                             setBusy(false);
                             return;
                         }
@@ -187,13 +187,13 @@ public final class AdminQrLoginFragment extends Fragment {
     private void submitDecision(String code, boolean approve) {
         if (binding == null || sessionId == null || !isActiveAdmin()) {
             setBusy(false);
-            showMessage(getString(R.string.qr_login_not_active_admin), true);
+            showMessage(getString(R.string.qr_login_not_active_admin), true, "NOT_ADMIN");
             return;
         }
         FirebaseUser user = FirebaseServices.auth().getCurrentUser();
         if (user == null) {
             setBusy(false);
-            showMessage(getString(R.string.qr_login_not_active_admin), true);
+            showMessage(getString(R.string.qr_login_not_active_admin), true, "NOT_ADMIN");
             return;
         }
         setBusy(true);
@@ -225,20 +225,24 @@ public final class AdminQrLoginFragment extends Fragment {
                                     result.attemptsRemaining,
                                     result.attemptsRemaining);
                             showMessage(getString(
-                                    R.string.qr_login_wrong_code_attempts, remaining), true);
+                                    R.string.qr_login_wrong_code_attempts, remaining),
+                                    true,
+                                    result.reasonCode);
                         } else if ("rejected".equals(result.status)
                                 && "too_many_wrong_codes".equals(result.reason)) {
                             hideDecisionForm();
-                            showMessage(getString(R.string.qr_login_attempts_exhausted), true);
+                            showMessage(getString(
+                                    R.string.qr_login_attempts_exhausted), true, result.reasonCode);
                         } else if ("rejected".equals(result.status)
                                 && "wrong_code".equals(result.reason)) {
                             hideDecisionForm();
-                            showMessage(getString(R.string.qr_login_wrong_code), true);
+                            showMessage(getString(
+                                    R.string.qr_login_wrong_code), true, result.reasonCode);
                         } else if ("approved".equals(result.status)) {
                             hideDecisionForm();
-                            showMessage(getString(R.string.qr_login_approved), false);
+                            showMessage(getString(R.string.qr_login_approved), false, result.reasonCode);
                         } else {
-                            showSessionState(result.status, result.reason);
+                            showSessionState(result.status, result.reason, result.reasonCode);
                         }
                     });
         });
@@ -247,31 +251,35 @@ public final class AdminQrLoginFragment extends Fragment {
     private void showRequestError(@Nullable Exception error) {
         if (binding == null) return;
         if (isNetworkError(error)) {
-            showMessage(getString(R.string.qr_login_network_error), true);
-        } else if (error instanceof QrLoginApi.ApiException) {
-            QrLoginApi.ApiException apiError = (QrLoginApi.ApiException) error;
-            if ("ADMIN_REQUIRED".equals(apiError.code)) {
-                hideDecisionForm();
-                binding.qrScanButton.setEnabled(false);
-                showMessage(getString(R.string.qr_login_not_active_admin), true);
-            } else if ("SESSION_EXPIRED".equals(apiError.code)) {
-                hideDecisionForm();
-                showMessage(getString(R.string.qr_login_expired), true);
-            } else if ("SESSION_USED".equals(apiError.code)) {
-                hideDecisionForm();
-                showMessage(getString(R.string.qr_login_used), true);
-            } else if ("SESSION_UNAVAILABLE".equals(apiError.code)) {
-                hideDecisionForm();
-                showMessage(getString(R.string.qr_login_unavailable), true);
-            } else if ("NETWORK_ERROR".equals(apiError.code)) {
-                showMessage(getString(R.string.qr_login_network_error), true);
-            } else if (apiError.statusCode >= 500) {
-                showMessage(getString(R.string.qr_login_server_error), true);
-            } else {
-                showMessage(getString(R.string.qr_login_unavailable), true);
-            }
+            showMessage(getString(R.string.qr_login_network_error), true, "NETWORK_ERROR");
+            return;
+        }
+        String reasonCode = error instanceof QrLoginApi.ApiException
+                ? ((QrLoginApi.ApiException) error).reasonCode : "SERVER_ERROR";
+        if ("NOT_ADMIN".equals(reasonCode)) {
+            hideDecisionForm();
+            binding.qrScanButton.setEnabled(false);
+            showMessage(getString(R.string.qr_login_not_active_admin), true, reasonCode);
+        } else if ("EXPIRED".equals(reasonCode)) {
+            hideDecisionForm();
+            showMessage(getString(R.string.qr_login_expired), true, reasonCode);
+        } else if ("ALREADY_USED".equals(reasonCode)) {
+            hideDecisionForm();
+            showMessage(getString(R.string.qr_login_used), true, reasonCode);
+        } else if ("CANCELLED".equals(reasonCode)) {
+            hideDecisionForm();
+            showMessage(getString(R.string.qr_login_rejected), true, reasonCode);
+        } else if ("WRONG_CODE".equals(reasonCode)) {
+            showMessage(getString(R.string.qr_login_wrong_code), true, reasonCode);
+        } else if ("NOT_FOUND".equals(reasonCode)) {
+            hideDecisionForm();
+            showMessage(getString(R.string.qr_login_unavailable), true, reasonCode);
+        } else if ("CONFIG".equals(reasonCode)) {
+            showMessage(getString(R.string.qr_login_not_configured), true, reasonCode);
+        } else if ("NETWORK_ERROR".equals(reasonCode)) {
+            showMessage(getString(R.string.qr_login_network_error), true, reasonCode);
         } else {
-            showMessage(getString(R.string.qr_login_server_error), true);
+            showMessage(getString(R.string.qr_login_server_error), true, reasonCode);
         }
     }
 
@@ -282,34 +290,38 @@ public final class AdminQrLoginFragment extends Fragment {
                 ((FirebaseAuthException) error).getErrorCode()));
     }
 
-    private void showSessionState(@NonNull String status, @NonNull String reason) {
+    private void showSessionState(
+            @NonNull String status,
+            @NonNull String reason,
+            @NonNull String reasonCode
+    ) {
         if (binding == null) return;
         if ("expired".equals(status)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_expired), true);
+            showMessage(getString(R.string.qr_login_expired), true, reasonCode);
         } else if ("used".equals(status)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_used), true);
+            showMessage(getString(R.string.qr_login_used), true, reasonCode);
         } else if ("already_approved".equals(status)
                 || "approved".equals(status) || "claiming".equals(status)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_approved), false);
+            showMessage(getString(R.string.qr_login_approved), false, reasonCode);
         } else if ("rejected".equals(status) && "wrong_code".equals(reason)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_wrong_code), true);
+            showMessage(getString(R.string.qr_login_wrong_code), true, reasonCode);
         } else if ("rejected".equals(status) && "too_many_wrong_codes".equals(reason)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_attempts_exhausted), true);
+            showMessage(getString(R.string.qr_login_attempts_exhausted), true, reasonCode);
         } else if ("rejected".equals(status) && "admin_unavailable".equals(reason)) {
             hideDecisionForm();
             binding.qrScanButton.setEnabled(false);
-            showMessage(getString(R.string.qr_login_not_active_admin), true);
+            showMessage(getString(R.string.qr_login_not_active_admin), true, reasonCode);
         } else if ("rejected".equals(status)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_rejected), false);
+            showMessage(getString(R.string.qr_login_rejected), false, reasonCode);
         } else {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_unavailable), true);
+            showMessage(getString(R.string.qr_login_unavailable), true, reasonCode);
         }
     }
 
@@ -332,10 +344,24 @@ public final class AdminQrLoginFragment extends Fragment {
     }
 
     private void showMessage(@NonNull String message, boolean error) {
+        showMessage(message, error, error ? "SERVER_ERROR" : "");
+    }
+
+    private void showMessage(
+            @NonNull String message,
+            boolean error,
+            @NonNull String reasonCode
+    ) {
         if (binding == null) return;
         binding.qrSessionResult.setText(message);
         binding.qrSessionResult.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
         binding.qrSessionResult.setTextColor(requireContext().getColor(
+                error ? R.color.error : R.color.primary_text));
+        binding.qrSessionReasonCode.setText(reasonCode.isEmpty()
+                ? "" : getString(R.string.qr_login_reason_code, reasonCode));
+        binding.qrSessionReasonCode.setVisibility(
+                message.isEmpty() || reasonCode.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.qrSessionReasonCode.setTextColor(requireContext().getColor(
                 error ? R.color.error : R.color.primary_text));
     }
 

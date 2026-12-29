@@ -13,6 +13,7 @@ export class QrLoginConfigurationError extends Error {
     super("QR login is not configured.");
     this.name = "QrLoginConfigurationError";
     this.code = code;
+    this.reasonCode = "CONFIG";
   }
 }
 
@@ -23,10 +24,12 @@ function safeErrorCode(error, fallback = "UNKNOWN") {
   return /^[A-Za-z0-9_./-]{1,80}$/.test(candidate) ? candidate : fallback;
 }
 
-function logFailure(step, error, fallbackCode) {
+function logFailure(step, error, fallbackCode, reasonCode) {
   console.error("[qr-login] operation failed", {
     step,
-    code: safeErrorCode(error, fallbackCode),
+    reasonCode: reasonCode
+      ?? (error instanceof QrLoginConfigurationError ? "CONFIG" : "SERVER_ERROR"),
+    errorCode: safeErrorCode(error, fallbackCode),
   });
 }
 
@@ -35,14 +38,14 @@ export function parseServiceAccount(serviceAccountText) {
   try {
     serviceAccount = JSON.parse(serviceAccountText);
   } catch (error) {
-    logFailure("service-account-parse", error, "INVALID_JSON");
+    logFailure("service-account-parse", error, "INVALID_JSON", "CONFIG");
     throw new QrLoginConfigurationError("INVALID_SERVICE_ACCOUNT_JSON");
   }
   if (!serviceAccount || typeof serviceAccount !== "object" || Array.isArray(serviceAccount)
     || typeof serviceAccount.project_id !== "string"
     || typeof serviceAccount.private_key !== "string"
     || typeof serviceAccount.client_email !== "string") {
-    logFailure("service-account-validate", null, "INVALID_SERVICE_ACCOUNT");
+    logFailure("service-account-validate", null, "INVALID_SERVICE_ACCOUNT", "CONFIG");
     throw new QrLoginConfigurationError("INVALID_SERVICE_ACCOUNT");
   }
   return {
@@ -55,7 +58,7 @@ function getHandlers() {
   if (handlers) return handlers;
   const serviceAccountText = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!serviceAccountText?.trim()) {
-    logFailure("configuration", null, "MISSING_FIREBASE_SERVICE_ACCOUNT");
+    logFailure("configuration", null, "MISSING_FIREBASE_SERVICE_ACCOUNT", "CONFIG");
     throw new QrLoginConfigurationError("MISSING_FIREBASE_SERVICE_ACCOUNT");
   }
 
@@ -69,7 +72,7 @@ function getHandlers() {
         projectId: serviceAccount.project_id,
       }, APP_NAME);
   } catch (error) {
-    logFailure("admin-sdk-initialize", error, "ADMIN_SDK_INITIALIZATION_FAILED");
+    logFailure("admin-sdk-initialize", error, "ADMIN_SDK_INITIALIZATION_FAILED", "CONFIG");
     throw new QrLoginConfigurationError("ADMIN_SDK_INITIALIZATION_FAILED");
   }
 
@@ -79,7 +82,7 @@ function getHandlers() {
     database = getDatabase(app);
     auth = getAuth(app);
   } catch (error) {
-    logFailure("admin-sdk-services", error, "ADMIN_SDK_SERVICE_INITIALIZATION_FAILED");
+    logFailure("admin-sdk-services", error, "ADMIN_SDK_SERVICE_INITIALIZATION_FAILED", "CONFIG");
     throw new QrLoginConfigurationError("ADMIN_SDK_SERVICE_INITIALIZATION_FAILED");
   }
   const privateKey = serviceAccount.private_key;
@@ -132,8 +135,12 @@ export async function invokeQrHandler(name, event) {
           "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "no-store, max-age=0",
           "X-Content-Type-Options": "nosniff",
+          "X-UniFix-Reason-Code": "CONFIG",
         },
-        body: JSON.stringify({ error: "QR login is not configured. Contact the site administrator." }),
+        body: JSON.stringify({
+          error: "QR login is not configured. Contact the site administrator.",
+          reasonCode: "CONFIG",
+        }),
       };
     }
     logFailure("handler-dispatch", error, "HANDLER_DISPATCH_FAILED");
@@ -143,9 +150,11 @@ export async function invokeQrHandler(name, event) {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
+        "X-UniFix-Reason-Code": "SERVER_ERROR",
       },
       body: JSON.stringify({
         error: "QR sign-in could not be completed. Try a new QR code.",
+        reasonCode: "SERVER_ERROR",
       }),
     };
   }

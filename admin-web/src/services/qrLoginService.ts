@@ -3,14 +3,55 @@ export type QrLoginSession = {
   browserSecret: string;
   matchCode: string;
   expiresAt: number;
+  reasonCode: QrLoginReasonCode;
 };
 
+export type QrLoginReasonCode =
+  | "OK"
+  | "NOT_FOUND"
+  | "EXPIRED"
+  | "ALREADY_USED"
+  | "CANCELLED"
+  | "WRONG_CODE"
+  | "NOT_ADMIN"
+  | "CONFIG"
+  | "INVALID_REQUEST"
+  | "RATE_LIMITED"
+  | "SERVER_ERROR"
+  | "NETWORK_ERROR";
+
+const QR_LOGIN_REASON_CODES = new Set<string>([
+  "OK",
+  "NOT_FOUND",
+  "EXPIRED",
+  "ALREADY_USED",
+  "CANCELLED",
+  "WRONG_CODE",
+  "NOT_ADMIN",
+  "CONFIG",
+  "INVALID_REQUEST",
+  "RATE_LIMITED",
+  "SERVER_ERROR",
+  "NETWORK_ERROR",
+]);
+
+function isQrLoginReasonCode(value: unknown): value is QrLoginReasonCode {
+  return typeof value === "string" && QR_LOGIN_REASON_CODES.has(value);
+}
+
 export type QrLoginPollResult =
-  | { status: "pending" }
-  | { status: "used"; customToken?: string }
-  | { status: "expired" }
-  | { status: "rejected"; reason?: string }
-  | { status: "claiming" };
+  | { status: "pending"; reasonCode: QrLoginReasonCode }
+  | { status: "used"; reasonCode: QrLoginReasonCode; customToken?: string }
+  | { status: "expired"; reasonCode: QrLoginReasonCode }
+  | { status: "rejected"; reasonCode: QrLoginReasonCode; reason?: string }
+  | { status: "claiming"; reasonCode: QrLoginReasonCode };
+
+export class QrLoginServiceError extends Error {
+  constructor(message: string, public readonly reasonCode: QrLoginReasonCode) {
+    super(message);
+    this.name = "QrLoginServiceError";
+  }
+}
 
 const FUNCTION_PATH = "/.netlify/functions";
 
@@ -18,7 +59,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-async function postFunction(name: string, body: Record<string, string>): Promise<unknown> {
+async function postFunction(
+  name: string,
+  body: Record<string, string>,
+): Promise<Record<string, unknown>> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 10_000);
   let response: Response;
@@ -30,32 +74,42 @@ async function postFunction(name: string, body: Record<string, string>): Promise
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-  } catch (error) {
-    throw new Error(
+  } catch {
+    throw new QrLoginServiceError(
       "QR sign-in is unavailable. Check the network and Netlify Functions deployment.",
-      { cause: error },
+      "NETWORK_ERROR",
     );
   } finally {
     window.clearTimeout(timeout);
   }
   if (!response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error(
+    throw new QrLoginServiceError(
       "QR sign-in service is unavailable. Check the network and Netlify Functions deployment.",
+      "SERVER_ERROR",
     );
   }
   let value: unknown;
   try {
     value = await response.json();
-  } catch (error) {
-    throw new Error("QR sign-in service returned an invalid response.", { cause: error });
+  } catch {
+    throw new QrLoginServiceError("QR sign-in service returned an invalid response.", "SERVER_ERROR");
   }
+  if (!isRecord(value)) {
+    throw new QrLoginServiceError("QR sign-in service returned an invalid response.", "SERVER_ERROR");
+  }
+  const reasonCode = isQrLoginReasonCode(value.reasonCode)
+    ? value.reasonCode
+    : null;
   if (!response.ok) {
-    const message = isRecord(value) && typeof value.error === "string"
+    const message = typeof value.error === "string"
       ? value.error
       : "QR sign-in could not be completed. Try again.";
-    throw new Error(message);
+    throw new QrLoginServiceError(message, reasonCode ?? "SERVER_ERROR");
   }
-  return value;
+  if (!reasonCode) {
+    throw new QrLoginServiceError("QR sign-in service returned no reason code.", "SERVER_ERROR");
+  }
+  return { ...value, reasonCode };
 }
 
 export async function createQrLoginSession(): Promise<QrLoginSession> {
@@ -65,7 +119,8 @@ export async function createQrLoginSession(): Promise<QrLoginSession> {
     || typeof value.browserSecret !== "string"
     || value.browserSecret.length < 40 || value.browserSecret.length > 100
     || typeof value.matchCode !== "string" || !/^[0-9]{2}$/.test(value.matchCode)
-    || typeof value.expiresAt !== "number" || !Number.isFinite(value.expiresAt)) {
+    || typeof value.expiresAt !== "number" || !Number.isFinite(value.expiresAt)
+    || value.reasonCode !== "OK") {
     throw new Error("QR sign-in service returned an invalid session.");
   }
   return {
@@ -73,6 +128,7 @@ export async function createQrLoginSession(): Promise<QrLoginSession> {
     browserSecret: value.browserSecret,
     matchCode: value.matchCode,
     expiresAt: value.expiresAt,
+    reasonCode: value.reasonCode,
   };
 }
 
@@ -87,19 +143,25 @@ export async function pollQrLoginSession(
   if (!isRecord(value) || typeof value.status !== "string") {
     throw new Error("QR sign-in service returned an invalid session state.");
   }
+  if (!isQrLoginReasonCode(value.reasonCode)) {
+    throw new QrLoginServiceError("QR sign-in service returned no reason code.", "SERVER_ERROR");
+  }
+  const reasonCode = value.reasonCode;
   switch (value.status) {
     case "pending":
     case "claiming":
     case "expired":
-      return { status: value.status };
+      return { status: value.status, reasonCode };
     case "rejected":
       return {
         status: "rejected",
+        reasonCode,
         ...(typeof value.reason === "string" ? { reason: value.reason } : {}),
       };
     case "used":
       return {
         status: "used",
+        reasonCode,
         ...(typeof value.customToken === "string" ? { customToken: value.customToken } : {}),
       };
     default:

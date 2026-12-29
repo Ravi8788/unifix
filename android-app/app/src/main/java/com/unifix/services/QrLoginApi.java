@@ -35,16 +35,18 @@ public final class QrLoginApi {
 
     public static final class ApiException extends Exception {
         public final String code;
+        public final String reasonCode;
         public final int statusCode;
 
         private ApiException(
-                @NonNull String code,
+                @NonNull String reasonCode,
                 int statusCode,
                 @NonNull String message,
                 @Nullable Throwable cause
         ) {
             super(message, cause);
-            this.code = code;
+            this.code = reasonCode;
+            this.reasonCode = reasonCode;
             this.statusCode = statusCode;
         }
     }
@@ -52,6 +54,7 @@ public final class QrLoginApi {
     public static final class SessionInfo {
         public final String status;
         public final String reason;
+        public final String reasonCode;
         public final String browser;
         public final long createdAt;
         public final long expiresAt;
@@ -59,6 +62,7 @@ public final class QrLoginApi {
         private SessionInfo(JSONObject response) {
             status = response.optString("status", "unavailable");
             reason = response.optString("reason", "");
+            reasonCode = response.optString("reasonCode", "SERVER_ERROR");
             browser = response.optString("browser", "");
             createdAt = response.optLong("createdAt", 0);
             expiresAt = response.optLong("expiresAt", 0);
@@ -68,11 +72,18 @@ public final class QrLoginApi {
     public static final class DecisionResult {
         public final String status;
         public final String reason;
+        public final String reasonCode;
         public final int attemptsRemaining;
 
-        private DecisionResult(String status, String reason, int attemptsRemaining) {
+        private DecisionResult(
+                String status,
+                String reason,
+                String reasonCode,
+                int attemptsRemaining
+        ) {
             this.status = status;
             this.reason = reason;
+            this.reasonCode = reasonCode;
             this.attemptsRemaining = attemptsRemaining;
         }
     }
@@ -111,6 +122,7 @@ public final class QrLoginApi {
         execute("qr-session-decide", idToken, body, response -> new DecisionResult(
                 response.getString("status"),
                 response.optString("reason", ""),
+                response.optString("reasonCode", "SERVER_ERROR"),
                 response.optInt("attemptsRemaining", -1)), callback);
     }
 
@@ -153,12 +165,23 @@ public final class QrLoginApi {
                     String responseText = readResponse(stream);
                     JSONObject response = new JSONObject(responseText);
                     if (status < 200 || status >= 300) {
+                        String reasonCode = response.optString(
+                                "reasonCode",
+                                response.optString("code", "SERVER_ERROR"));
                         throw new ApiException(
-                                response.optString("code", "QR_REQUEST_FAILED"),
+                                reasonCode,
                                 status,
                                 response.optString(
                                         "error",
                                         "The browser sign-in request could not be completed."),
+                                null);
+                    }
+                    if (!response.has("reasonCode")
+                            || response.optString("reasonCode").isEmpty()) {
+                        throw new ApiException(
+                                "SERVER_ERROR",
+                                status,
+                                "The QR sign-in service returned an incomplete response.",
                                 null);
                     }
                     result = parser.parse(response);

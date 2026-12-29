@@ -109,6 +109,8 @@
     <string name="qr_login_not_active_admin">Only an active UniFix administrator can approve web sign-in.</string>
     <string name="qr_login_network_error">Could not reach the sign-in service. Check your connection and try again.</string>
     <string name="qr_login_server_error">The sign-in service could not complete the request. Try again later.</string>
+    <string name="qr_login_not_configured">QR sign-in is not configured. Contact the site administrator.</string>
+    <string name="qr_login_reason_code">Code: %1$s</string>
     <string name="qr_login_confirm_approve">Approve this browser sign-in? Approve only if you are at this computer.</string>
     <string name="qr_login_confirm_reject">Reject this browser sign-in request?</string>
     <string name="theme_system_short">System</string>
