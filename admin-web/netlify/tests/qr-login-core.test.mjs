@@ -15,6 +15,7 @@ function makeHarness({ nullFirstSessionTransaction = false } = {}) {
   let randomByte = 1;
   let tokenCount = 0;
   let sendNullSessionTransaction = nullFirstSessionTransaction;
+  const sessionTransactionCalls = [];
 
   const snapshot = (value) => ({
     exists: () => value !== undefined,
@@ -48,17 +49,37 @@ function makeHarness({ nullFirstSessionTransaction = false } = {}) {
         async transaction(update) {
           const parts = path.split("/");
           const current = records.get(parts[1]);
+          const isSessionTransaction = parts[0] === "qrLoginSessions";
+          const inputs = [];
+          if (isSessionTransaction) sessionTransactionCalls.push(inputs);
+          const runUpdate = (value) => {
+            if (isSessionTransaction) inputs.push(value == null ? null : structuredClone(value));
+            return update(value);
+          };
           if (parts[0] === "qrLoginSessions" && sendNullSessionTransaction) {
             sendNullSessionTransaction = false;
-            const initial = update(null);
-            if (initial === undefined) {
+            let next = runUpdate(null);
+            if (current !== undefined && next === null) {
+              const serverValue = structuredClone(current);
+              next = runUpdate(serverValue);
+            }
+            if (next === undefined) {
               return { committed: false, snapshot: snapshot(undefined) };
             }
-            records.set(parts[1], structuredClone(initial));
-            return { committed: true, snapshot: snapshot(initial) };
+            if (next === null) {
+              records.delete(parts[1]);
+              return { committed: true, snapshot: snapshot(undefined) };
+            }
+            records.set(parts[1], structuredClone(next));
+            return { committed: true, snapshot: snapshot(next) };
           }
-          const next = update(current === undefined ? null : structuredClone(current));
+          const input = current === undefined ? null : structuredClone(current);
+          const next = runUpdate(input);
           if (next === undefined) return { committed: false, snapshot: snapshot(current) };
+          if (next === null) {
+            records.delete(parts[1]);
+            return { committed: true, snapshot: snapshot(undefined) };
+          }
           records.set(parts[1], structuredClone(next));
           return { committed: true, snapshot: snapshot(next) };
         },
@@ -118,6 +139,7 @@ function makeHarness({ nullFirstSessionTransaction = false } = {}) {
     createSession,
     decide,
     poll,
+    sessionTransactionCalls: () => sessionTransactionCalls,
     advance(milliseconds) {
       time += milliseconds;
     },
@@ -204,6 +226,11 @@ test("create, details, approval, and browser status survive a null-first transac
   assert.equal(browserStatus.status, "used");
   assert.equal(browserStatus.reasonCode, "OK");
   assert.equal(browserStatus.customToken, "custom-admin-uid-1");
+  assert.deepEqual(
+    harness.sessionTransactionCalls()[0].map((input) => input?.status ?? null),
+    [null, "pending"],
+  );
+  assert.equal(harness.records.get(session.sessionId).status, "used");
 });
 
 test("decisions distinguish approved and used sessions from expired sessions", async () => {
@@ -293,6 +320,10 @@ test("missing sessions and non-admin requests return stable reason codes", async
     harness.handlers.info,
     { sessionId: "A".repeat(32) },
   );
+  const missingDecision = await harness.decide({
+    sessionId: "B".repeat(32),
+    matchCode: "07",
+  });
   const session = await harness.createSession();
   const notAdmin = await harness.decide(
     session,
@@ -302,6 +333,8 @@ test("missing sessions and non-admin requests return stable reason codes", async
   );
 
   assert.equal(JSON.parse(missing.body).reasonCode, "NOT_FOUND");
+  assert.equal(JSON.parse(missingDecision.body).reasonCode, "NOT_FOUND");
+  assert.equal(harness.records.has("B".repeat(32)), false);
   assert.equal(JSON.parse(notAdmin.body).reasonCode, "NOT_ADMIN");
 });
 

@@ -236,7 +236,8 @@ export function createQrLoginHandlers({
   async function expireSession(sessionId, allowedStatuses = ["pending"]) {
     let previousStatus;
     const result = await transactSession(sessionId, (current) => {
-      if (current && allowedStatuses.includes(current.status) && current.expiresAt <= now()) {
+      previousStatus = undefined;
+      if (allowedStatuses.includes(current.status) && current.expiresAt <= now()) {
         previousStatus = current.status;
         return { ...current, status: "expired", reason: "ttl_elapsed" };
       }
@@ -251,24 +252,12 @@ export function createQrLoginHandlers({
 
   async function transactSession(sessionId, update) {
     const sessionRef = database.ref(`qrLoginSessions/${sessionId}`);
-    let receivedNull = false;
-    let result = await sessionRef.transaction((current) => {
-      if (current == null) {
-        receivedNull = true;
-        return;
-      }
-      return update(current);
+    const result = await sessionRef.transaction((current) => {
+      // Submit a null local view so RTDB detects stale data and retries with the server value.
+      return current == null ? null : update(current);
     });
-
-    if (!result.committed && receivedNull && !result.snapshot.exists()) {
-      const latest = await sessionRef.get();
-      if (!latest.exists()) {
-        throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
-      }
-      result = await sessionRef.transaction((current) => {
-        if (current == null) return;
-        return update(current);
-      });
+    if (!result.snapshot.exists()) {
+      throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
     }
     return result;
   }
@@ -368,13 +357,15 @@ export function createQrLoginHandlers({
         return headersNoCache(response(200, decisionState(session, uid)));
       }
       const submittedCodeHash = hashMatchCode(sessionId, body.code);
-      const codeMatches = safeDigestEqual(session.matchCodeHash, submittedCodeHash);
-      const previousFailedAttempts = Number.isInteger(session.failedCodeAttempts)
-        ? session.failedCodeAttempts : 0;
+      let codeMatches = false;
+      let previousFailedAttempts = 0;
       let transitionReason;
       const result = await transactSession(sessionId, (current) => {
         transitionReason = undefined;
-        if (!current || current.status !== "pending") return;
+        codeMatches = safeDigestEqual(current.matchCodeHash, submittedCodeHash);
+        previousFailedAttempts = Number.isInteger(current.failedCodeAttempts)
+          ? current.failedCodeAttempts : 0;
+        if (current.status !== "pending") return;
         if (current.expiresAt <= now()) {
           transitionReason = "ttl_elapsed";
           return { ...current, status: "expired", reason: "ttl_elapsed" };
@@ -417,6 +408,9 @@ export function createQrLoginHandlers({
           adminUid: uid,
         };
       });
+      if (!result.snapshot.exists()) {
+        throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
+      }
       const updated = result.snapshot.val();
       if (!updated) {
         throw new HttpError(404, "This QR session is unavailable.", "NOT_FOUND");
