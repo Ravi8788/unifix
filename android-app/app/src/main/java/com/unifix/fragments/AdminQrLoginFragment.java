@@ -173,21 +173,26 @@ public final class AdminQrLoginFragment extends Fragment {
         }
         int message = approve
                 ? R.string.qr_login_confirm_approve : R.string.qr_login_confirm_reject;
+        setBusy(true);
         new MaterialAlertDialogBuilder(requireContext())
                 .setMessage(message)
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(android.R.string.cancel,
+                        (dialog, which) -> setBusy(false))
                 .setPositiveButton(approve ? R.string.qr_login_approve : R.string.qr_login_reject,
                         (dialog, which) -> submitDecision(code, approve))
+                .setOnCancelListener(dialog -> setBusy(false))
                 .show();
     }
 
     private void submitDecision(String code, boolean approve) {
         if (binding == null || sessionId == null || !isActiveAdmin()) {
+            setBusy(false);
             showMessage(getString(R.string.qr_login_not_active_admin), true);
             return;
         }
         FirebaseUser user = FirebaseServices.auth().getCurrentUser();
         if (user == null) {
+            setBusy(false);
             showMessage(getString(R.string.qr_login_not_active_admin), true);
             return;
         }
@@ -209,6 +214,22 @@ public final class AdminQrLoginFragment extends Fragment {
                         setBusy(false);
                         if (error != null || result == null) {
                             showRequestError(error);
+                        } else if ("pending".equals(result.status)
+                                && "wrong_code".equals(result.reason)
+                                && result.attemptsRemaining > 0) {
+                            if (binding.qrCodeInput.getEditText() != null) {
+                                binding.qrCodeInput.getEditText().setText("");
+                            }
+                            String remaining = getResources().getQuantityString(
+                                    R.plurals.qr_login_attempts_remaining,
+                                    result.attemptsRemaining,
+                                    result.attemptsRemaining);
+                            showMessage(getString(
+                                    R.string.qr_login_wrong_code_attempts, remaining), true);
+                        } else if ("rejected".equals(result.status)
+                                && "too_many_wrong_codes".equals(result.reason)) {
+                            hideDecisionForm();
+                            showMessage(getString(R.string.qr_login_attempts_exhausted), true);
                         } else if ("rejected".equals(result.status)
                                 && "wrong_code".equals(result.reason)) {
                             hideDecisionForm();
@@ -272,10 +293,13 @@ public final class AdminQrLoginFragment extends Fragment {
         } else if ("already_approved".equals(status)
                 || "approved".equals(status) || "claiming".equals(status)) {
             hideDecisionForm();
-            showMessage(getString(R.string.qr_login_already_approved), false);
+            showMessage(getString(R.string.qr_login_approved), false);
         } else if ("rejected".equals(status) && "wrong_code".equals(reason)) {
             hideDecisionForm();
             showMessage(getString(R.string.qr_login_wrong_code), true);
+        } else if ("rejected".equals(status) && "too_many_wrong_codes".equals(reason)) {
+            hideDecisionForm();
+            showMessage(getString(R.string.qr_login_attempts_exhausted), true);
         } else if ("rejected".equals(status) && "admin_unavailable".equals(reason)) {
             hideDecisionForm();
             binding.qrScanButton.setEnabled(false);

@@ -8,6 +8,7 @@ function makeHarness() {
   const records = new Map();
   const users = {
     "admin-uid": { uid: "admin-uid", role: "admin", isActive: true },
+    "other-admin-uid": { uid: "other-admin-uid", role: "admin", isActive: true },
     "student-uid": { uid: "student-uid", role: "student", isActive: true },
   };
   let time = 1_700_000_000_000;
@@ -59,7 +60,9 @@ function makeHarness() {
     auth: {
       async verifyIdToken(token) {
         if (token === "invalid") throw new Error("bad token");
-        return { uid: token === "student-token" ? "student-uid" : "admin-uid" };
+        const uid = token === "student-token" ? "student-uid"
+          : token === "other-admin-token" ? "other-admin-uid" : "admin-uid";
+        return { uid };
       },
     },
     async createCustomToken(uid) {
@@ -118,12 +121,29 @@ test("creates a short-lived session with only hashes persisted", async () => {
   const stored = harness.records.get(session.sessionId);
 
   assert.equal(session.matchCode, "07");
-  assert.equal(session.expiresAt - 1_700_000_000_000, 120_000);
+  assert.equal(session.expiresAt - 1_700_000_000_000, 180_000);
+  assert.equal(stored.failedCodeAttempts, 0);
   assert.equal(stored.secretHash, createHash("sha256")
     .update(session.browserSecret).digest("hex"));
   assert.equal("browserSecret" in stored, false);
   assert.equal("matchCode" in stored, false);
   assert.equal("customToken" in stored, false);
+});
+
+test("session details and pending browser checks do not consume a session", async () => {
+  const harness = makeHarness();
+  const session = await harness.createSession();
+  const details = await harness.post(
+    harness.handlers.info,
+    { sessionId: session.sessionId },
+  );
+  const browserStatus = JSON.parse((await harness.poll(session)).body);
+
+  assert.equal(JSON.parse(details.body).status, "pending");
+  assert.equal(JSON.parse(details.body).attemptsRemaining, 3);
+  assert.equal(browserStatus.status, "pending");
+  assert.equal(harness.records.get(session.sessionId).status, "pending");
+  assert.equal(harness.tokenCount(), 0);
 });
 
 test("active admin approval yields one custom token and later polling cannot reuse it", async () => {
@@ -134,10 +154,21 @@ test("active admin approval yields one custom token and later polling cannot reu
 
   const first = JSON.parse((await harness.poll(session)).body);
   const second = JSON.parse((await harness.poll(session)).body);
+  const repeatedApproval = JSON.parse((await harness.decide(session)).body);
+  const otherAdminApproval = JSON.parse((await harness.decide(
+    session, session.matchCode, "approve", "other-admin-token",
+  )).body);
+  const detailsAfterSuccess = JSON.parse((await harness.post(
+    harness.handlers.info,
+    { sessionId: session.sessionId },
+  )).body);
   assert.equal(first.status, "used");
   assert.equal(first.customToken, "custom-admin-uid-1");
   assert.equal(second.status, "used");
   assert.equal("customToken" in second, false);
+  assert.equal(repeatedApproval.status, "already_approved");
+  assert.equal(otherAdminApproval.status, "used");
+  assert.equal(detailsAfterSuccess.status, "already_approved");
   assert.equal(harness.tokenCount(), 1);
   assert.equal("customToken" in harness.records.get(session.sessionId), false);
 });
@@ -152,7 +183,21 @@ test("decisions distinguish approved and used sessions from expired sessions", a
 
   await harness.poll(session);
   const reusedSession = JSON.parse((await harness.decide(session)).body);
-  assert.equal(reusedSession.status, "used");
+  assert.equal(reusedSession.status, "already_approved");
+});
+
+test("simultaneous approval requests are idempotent and both report success", async () => {
+  const harness = makeHarness();
+  const session = await harness.createSession();
+
+  const responses = await Promise.all([
+    harness.decide(session),
+    harness.decide(session),
+  ]);
+  const states = responses.map((response) => JSON.parse(response.body).status).sort();
+
+  assert.deepEqual(states, ["already_approved", "approved"]);
+  assert.equal(harness.records.get(session.sessionId).status, "approved");
 });
 
 test("admin rejection ends the session without issuing a token", async () => {
@@ -166,21 +211,49 @@ test("admin rejection ends the session without issuing a token", async () => {
   assert.equal(harness.tokenCount(), 0);
 });
 
-test("wrong match code rejects the session without issuing a token", async () => {
+test("wrong match codes allow three attempts and do not end the session early", async () => {
   const harness = makeHarness();
   const session = await harness.createSession();
-  const decision = JSON.parse((await harness.decide(session, "99")).body);
+  const first = JSON.parse((await harness.decide(session, "99")).body);
+  const second = JSON.parse((await harness.decide(session, "98")).body);
+  const third = JSON.parse((await harness.decide(session, "97")).body);
   const result = JSON.parse((await harness.poll(session)).body);
 
-  assert.equal(decision.reason, "wrong_code");
-  assert.equal(result.reason, "wrong_code");
+  assert.deepEqual(first, {
+    status: "pending",
+    reason: "wrong_code",
+    attemptsRemaining: 2,
+  });
+  assert.deepEqual(second, {
+    status: "pending",
+    reason: "wrong_code",
+    attemptsRemaining: 1,
+  });
+  assert.deepEqual(third, {
+    status: "rejected",
+    reason: "too_many_wrong_codes",
+    attemptsRemaining: 0,
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.reason, "too_many_wrong_codes");
+  assert.equal(harness.records.get(session.sessionId).failedCodeAttempts, 3);
   assert.equal(harness.tokenCount(), 0);
+});
+
+test("an empty match code does not consume an attempt or close the session", async () => {
+  const harness = makeHarness();
+  const session = await harness.createSession();
+  const response = await harness.decide(session, "");
+
+  assert.equal(response.statusCode, 400);
+  assert.equal(harness.records.get(session.sessionId).status, "pending");
+  assert.equal(harness.records.get(session.sessionId).failedCodeAttempts, 0);
 });
 
 test("expired sessions cannot be approved or exchanged", async () => {
   const harness = makeHarness();
   const session = await harness.createSession();
-  harness.advance(120_001);
+  harness.advance(180_001);
 
   const decision = JSON.parse((await harness.decide(session)).body);
   const result = JSON.parse((await harness.poll(session)).body);
@@ -193,7 +266,7 @@ test("approved sessions expire according to server time before the phone reports
   const harness = makeHarness();
   const session = await harness.createSession();
   await harness.decide(session);
-  harness.advance(120_001);
+  harness.advance(180_001);
 
   const info = await harness.post(
     harness.handlers.info,
@@ -272,4 +345,44 @@ test("simultaneous browser polls mint only one deliverable token", async () => {
   const bodies = responses.map((response) => JSON.parse(response.body));
   assert.equal(harness.tokenCount(), 1);
   assert.equal(bodies.filter((body) => typeof body.customToken === "string").length, 1);
+});
+
+test("status-change logs include reasons and exclude session secrets and codes", async () => {
+  const harness = makeHarness();
+  const originalInfo = console.info;
+  const logs = [];
+  console.info = (...args) => logs.push(args);
+  let session;
+  try {
+    session = await harness.createSession();
+    const details = await harness.post(
+      harness.handlers.info,
+      { sessionId: session.sessionId },
+    );
+    assert.equal(JSON.parse(details.body).status, "pending");
+    await harness.decide(session);
+    const status = JSON.parse((await harness.poll(session)).body);
+    assert.equal(status.status, "used");
+    assert.equal(typeof status.customToken, "string");
+  } finally {
+    console.info = originalInfo;
+  }
+
+  assert.deepEqual(logs.map((entry) => {
+    const { from, to, reason } = entry[1];
+    return { from, to, reason };
+  }), [
+    { from: null, to: "pending", reason: "session_created" },
+    { from: "pending", to: "approved", reason: "admin_approved" },
+    { from: "approved", to: "claiming", reason: "browser_claimed" },
+    { from: "claiming", to: "used", reason: "token_issued" },
+  ]);
+  const expectedSessionRef = createHash("sha256")
+    .update(session.sessionId).digest("hex").slice(0, 16);
+  assert.ok(logs.every((entry) => entry[1].sessionRef === expectedSessionRef));
+  const serialized = JSON.stringify(logs);
+  assert.equal(serialized.includes(session.sessionId), false);
+  assert.equal(serialized.includes(session.browserSecret), false);
+  assert.equal(serialized.includes(session.matchCode), false);
+  assert.equal(serialized.includes("custom-admin-uid"), false);
 });

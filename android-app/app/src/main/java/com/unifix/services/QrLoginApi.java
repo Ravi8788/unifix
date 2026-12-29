@@ -68,10 +68,12 @@ public final class QrLoginApi {
     public static final class DecisionResult {
         public final String status;
         public final String reason;
+        public final int attemptsRemaining;
 
-        private DecisionResult(String status, String reason) {
+        private DecisionResult(String status, String reason, int attemptsRemaining) {
             this.status = status;
             this.reason = reason;
+            this.attemptsRemaining = attemptsRemaining;
         }
     }
 
@@ -108,7 +110,8 @@ public final class QrLoginApi {
         }
         execute("qr-session-decide", idToken, body, response -> new DecisionResult(
                 response.getString("status"),
-                response.optString("reason", "")), callback);
+                response.optString("reason", ""),
+                response.optInt("attemptsRemaining", -1)), callback);
     }
 
     private interface ResponseParser<T> {

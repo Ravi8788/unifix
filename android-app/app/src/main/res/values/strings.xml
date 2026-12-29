@@ -96,6 +96,8 @@
     <string name="qr_login_already_approved">This sign-in was already approved. Check the browser.</string>
     <string name="qr_login_rejected">Sign-in request rejected.</string>
     <string name="qr_login_wrong_code">The code did not match. This QR session was rejected.</string>
+    <string name="qr_login_attempts_exhausted">The code did not match. No attempts remain. Scan a new QR code.</string>
+    <string name="qr_login_wrong_code_attempts">The code did not match. %1$s.</string>
     <string name="qr_login_invalid_code">Enter the two-digit code shown in the browser.</string>
     <string name="qr_login_scanner_cancelled">QR scan cancelled.</string>
     <string name="qr_login_scan_failed">Could not scan this QR code. Try again.</string>
@@ -789,4 +791,8 @@
     <string name="report_feedback">Feedback count: %1$d · average: %2$.1f / 5</string>
     <string name="report_lost_found">Lost: %1$d · Found: %2$d · Pending handovers: %3$d · Pending claims: %4$d · Returned: %5$d</string>
     <string name="report_users">Active students: %1$d · Active maintenance staff: %2$d</string>
+    <plurals name="qr_login_attempts_remaining">
+        <item quantity="one">%d attempt remaining</item>
+        <item quantity="other">%d attempts remaining</item>
+    </plurals>
 </resources>

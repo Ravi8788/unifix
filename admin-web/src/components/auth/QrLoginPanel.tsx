@@ -14,6 +14,9 @@ function formatCountdown(milliseconds: number): string {
 
 function rejectionMessage(reason: string | undefined): string {
   if (reason === "wrong_code") return "The match code did not match. This QR session was rejected.";
+  if (reason === "too_many_wrong_codes") {
+    return "Three match-code attempts were used. Start a new QR sign-in.";
+  }
   if (reason === "admin_rejected") return "The administrator rejected this sign-in request.";
   if (reason === "admin_unavailable") return "The approving administrator is no longer active.";
   return "This QR sign-in was rejected.";
@@ -70,11 +73,6 @@ export default function QrLoginPanel() {
     };
     async function poll() {
       if (!active) return;
-      if (Date.now() >= activeSession.expiresAt) {
-        setMessage("This QR code expired. Start a new QR sign-in.");
-        setStatus("failed");
-        return;
-      }
       try {
         const result = await pollQrLoginSession(
           activeSession.sessionId,
