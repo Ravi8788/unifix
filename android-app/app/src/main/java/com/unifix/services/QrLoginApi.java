@@ -10,6 +10,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -32,15 +33,35 @@ public final class QrLoginApi {
         void onComplete(@Nullable T result, @Nullable Exception error);
     }
 
+    public static final class ApiException extends Exception {
+        public final String code;
+        public final int statusCode;
+
+        private ApiException(
+                @NonNull String code,
+                int statusCode,
+                @NonNull String message,
+                @Nullable Throwable cause
+        ) {
+            super(message, cause);
+            this.code = code;
+            this.statusCode = statusCode;
+        }
+    }
+
     public static final class SessionInfo {
+        public final String status;
+        public final String reason;
         public final String browser;
         public final long createdAt;
         public final long expiresAt;
 
-        private SessionInfo(String browser, long createdAt, long expiresAt) {
-            this.browser = browser;
-            this.createdAt = createdAt;
-            this.expiresAt = expiresAt;
+        private SessionInfo(JSONObject response) {
+            status = response.optString("status", "unavailable");
+            reason = response.optString("reason", "");
+            browser = response.optString("browser", "");
+            createdAt = response.optLong("createdAt", 0);
+            expiresAt = response.optLong("expiresAt", 0);
         }
     }
 
@@ -66,10 +87,7 @@ public final class QrLoginApi {
             callback.onComplete(null, error);
             return;
         }
-        execute("qr-session-info", idToken, body, response -> new SessionInfo(
-                response.getString("browser"),
-                response.getLong("createdAt"),
-                response.getLong("expiresAt")), callback);
+        execute("qr-session-info", idToken, body, SessionInfo::new, callback);
     }
 
     public static void decide(
@@ -132,15 +150,32 @@ public final class QrLoginApi {
                     String responseText = readResponse(stream);
                     JSONObject response = new JSONObject(responseText);
                     if (status < 200 || status >= 300) {
-                        throw new IllegalStateException(response.optString(
-                                "error", "The browser sign-in request could not be completed."));
+                        throw new ApiException(
+                                response.optString("code", "QR_REQUEST_FAILED"),
+                                status,
+                                response.optString(
+                                        "error",
+                                        "The browser sign-in request could not be completed."),
+                                null);
                     }
                     result = parser.parse(response);
                 } finally {
                     connection.disconnect();
                 }
-            } catch (Exception error) {
+            } catch (ApiException error) {
                 failure = error;
+            } catch (IOException error) {
+                failure = new ApiException(
+                        "NETWORK_ERROR",
+                        0,
+                        "Could not reach the QR sign-in service.",
+                        error);
+            } catch (Exception error) {
+                failure = new ApiException(
+                        "SERVER_ERROR",
+                        0,
+                        "The QR sign-in service could not complete the request.",
+                        error);
             }
             T completedResult = result;
             Exception completedFailure = failure;

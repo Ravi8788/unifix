@@ -142,6 +142,19 @@ test("active admin approval yields one custom token and later polling cannot reu
   assert.equal("customToken" in harness.records.get(session.sessionId), false);
 });
 
+test("decisions distinguish approved and used sessions from expired sessions", async () => {
+  const harness = makeHarness();
+  const session = await harness.createSession();
+  await harness.decide(session);
+
+  const repeatedApproval = JSON.parse((await harness.decide(session)).body);
+  assert.equal(repeatedApproval.status, "already_approved");
+
+  await harness.poll(session);
+  const reusedSession = JSON.parse((await harness.decide(session)).body);
+  assert.equal(reusedSession.status, "used");
+});
+
 test("admin rejection ends the session without issuing a token", async () => {
   const harness = makeHarness();
   const session = await harness.createSession();
@@ -176,6 +189,23 @@ test("expired sessions cannot be approved or exchanged", async () => {
   assert.equal(harness.tokenCount(), 0);
 });
 
+test("approved sessions expire according to server time before the phone reports success", async () => {
+  const harness = makeHarness();
+  const session = await harness.createSession();
+  await harness.decide(session);
+  harness.advance(120_001);
+
+  const info = await harness.post(
+    harness.handlers.info,
+    { sessionId: session.sessionId },
+  );
+  const decision = JSON.parse((await harness.decide(session)).body);
+
+  assert.equal(JSON.parse(info.body).status, "expired");
+  assert.equal(decision.status, "expired");
+  assert.equal(harness.records.get(session.sessionId).status, "expired");
+});
+
 test("student, invalid-token, and inactive-admin requests cannot approve", async () => {
   const harness = makeHarness();
   const studentSession = await harness.createSession();
@@ -197,6 +227,28 @@ test("student, invalid-token, and inactive-admin requests cannot approve", async
   const inactive = await harness.decide(inactiveSession, inactiveSession.matchCode);
   assert.equal(inactive.statusCode, 403);
   assert.equal(harness.tokenCount(), 0);
+});
+
+test("authorization failures return a stable code and log no token", async () => {
+  const harness = makeHarness();
+  const session = await harness.createSession();
+  const originalWarn = console.warn;
+  const originalError = console.error;
+  const logs = [];
+  console.warn = (...args) => logs.push(args);
+  console.error = (...args) => logs.push(args);
+
+  try {
+    const response = await harness.decide(session, session.matchCode, "approve", "invalid");
+    assert.equal(response.statusCode, 403);
+    assert.equal(JSON.parse(response.body).code, "ADMIN_REQUIRED");
+  } finally {
+    console.warn = originalWarn;
+    console.error = originalError;
+  }
+
+  assert.ok(logs.some((entry) => JSON.stringify(entry).includes("admin-id-token-verification")));
+  assert.ok(logs.every((entry) => !JSON.stringify(entry).includes("invalid")));
 });
 
 test("RTDB clients are explicitly denied session and rate-limit access", async () => {

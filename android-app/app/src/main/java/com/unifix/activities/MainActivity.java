@@ -132,6 +132,7 @@ public final class MainActivity extends AppCompatActivity {
         if (activeGraphId != graphId) {
             binding.bottomNavigation.getMenu().clear();
             getMenuInflater().inflate(menuId, binding.bottomNavigation.getMenu());
+            binding.bottomNavigation.getMenu().setGroupCheckable(0, true, true);
             activeGraphId = graphId;
             selectedTabId = startDestinationForGraph(graphId);
         }
@@ -142,14 +143,14 @@ public final class MainActivity extends AppCompatActivity {
                 BottomNavigationView.LABEL_VISIBILITY_LABELED);
         syncingBottomNavigation = true;
         try {
+            android.view.Menu menu = binding.bottomNavigation.getMenu();
             if (selectedTabId != View.NO_ID
                     && binding.bottomNavigation.getSelectedItemId() != selectedTabId
-                    && binding.bottomNavigation.getMenu().findItem(selectedTabId) != null) {
+                    && menu.findItem(selectedTabId) != null) {
                 binding.bottomNavigation.setSelectedItemId(selectedTabId);
             }
             if (selectedTabId != View.NO_ID) {
-                android.view.MenuItem selectedItem =
-                        binding.bottomNavigation.getMenu().findItem(selectedTabId);
+                android.view.MenuItem selectedItem = menu.findItem(selectedTabId);
                 if (selectedItem != null) {
                     selectedItem.setChecked(true);
                 }

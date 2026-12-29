@@ -32,6 +32,9 @@
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_complaints">Complaints</string>
     <string name="nav_management">Management</string>
+    <string name="admin_bottom_home">Home</string>
+    <string name="admin_bottom_items">Items</string>
+    <string name="admin_bottom_manage">Manage</string>
     <string name="staff_management_title">Add Staff</string>
     <string name="staff_management_description">Create and manage maintenance staff access.</string>
     <string name="staff_directory_title">Maintenance staff</string>
@@ -89,7 +92,8 @@
     <string name="qr_login_approve">Approve sign-in</string>
     <string name="qr_login_reject">Reject</string>
     <string name="qr_login_loading">Checking browser session…</string>
-    <string name="qr_login_approved">Approval sent. The browser can now finish signing in.</string>
+    <string name="qr_login_approved">Signed in on web.</string>
+    <string name="qr_login_already_approved">This sign-in was already approved. Check the browser.</string>
     <string name="qr_login_rejected">Sign-in request rejected.</string>
     <string name="qr_login_wrong_code">The code did not match. This QR session was rejected.</string>
     <string name="qr_login_invalid_code">Enter the two-digit code shown in the browser.</string>
@@ -97,6 +101,12 @@
     <string name="qr_login_scan_failed">Could not scan this QR code. Try again.</string>
     <string name="qr_login_config_missing">QR sign-in is not configured for this app build.</string>
     <string name="qr_login_request_failed">Could not verify this browser session. Scan a current UniFix QR code.</string>
+    <string name="qr_login_expired">This browser sign-in has expired. Scan a new QR code.</string>
+    <string name="qr_login_used">This browser sign-in has already been used. Scan a new QR code.</string>
+    <string name="qr_login_unavailable">This browser sign-in is no longer available. Scan a new QR code.</string>
+    <string name="qr_login_not_active_admin">Only an active UniFix administrator can approve web sign-in.</string>
+    <string name="qr_login_network_error">Could not reach the sign-in service. Check your connection and try again.</string>
+    <string name="qr_login_server_error">The sign-in service could not complete the request. Try again later.</string>
     <string name="qr_login_confirm_approve">Approve this browser sign-in? Approve only if you are at this computer.</string>
     <string name="qr_login_confirm_reject">Reject this browser sign-in request?</string>
     <string name="theme_system_short">System</string>
