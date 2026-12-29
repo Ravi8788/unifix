@@ -13,6 +13,7 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import QrLoginPanel from "../components/auth/QrLoginPanel";
 import Button from "../components/ui/Button";
+import { QR_LOGIN_ENABLED } from "../constants/featureFlags";
 import { useAuth } from "../context/AuthContext";
 
 const features = [
@@ -166,34 +167,36 @@ export default function LoginPage() {
             Sign in to the admin portal
           </p>
 
-          <div
-            aria-label="Admin sign-in method"
-            className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
-            role="tablist"
-          >
-            {(["email", "qr"] as const).map((method) => (
-              <button
-                aria-selected={authMethod === method}
-                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  authMethod === method
-                    ? "bg-white text-navy shadow-sm"
-                    : "text-secondary hover:text-navy"
-                }`}
-                id={`login-method-${method}`}
-                key={method}
-                onClick={() => {
-                  setAuthMethod(method);
-                  setErrorMessage(null);
-                }}
-                role="tab"
-                type="button"
-              >
-                {method === "email" ? "Email" : "QR code"}
-              </button>
-            ))}
-          </div>
+          {QR_LOGIN_ENABLED && (
+            <div
+              aria-label="Admin sign-in method"
+              className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+              role="tablist"
+            >
+              {(["email", "qr"] as const).map((method) => (
+                <button
+                  aria-selected={authMethod === method}
+                  className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    authMethod === method
+                      ? "bg-white text-navy shadow-sm"
+                      : "text-secondary hover:text-navy"
+                  }`}
+                  id={`login-method-${method}`}
+                  key={method}
+                  onClick={() => {
+                    setAuthMethod(method);
+                    setErrorMessage(null);
+                  }}
+                  role="tab"
+                  type="button"
+                >
+                  {method === "email" ? "Email" : "QR code"}
+                </button>
+              ))}
+            </div>
+          )}
 
-          {authMethod === "email" ? (
+          {!QR_LOGIN_ENABLED || authMethod === "email" ? (
             <div aria-labelledby="login-method-email" role="tabpanel">
           <form className="mt-7 space-y-5" noValidate onSubmit={submit}>
             <div>

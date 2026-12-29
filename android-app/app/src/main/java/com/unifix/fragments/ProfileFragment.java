@@ -15,6 +15,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ValueEventListener;
+import com.unifix.constants.FeatureFlags;
 import com.unifix.utils.ProfilePhotoController;
 import com.unifix.R;
 import com.unifix.databinding.FragmentProfileBinding;
@@ -88,7 +89,8 @@ public final class ProfileFragment extends Fragment {
         binding.logoutButton.setOnClickListener(ignored -> logout());
         binding.adminQrLoginButton.setOnClickListener(ignored -> {
             User current = UserSession.getCurrentUser();
-            if (current != null && User.ROLE_ADMIN.equals(current.getRole())) {
+            if (FeatureFlags.QR_LOGIN_ENABLED && current != null
+                    && User.ROLE_ADMIN.equals(current.getRole())) {
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.action_adminProfile_to_adminQrLogin);
             }
@@ -151,7 +153,9 @@ public final class ProfileFragment extends Fragment {
                 binding.profileName.setText(user.getName());
                 binding.profileRole.setText(roleLabel(user.getRole()));
                 binding.adminQrLoginButton.setVisibility(
-                        User.ROLE_ADMIN.equals(user.getRole()) ? View.VISIBLE : View.GONE);
+                        FeatureFlags.QR_LOGIN_ENABLED
+                                && User.ROLE_ADMIN.equals(user.getRole())
+                                ? View.VISIBLE : View.GONE);
                 binding.profileInitials.setText(initials(user.getName()));
                 String rollNumber = user.getRollNumber() == null
                         || user.getRollNumber().isEmpty()
